@@ -53,7 +53,7 @@ export default function Footer() {
 
                 <div className="pt-10 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-6">
                     <p className="text-[9px] font-black uppercase tracking-[0.2em] text-white/40">
-                        © 2026 · Activa<span className="text-[#FF6B2B] italic">QR</span> · Identidad Estratégica.
+                        © 2026 · Activa<span className="text-[#FF6B2B] italic">QR</span> · Identidad Estratégica · v2.1
                     </p>
                     <p className="text-[9px] font-black uppercase tracking-[0.2em] text-white/40">
                         Built by <a href="https://www.cesarreyesjaramillo.com/" target="_blank" rel="noopener noreferrer" className="text-white hover:text-[#FF6B2B] transition-colors">César Reyes Jaramillo</a>
