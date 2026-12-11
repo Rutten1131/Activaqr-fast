@@ -1,0 +1,68 @@
+"use client";
+
+import { useState } from "react";
+import { faqItems } from "../../pdr-content";
+import WhatsAppLink from "./WhatsAppLink";
+import PdrReveal from "./PdrReveal";
+
+export default function PdrFaq() {
+  const [open, setOpen] = useState(0);
+
+  return (
+    <>
+      <section className="pdr-faq" id="preguntas">
+        <div className="pdr-container pdr-faq__layout">
+          <PdrReveal>
+            <div className="pdr-section-heading">
+              <p className="pdr-eyebrow">Preguntas frecuentes</p>
+              <h2>Antes de pedir tu demo</h2>
+            </div>
+          </PdrReveal>
+
+          <div className="pdr-faq__list">
+            {faqItems.map((item, index) => {
+              const isOpen = open === index;
+              return (
+                <article className="pdr-faq__item" key={item.question}>
+                  <h3>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={`faq-answer-${index}`}
+                      onClick={() => setOpen(isOpen ? -1 : index)}
+                    >
+                      <span>{item.question}</span>
+                      <span className="pdr-faq__icon" aria-hidden="true" />
+                    </button>
+                  </h3>
+                  <div
+                    className={`pdr-faq__answer${isOpen ? " is-open" : ""}`}
+                    id={`faq-answer-${index}`}
+                    role="region"
+                    aria-hidden={!isOpen}
+                  >
+                    <div>
+                      <p>{item.answer}</p>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <section className="pdr-closing" id="contacto">
+        <div className="pdr-container pdr-closing__inner">
+          <p className="pdr-eyebrow">Tu caso, en una demo</p>
+          <h2>Veamos un caso de tu negocio.</h2>
+          <p>
+            Cuéntame qué se te acumula más entre cotizaciones, visitas y tareas
+            del equipo. En la demo te muestro cómo lo resolverías con el sistema.
+          </p>
+          <WhatsAppLink location="cierre" />
+        </div>
+      </section>
+    </>
+  );
+}

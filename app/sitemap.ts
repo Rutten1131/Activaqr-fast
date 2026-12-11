@@ -114,6 +114,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             changeFrequency: 'monthly',
             priority: 0.8,
         },
+        ...[
+            'sistema-gestion-voz',
+            'comandas-restaurantes',
+            'trazabilidad-encomiendas',
+            'software-gestion-servicios',
+            'motor-reservas-hotel',
+            'menu-digital',
+            'fidelizacion-clientes',
+            'sistema-de-contabilidad',
+            'laboratorios-clinicos',
+        ].map((slug) => ({
+            url: `${baseUrl}/${slug}`,
+            lastModified: new Date(),
+            changeFrequency: 'monthly' as const,
+            priority: 0.9,
+        })),
     ];
 
     // 2. Artículos de Blog

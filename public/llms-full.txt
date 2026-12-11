@@ -1,0 +1,60 @@
+# ActivaQR — Documentación Completa de Software Especializado (llms-full.txt)
+
+Sitio oficial: https://www.activaqr.com
+Contacto WhatsApp para demos y cotizaciones: +593 96 341 0409 (https://wa.me/593963410409)
+Cobertura: Todo Ecuador (Quito, Guayaquil, Cuenca, Loja, Manta, Ambato, Machala, Santo Domingo, Portoviejo) y Latinoamérica.
+
+---
+
+## 1. Sistema de Gestión por Voz (all)
+- URL: https://www.activaqr.com/sistema-gestion-voz
+- Público objetivo: Negocios, talleres, empresas de servicios y pymes que necesitan cotizar rápido, agendar visitas y delegar tareas.
+- Funcionalidades: Notas de voz que generan borradores de cotización para aprobar y enviar por WhatsApp; agenda de visitas con recordatorios; asignación de tareas y órdenes de producción; alertas de stock de materiales; búsqueda por voz de archivos de clientes; permisos diferenciados (dueño vs colaborador).
+- Precios: Mensual USD 97,40 + IVA | Compra del sistema USD 2.500 + IVA.
+
+## 2. Comandas para Restaurantes y Carta Digital (Mi-Rest)
+- URL: https://www.activaqr.com/comandas-restaurantes
+- Público objetivo: Restaurantes pequeños y medianos en Ecuador.
+- Funcionalidades: Dashboard en celular con ventas del turno y mesas ocupadas; pantalla de comandas en cocina ordenada por minutos de espera; carta digital con fotos, categorías y QR; base de clientes (nombre, WhatsApp, cumpleaños, plato favorito); alertas automáticas de clientes sin volver; canal de feedback privado antes de reseñas públicas.
+- Precios: USD 50/mes en 12 cuotas sin intereses con PayPhone (USD 600 primer año, incluye dominio propio y QR).
+
+## 3. Trazabilidad de Encomiendas para Transporte Interprovincial
+- URL: https://www.activaqr.com/trazabilidad-encomiendas
+- Público objetivo: Cooperativas de transporte interprovincial y empresas de encomiendas.
+- Funcionalidades: Admisión en ventanilla con pesaje, tarifación automática y sticker QR único; conciliación de carga en andén con alerta acústica ante carga cruzada; modo 100% offline (PWA) en carretera; avisos automáticos por WhatsApp; entrega segura con Cédula/PIN; arqueo de caja y flete al cobro. Compatible con Android, lectores USB/Bluetooth e impresoras térmicas de 58/80mm.
+
+## 4. Software de Gestión de Servicios y CRM a Medida
+- URL: https://www.activaqr.com/software-gestion-servicios
+- Público objetivo: Empresas de servicios técnicos, obras, mantenimiento, industria, manufactura, salud, educación y comercio.
+- Funcionalidades: Control de proyectos y obras, bitácora offline con fotos y ubicación GPS para técnicos en campo, calendario centralizado con recordatorios WhatsApp, generación automática de cotizaciones PDF con inventario e IVA.
+- Modalidades: Módulos independientes (Proyectos y Rutas, Agendamiento, Cotizaciones) o Suite Completa diferible hasta 24 meses sin intereses.
+
+## 5. Motor de Reservas para Hoteles (0% Comisión)
+- URL: https://www.activaqr.com/motor-reservas-hotel
+- Público objetivo: Hostales, hoteles pequeños, medianos, boutique y cadenas (de 5 a 80 habitaciones).
+- Funcionalidades: Reservas directas sin comisiones de OTAs (ahorro frente al 18% de comisión), actualización de tarifas y disponibilidad desde el celular, QR para habitaciones y recepción, SEO local en Google, propiedad 100% del dominio y código fuente.
+- Precios: Plan Pro USD 700 (hasta 13 hab.) | Plan Élite USD 1.800 (10-40 hab.) | Plan Imperio USD 2.800 (20-80 hab.). Garantía 60/40.
+
+## 6. Menú Digital Interactivo para Restaurantes (MenúObjetivo)
+- URL: https://www.activaqr.com/menu-digital
+- Público objetivo: Restaurantes, cafeterías y pizzerías que quieren dejar los PDFs y aparecer en Google.
+- Funcionalidades: Panel móvil para activar/desactivar platos y cambiar precios en segundos, código QR dinámico, dominio propio optimizado para búsquedas locales y pedidos directos por WhatsApp sin comisiones.
+- Precios: Plan Emprendedor USD 150 pago único de lanzamiento; planes Crecimiento, Pro y Posicionamiento según páginas (8, 20 o 40 páginas).
+
+## 7. Fidelización de Clientes y CRM WhatsApp
+- URL: https://www.activaqr.com/fidelizacion-clientes
+- Público objetivo: Negocios con ventas recurrentes, garantías, mantenimientos, repuestos o servicios periódicos.
+- Funcionalidades: Agente de ventas por WhatsApp 24/7 con traspaso a asesor humano; fichas históricas automáticas de cada cliente; recordatorios automáticos de garantías, mantenimientos, citas y cumpleaños; programa de referidos y campañas de recompra.
+- Inversión: Sitio web administrable desde USD 1.000 (opcional) + CRM/Agente/Fidelización inversión única + mantenimiento anual.
+
+## 8. Control Financiero Local para Hosterías
+- URL: https://www.activaqr.com/sistema-de-contabilidad
+- Público objetivo: Hosterías, hostales y pequeños hoteles de hasta 20 habitaciones que operan en zonas con internet inestable.
+- Funcionalidades: Panel de rentabilidad local, instalación en PC/Mac/Linux, operación 100% offline sin internet, plantilla de migración Excel, capacitación de 1.5h, soporte prioritario e incluye código fuente. No incluye facturación electrónica SRI ni ERP multisucursal.
+- Precios: USD 800 inversión única sin mensualidades (USD 760 pago anticipado).
+
+## 9. Sistema de Turnos para Consultorios Médicos y Laboratorios Clínicos
+- URL: https://www.activaqr.com/laboratorios-clinicos
+- Público objetivo: Consultorios médicos y laboratorios clínicos.
+- Funcionalidades: Registro previo desde casa con código QR por orden de atención; opción «Solo quiero un turno» en sala; llamado en pantalla; envío manual de resultados de laboratorio por WhatsApp desde ventanilla con un clic.
+- Precios: Mensual Básico USD 25/mes | Mensual Pro USD 45/mes | Anual (pagas 10 meses) | Licencia Pro de por vida (1er año mantenimiento incluido, luego USD 110/año).

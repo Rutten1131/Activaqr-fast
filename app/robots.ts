@@ -19,6 +19,8 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
                 userAgent: '*',
                 allow: [
                     '/',
+                    '/llms.txt',
+                    '/llms-full.txt',
                     '/api/og-image/',
                     '/api/profile/',
                     '/api/vcard/',

@@ -14,13 +14,13 @@ export default function Footer() {
     return (
         <footer className="py-20 bg-[#050505] relative overflow-hidden border-t border-white/5">
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-[#FF6B2B]/5 blur-[120px] rounded-full pointer-events-none" />
-            
+
             <div className="max-w-6xl mx-auto px-6 relative z-10">
                 <div className="flex flex-col md:flex-row justify-between items-start gap-12 mb-16">
                     <div className="max-w-xs">
-                        <img 
-                            src="/images/logo_header.png" 
-                            alt="ActivaQR" 
+                        <img
+                            src="/images/logo_header.png"
+                            alt="ActivaQR"
                             className="h-7 w-auto mb-6 brightness-0 invert opacity-80"
                         />
                         <p className="text-[11px] font-medium text-white/70 leading-relaxed uppercase tracking-wider">

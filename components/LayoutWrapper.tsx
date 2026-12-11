@@ -23,7 +23,16 @@ const HIDDEN_LAYOUT_ROUTES = [
     '/solidario-nestor',
     '/feria',
     '/feria-loja',
-    '/admin'
+    '/admin',
+    '/sistema-gestion-voz',
+    '/comandas-restaurantes',
+    '/trazabilidad-encomiendas',
+    '/software-gestion-servicios',
+    '/motor-reservas-hotel',
+    '/menu-digital',
+    '/fidelizacion-clientes',
+    '/sistema-de-contabilidad',
+    '/laboratorios-clinicos'
 ];
 
 

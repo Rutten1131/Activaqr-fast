@@ -1,0 +1,18 @@
+
+
+
+
+
+
+GITHUB
+git add .
+git commit -m "Test visible footer version v2.1"
+git push origin main
+
+
+
+
+
+
+VPS SI HAY CAMBIO DB O .ENV ES DE AUMENTAR EL SCRIPT
+.\vps\deploy_activaqr.ps1
