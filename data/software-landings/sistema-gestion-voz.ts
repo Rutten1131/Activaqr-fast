@@ -3,6 +3,18 @@ import type { SoftwareLandingConfig } from "@/components/software-landing/types"
 export const sistemaGestionVozConfig: SoftwareLandingConfig = {
   slug: "sistema-gestion-voz",
   themeStorageKey: "all-theme",
+  seo: {
+    title: "all | Sistema de gestión por Voz para negocios | ActivaQR",
+    description:
+      "Cotizaciones, agenda, clientes, tareas y caja. Maneja tu negocio con tu voz y compártelo por WhatsApp.",
+    keywords: [
+      "sistema de gestión por voz",
+      "software para negocios",
+      "cotizaciones por voz",
+      "agenda de visitas",
+      "tareas para equipos",
+    ],
+  },
   brand: {
     name: "all",
     tagline: "Sistema de gestión por Voz",

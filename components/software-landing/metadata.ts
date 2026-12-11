@@ -8,11 +8,7 @@ export function buildSoftwareMetadata(config: SoftwareLandingConfig): Metadata {
     config.seo?.title ?? `${config.brand.name} | ${config.brand.tagline}`;
   const description = config.seo?.description ?? config.hero.title;
   const pageUrl = `${BASE_URL}/${config.slug}`;
-  const firstImage =
-    config.hero.slides.find((s) => s.image)?.image ?? config.brand.logoSrc;
-  const absoluteImage = firstImage.startsWith("http")
-    ? firstImage
-    : `${BASE_URL}${firstImage}`;
+  const ogImageUrl = `${BASE_URL}/software-landings/og/${config.slug}.jpg`;
 
   return {
     applicationName: config.brand.name,
@@ -47,7 +43,11 @@ export function buildSoftwareMetadata(config: SoftwareLandingConfig): Metadata {
       url: pageUrl,
       images: [
         {
-          url: absoluteImage,
+          url: ogImageUrl,
+          secureUrl: ogImageUrl,
+          width: 1200,
+          height: 630,
+          type: "image/jpeg",
           alt: title,
         },
       ],
@@ -56,7 +56,7 @@ export function buildSoftwareMetadata(config: SoftwareLandingConfig): Metadata {
       card: "summary_large_image",
       title,
       description,
-      images: [absoluteImage],
+      images: [ogImageUrl],
     },
   };
 }
