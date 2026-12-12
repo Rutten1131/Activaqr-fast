@@ -37,10 +37,13 @@ export default function PdrHero({
     updateActive(index);
     const range = triggerRef.current;
     if (!range) return;
-    const progress = positionsRef.current[index] ?? 0;
+    const mobile = window.matchMedia("(max-width: 899px)").matches;
+    const progress = mobile && index === slides.length - 1
+      ? 1
+      : positionsRef.current[index] ?? 0;
     window.scrollTo({
       top: range.start + (range.end - range.start) * progress,
-      behavior: "smooth",
+      behavior: mobile ? "instant" : "smooth",
     });
   };
 
@@ -56,8 +59,9 @@ export default function PdrHero({
       const media = gsap.matchMedia();
 
       media.add(
-        "(min-width: 900px)",
-        () => {
+        { desktop: "(min-width: 900px)", mobile: "(max-width: 899px)" },
+        (context) => {
+          const isDesktop = context.conditions?.desktop;
           const slideElements = gsap.utils.toArray<HTMLElement>(
             ".pdr-hero__slide",
             section,
@@ -65,7 +69,7 @@ export default function PdrHero({
           if (slideElements.length !== slides.length) return;
 
           gsap.set(slideElements, { autoAlpha: 0, y: 0 });
-          gsap.set(slideElements[0], { autoAlpha: 1 });
+          gsap.set(slides[0] ? slideElements[0] : slideElements, { autoAlpha: 1 });
 
           let current = 0;
           const timeline = gsap.timeline({
@@ -73,9 +77,9 @@ export default function PdrHero({
             scrollTrigger: {
               trigger: section,
               start: "top top",
-              end: "+=300%",
+              end: isDesktop ? "+=300%" : "+=220%",
               pin: true,
-              scrub: 0.6,
+              scrub: isDesktop ? 0.6 : 0.25,
               anticipatePin: 1,
               invalidateOnRefresh: true,
               onUpdate: (self) => {
@@ -157,6 +161,7 @@ export default function PdrHero({
           };
 
           const onWheel = (event: WheelEvent) => {
+            if (!isDesktop) return;
             if (event.ctrlKey) return;
             const range = triggerRef.current;
             if (!range) return;
@@ -191,10 +196,50 @@ export default function PdrHero({
             }
           };
 
-          window.addEventListener("wheel", onWheel, { passive: false });
+          let touchStart: Touch | null = null;
+          let advanced = false;
+          const onTouchStart = (event: TouchEvent) => {
+            advanced = false;
+            touchStart = event.touches.length === 1 ? event.touches[0] : null;
+          };
+
+          const onTouchMove = (event: TouchEvent) => {
+            if (!touchStart || event.touches.length !== 1 || !event.cancelable) return;
+            if (advanced) {
+              event.preventDefault();
+              return;
+            }
+
+            const touch = event.touches[0];
+            const dy = touchStart.clientY - touch.clientY;
+            if (Math.abs(dy) <= Math.abs(touchStart.clientX - touch.clientX)) return;
+
+            const range = triggerRef.current;
+            const next = activeRef.current + Math.sign(dy);
+            if (!range || window.scrollY < range.start - 2 || window.scrollY > range.end + 2 ||
+                next < 0 || next >= slides.length) {
+              touchStart = null;
+              return;
+            }
+
+            event.preventDefault();
+            if (Math.abs(dy) >= 24) {
+              advanced = true;
+              goToSlide(next);
+            }
+          };
+
+          if (isDesktop) {
+            window.addEventListener("wheel", onWheel, { passive: false });
+          } else {
+            section.addEventListener("touchstart", onTouchStart, { passive: true });
+            section.addEventListener("touchmove", onTouchMove, { passive: false });
+          }
 
           return () => {
             window.removeEventListener("wheel", onWheel);
+            section.removeEventListener("touchstart", onTouchStart);
+            section.removeEventListener("touchmove", onTouchMove);
             window.clearTimeout(releaseTimer);
             wheelLockRef.current = false;
             ScrollTrigger.removeEventListener("refresh", refresh);
