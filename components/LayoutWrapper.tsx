@@ -32,7 +32,8 @@ const HIDDEN_LAYOUT_ROUTES = [
     '/menu-digital',
     '/fidelizacion-clientes',
     '/sistema-de-contabilidad',
-    '/laboratorios-clinicos'
+    '/laboratorios-clinicos',
+    '/sistema-gestion-educativa'
 ];
 
 

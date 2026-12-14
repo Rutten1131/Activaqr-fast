@@ -62,6 +62,9 @@ export default function PdrFaq({
           <p className="pdr-eyebrow">{config.closingSection.eyebrow}</p>
           <h2>{config.closingSection.heading}</h2>
           <p>{config.closingSection.description}</p>
+          {config.closingSection.secondaryDescription && (
+            <p>{config.closingSection.secondaryDescription}</p>
+          )}
           <WhatsAppLink
             url={config.whatsapp.url}
             defaultLabel={config.whatsapp.label}

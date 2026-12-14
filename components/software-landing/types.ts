@@ -19,7 +19,7 @@ export interface DemoItem {
   id: string;
   label: string;
   description: string;
-  moment: string;
+  moment?: string;
   /** URL de grabación real cuando esté disponible. */
   video?: string;
   poster?: string;
@@ -68,22 +68,42 @@ export interface SoftwareLandingConfig {
   };
   navigation: readonly NavItem[];
   hero: {
+    variant?: "default" | "compact";
     eyebrow: string;
     title: string;
+    description?: string;
+    primaryCtaLabel?: string;
+    secondaryCta?: NavItem;
     scrollHint: string;
     slides: readonly HeroSlideItem[];
   };
   demosSection: {
     eyebrow: string;
     heading: string;
+    intro?: string;
     defaultId: string;
     items: readonly DemoItem[];
   };
-  pricingSection: {
+  pricingSection?: {
     eyebrow: string;
     heading: string;
     note: string;
     items: readonly PricingPlan[];
+  };
+  valueSection?: {
+    eyebrow: string;
+    heading: string;
+    paragraphs: readonly string[];
+    highlight?: string;
+  };
+  pilotSection?: {
+    eyebrow: string;
+    heading: string;
+    description?: string;
+    checklistTitle?: string;
+    checklist: readonly string[];
+    note?: string;
+    ctaLabel?: string;
   };
   faqSection: {
     eyebrow: string;
@@ -94,6 +114,7 @@ export interface SoftwareLandingConfig {
     eyebrow: string;
     heading: string;
     description: string;
+    secondaryDescription?: string;
   };
   /** Permite inyectar mockups específicos del software (como los de `all`). */
   renderHeroVisual?: (slide: HeroSlideItem, brandName: string) => ReactNode;

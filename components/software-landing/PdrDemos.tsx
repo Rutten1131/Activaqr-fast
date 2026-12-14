@@ -11,7 +11,7 @@ export default function PdrDemos({
 }: {
   config: SoftwareLandingConfig;
 }) {
-  const { items: demos, defaultId, eyebrow, heading } = config.demosSection;
+  const { items: demos, defaultId, eyebrow, heading, intro } = config.demosSection;
   const [activeId, setActiveId] = useState<string>(defaultId);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const activeIndex = demos.findIndex((demo) => demo.id === activeId);
@@ -71,6 +71,7 @@ export default function PdrDemos({
           <div className="pdr-section-heading pdr-section-heading--light">
             <p className="pdr-eyebrow">{eyebrow}</p>
             <h2>{heading}</h2>
+            {intro && <p className="pdr-demos__intro">{intro}</p>}
           </div>
         </PdrReveal>
 
@@ -103,7 +104,7 @@ export default function PdrDemos({
           </div>
 
           <div className="pdr-demo-mobile-select">
-            <label htmlFor="demo-select">Elige una demostración</label>
+            <label htmlFor="demo-select">Elige un flujo</label>
             <select
               id="demo-select"
               value={activeId}
@@ -173,7 +174,9 @@ export default function PdrDemos({
               )}
             </div>
 
-            <p className="pdr-demo-panel__moment">{activeDemo.moment}</p>
+            {activeDemo.moment && (
+              <p className="pdr-demo-panel__moment">{activeDemo.moment}</p>
+            )}
             <WhatsAppLink
               url={config.whatsapp.url}
               defaultLabel={config.whatsapp.label}

@@ -260,11 +260,42 @@ export default function PdrHero({
   }, [slides]);
 
   return (
-    <section className="pdr-hero" id="inicio" ref={sectionRef}>
+    <section
+      className={`pdr-hero${
+        config.hero.variant === "compact" ? " pdr-hero--compact" : ""
+      }`}
+      id="inicio"
+      ref={sectionRef}
+    >
       <div className="pdr-hero__inner pdr-container">
         <div className="pdr-hero__intro">
           <p className="pdr-eyebrow">{config.hero.eyebrow}</p>
           <h1>{config.hero.title}</h1>
+          {config.hero.description && (
+            <p className="pdr-hero__lead">{config.hero.description}</p>
+          )}
+          {(config.hero.primaryCtaLabel || config.hero.secondaryCta) && (
+            <div className="pdr-hero__actions">
+              {config.hero.primaryCtaLabel && (
+                <WhatsAppLink
+                  url={config.whatsapp.url}
+                  defaultLabel={config.hero.primaryCtaLabel}
+                  location="hero-principal"
+                  softwareSlug={config.slug}
+                >
+                  {config.hero.primaryCtaLabel}
+                </WhatsAppLink>
+              )}
+              {config.hero.secondaryCta && (
+                <a
+                  className="pdr-button pdr-button--secondary"
+                  href={config.hero.secondaryCta.href}
+                >
+                  {config.hero.secondaryCta.label}
+                </a>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="pdr-hero__slides">
@@ -278,12 +309,14 @@ export default function PdrHero({
                 <span className="pdr-hero__number">0{index + 1}</span>
                 <h2>{slide.title}</h2>
                 <p>{slide.description}</p>
-                <WhatsAppLink
-                  url={config.whatsapp.url}
-                  defaultLabel={config.whatsapp.label}
-                  location={`hero-${slide.id}`}
-                  softwareSlug={config.slug}
-                />
+                {!config.hero.primaryCtaLabel && (
+                  <WhatsAppLink
+                    url={config.whatsapp.url}
+                    defaultLabel={config.whatsapp.label}
+                    location={`hero-${slide.id}`}
+                    softwareSlug={config.slug}
+                  />
+                )}
               </div>
               <div className="pdr-hero__visual">
                 {config.renderHeroVisual ? (

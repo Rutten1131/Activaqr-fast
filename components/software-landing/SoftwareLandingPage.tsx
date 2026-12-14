@@ -4,6 +4,8 @@ import PdrHeader from "./PdrHeader";
 import PdrHero from "./PdrHero";
 import PdrDemos from "./PdrDemos";
 import PdrPricing from "./PdrPricing";
+import PdrValue from "./PdrValue";
+import PdrPilot from "./PdrPilot";
 import PdrFaq from "./PdrFaq";
 import PdrFooter from "./PdrFooter";
 
@@ -32,7 +34,7 @@ export default function SoftwareLandingPage({
     ? heroImage
     : `${BASE_URL}${heroImage}`;
 
-  const offers = config.pricingSection.items.map((plan) => {
+  const offers = (config.pricingSection?.items ?? []).map((plan) => {
     const numeric = extractNumericPrice(plan.price);
     return {
       "@type": "Offer",
@@ -93,7 +95,9 @@ export default function SoftwareLandingPage({
         featureList: config.demosSection.items.map(
           (d) => `${d.label}: ${d.description}`,
         ),
-        offers: offers.length === 1 ? offers[0] : offers,
+        ...(offers.length > 0
+          ? { offers: offers.length === 1 ? offers[0] : offers }
+          : {}),
         provider: {
           "@type": "Organization",
           name: "ActivaQR",
@@ -120,7 +124,9 @@ export default function SoftwareLandingPage({
   };
 
   return (
-    <div className={`pdr-landing ${fontClassName}`.trim()}>
+    <div
+      className={`pdr-landing pdr-landing--${config.slug} ${fontClassName}`.trim()}
+    >
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -131,7 +137,9 @@ export default function SoftwareLandingPage({
       <main>
         <PdrHero config={config} />
         <PdrDemos config={config} />
-        <PdrPricing config={config} />
+        {config.valueSection && <PdrValue config={config} />}
+        {config.pilotSection && <PdrPilot config={config} />}
+        {config.pricingSection && <PdrPricing config={config} />}
         <PdrFaq config={config} />
       </main>
       <PdrFooter config={config} />
@@ -162,18 +170,53 @@ export default function SoftwareLandingPage({
         <ul>
           {config.demosSection.items.map((demo) => (
             <li key={demo.id}>
-              {demo.label}: {demo.description} ({demo.moment})
+              {demo.label}: {demo.description}
+              {demo.moment ? ` (${demo.moment})` : ""}
             </li>
           ))}
         </ul>
-        <h3>Planes y precios en Ecuador</h3>
-        <ul>
-          {config.pricingSection.items.map((plan) => (
-            <li key={plan.id}>
-              {plan.name}: {plan.price} ({plan.period}) — {plan.description}
-            </li>
-          ))}
-        </ul>
+        {config.valueSection && (
+          <>
+            <h3>{config.valueSection.eyebrow}</h3>
+            <p>{config.valueSection.heading}</p>
+            {config.valueSection.paragraphs.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+            {config.valueSection.highlight && (
+              <p>{config.valueSection.highlight}</p>
+            )}
+          </>
+        )}
+        {config.pilotSection && (
+          <>
+            <h3>{config.pilotSection.eyebrow}</h3>
+            <p>{config.pilotSection.heading}</p>
+            {config.pilotSection.description && (
+              <p>{config.pilotSection.description}</p>
+            )}
+            {config.pilotSection.checklistTitle && (
+              <p>{config.pilotSection.checklistTitle}</p>
+            )}
+            <ul>
+              {config.pilotSection.checklist.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+            {config.pilotSection.note && <p>{config.pilotSection.note}</p>}
+          </>
+        )}
+        {config.pricingSection && (
+          <>
+            <h3>Planes y precios en Ecuador</h3>
+            <ul>
+              {config.pricingSection.items.map((plan) => (
+                <li key={plan.id}>
+                  {plan.name}: {plan.price} ({plan.period}) — {plan.description}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         <p>
           Contacto directo por WhatsApp: {config.whatsapp.phoneDisplay} —{" "}
           {config.whatsapp.url}

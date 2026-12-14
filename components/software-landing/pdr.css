@@ -150,6 +150,14 @@ html[data-theme="dark"] .pdr-landing {
   color: var(--pdr-on-dark);
 }
 
+.pdr-demos__intro {
+  max-width: 760px;
+  margin-top: 22px;
+  color: var(--pdr-on-dark-muted);
+  font-size: clamp(17px, 1.4vw, 20px);
+  line-height: 1.55;
+}
+
 .pdr-reveal {
   opacity: 0;
   transform: translateY(30px);
@@ -380,6 +388,115 @@ html[data-theme="dark"] .pdr-theme-toggle__sun {
   font-weight: 400;
   line-height: 1.25;
   letter-spacing: -0.025em;
+}
+
+.pdr-hero__lead {
+  max-width: 760px;
+  margin-top: 18px;
+  color: var(--pdr-muted);
+  font-size: clamp(16px, 1.35vw, 20px);
+  line-height: 1.5;
+}
+
+.pdr-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.pdr-hero__actions .pdr-button {
+  min-height: 50px;
+  padding: 13px 22px;
+  font-size: 15px;
+}
+
+/* Variante compacta: hero con intro + CTA y diapositivas más contenidas */
+.pdr-hero--compact .pdr-hero__inner {
+  padding-top: 104px;
+  padding-bottom: 22px;
+}
+
+.pdr-hero--compact .pdr-hero__intro {
+  max-width: 940px;
+}
+
+.pdr-hero--compact .pdr-hero__intro .pdr-eyebrow {
+  margin-bottom: 14px;
+}
+
+.pdr-hero--compact .pdr-hero__intro h1 {
+  max-width: 760px;
+  font-size: clamp(20px, 1.75vw, 27px);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+}
+
+.pdr-hero--compact .pdr-hero__lead {
+  max-width: 680px;
+  margin-top: 10px;
+  font-size: clamp(15px, 1.1vw, 17px);
+  line-height: 1.45;
+}
+
+.pdr-hero--compact .pdr-hero__actions {
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.pdr-hero--compact .pdr-hero__slides {
+  margin-top: 22px;
+}
+
+.pdr-hero--compact .pdr-hero__slide {
+  grid-template-columns: minmax(0, 1.1fr) minmax(300px, 0.9fr);
+  gap: 48px;
+}
+
+.pdr-hero--compact .pdr-hero__copy {
+  max-width: 600px;
+}
+
+.pdr-hero--compact .pdr-hero__number {
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.pdr-hero--compact .pdr-hero__copy h2 {
+  max-width: 720px;
+  font-size: clamp(38px, 4vw, 60px);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+}
+
+.pdr-hero--compact .pdr-hero__copy > p {
+  max-width: 600px;
+  margin-top: 18px;
+  font-size: clamp(16px, 1.15vw, 18px);
+  line-height: 1.48;
+}
+
+.pdr-hero--compact .pdr-hero__visual {
+  width: 100%;
+  max-width: 440px;
+  justify-self: center;
+}
+
+.pdr-hero--compact .pdr-scene {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 380px;
+  min-height: 380px;
+  transform: scale(0.82);
+  transform-origin: center;
+}
+
+.pdr-hero--compact .pdr-hero__controls {
+  margin-top: 14px;
 }
 
 .pdr-hero__slides {
@@ -1492,6 +1609,117 @@ html[data-theme="dark"] .pdr-theme-toggle__sun {
   line-height: 1.5;
 }
 
+/* ---------- Valor y piloto ---------- */
+.pdr-value {
+  padding: 120px 0;
+  background: var(--pdr-surface);
+}
+
+.pdr-value .pdr-section-heading h2,
+.pdr-pilot__copy h2 {
+  max-width: 900px;
+  font-size: clamp(34px, 3.7vw, 56px);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+}
+
+.pdr-value__body {
+  display: grid;
+  gap: 18px;
+  max-width: 800px;
+  margin-top: 40px;
+  color: var(--pdr-muted);
+  font-size: clamp(17px, 1.35vw, 20px);
+  line-height: 1.6;
+}
+
+.pdr-value__highlight {
+  max-width: 980px;
+  margin-top: 36px;
+  padding: 28px 32px;
+  border-left: 3px solid var(--pdr-accent);
+  border-radius: 0 20px 20px 0;
+  background: var(--pdr-paper);
+  color: var(--pdr-ink);
+  font-family: var(--pdr-font-display), sans-serif;
+  font-size: clamp(21px, 2vw, 28px);
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+
+.pdr-pilot {
+  padding: 120px 0;
+  background: var(--pdr-paper);
+}
+
+.pdr-pilot__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 64px;
+  align-items: start;
+}
+
+.pdr-pilot__copy h2 {
+  max-width: 720px;
+}
+
+.pdr-pilot__copy > p:not(.pdr-eyebrow) {
+  max-width: 620px;
+  margin-top: 22px;
+  color: var(--pdr-muted);
+  font-size: clamp(17px, 1.35vw, 20px);
+  line-height: 1.55;
+}
+
+.pdr-pilot__note {
+  font-size: 17px !important;
+}
+
+.pdr-pilot__card {
+  padding: 38px;
+  border: 1px solid var(--pdr-line);
+  border-radius: 26px;
+  background: var(--pdr-surface);
+  box-shadow: 0 24px 60px var(--pdr-shadow);
+}
+
+.pdr-pilot__card h3 {
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+
+.pdr-pilot__card ul {
+  display: grid;
+  gap: 14px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pdr-pilot__card li {
+  position: relative;
+  padding-left: 28px;
+  color: var(--pdr-muted);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.pdr-pilot__card li::before {
+  position: absolute;
+  top: 0.55em;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--pdr-accent);
+  content: "";
+}
+
+.pdr-pilot__card .pdr-button {
+  width: 100%;
+  margin-top: 30px;
+}
+
 /* ---------- Precios ---------- */
 .pdr-pricing {
   padding: 120px 0;
@@ -1732,8 +1960,17 @@ html[data-theme="dark"] .pdr-theme-toggle__sun {
   line-height: 1.55;
 }
 
+.pdr-closing__inner > p + p {
+  margin-top: 14px;
+}
+
 .pdr-closing .pdr-button {
   margin-top: 32px;
+}
+
+.pdr-landing--sistema-gestion-educativa .pdr-demo-panel__copy h3 {
+  font-size: clamp(21px, 2vw, 30px);
+  line-height: 1.18;
 }
 
 .pdr-landing .pdr-demos a.pdr-button--primary,
@@ -1939,6 +2176,27 @@ html[data-theme="dark"] .pdr-theme-toggle__sun {
     line-height: 1.25;
   }
 
+  .pdr-hero__lead {
+    margin-top: 8px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .pdr-hero__actions {
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .pdr-hero__actions .pdr-button {
+    min-height: 40px;
+    padding: 9px 14px;
+    font-size: 12.5px;
+  }
+
   .pdr-hero__slides {
     display: grid;
     margin-top: 12px;
@@ -2006,6 +2264,126 @@ html[data-theme="dark"] .pdr-theme-toggle__sun {
     display: none;
   }
 
+  .pdr-hero--compact .pdr-hero__inner {
+    padding-top: 86px;
+    padding-bottom: 16px;
+    justify-content: space-between;
+  }
+
+  .pdr-hero--compact .pdr-hero__intro {
+    max-width: 100%;
+  }
+
+  .pdr-hero--compact .pdr-hero__intro .pdr-eyebrow {
+    margin-bottom: 8px;
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+  }
+
+  .pdr-hero--compact .pdr-hero__intro h1 {
+    max-width: 100%;
+    font-size: clamp(15px, 4.2vw, 18px);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .pdr-hero--compact .pdr-hero__lead {
+    display: none;
+  }
+
+  .pdr-hero--compact .pdr-hero__actions {
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .pdr-hero--compact .pdr-hero__actions .pdr-button {
+    min-height: 38px;
+    padding: 8px 10px;
+    gap: 6px;
+    font-size: 11.5px;
+  }
+
+  .pdr-hero--compact .pdr-hero__actions .pdr-button__icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .pdr-hero--compact .pdr-hero__actions .pdr-button__arrow {
+    font-size: 14px;
+  }
+
+  .pdr-hero--compact .pdr-hero__slides {
+    margin-top: 10px;
+  }
+
+  .pdr-hero--compact .pdr-hero__slide {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .pdr-hero--compact .pdr-hero__visual {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: 270px;
+    margin: 0 auto;
+    overflow: visible;
+  }
+
+  .pdr-hero--compact .pdr-scene {
+    height: 270px;
+    min-height: 270px;
+    margin-bottom: 0;
+    transform: scale(0.58);
+    transform-origin: center;
+  }
+
+  .pdr-hero--compact .pdr-hero__number {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+
+  .pdr-hero--compact .pdr-hero__copy {
+    max-width: 100%;
+  }
+
+  .pdr-hero--compact .pdr-hero__copy h2 {
+    max-width: 100%;
+    font-size: clamp(27px, 7.4vw, 34px);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+  }
+
+  .pdr-hero--compact .pdr-hero__copy > p {
+    display: block;
+    max-width: 100%;
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.42;
+    overflow: visible;
+  }
+
+  .pdr-hero--compact .pdr-hero__controls {
+    margin-top: 12px;
+    padding-top: 10px;
+    gap: 6px;
+    overflow-x: visible;
+  }
+
+  .pdr-hero--compact .pdr-hero__controls button {
+    gap: 0;
+    padding: 8px 11px;
+    font-size: 11.5px;
+  }
+
+  .pdr-hero--compact .pdr-hero__controls button span {
+    display: none;
+  }
+
   .pdr-scene {
     min-height: auto;
   }
@@ -2033,8 +2411,29 @@ html[data-theme="dark"] .pdr-theme-toggle__sun {
 
   .pdr-demos,
   .pdr-pricing,
-  .pdr-faq {
+  .pdr-faq,
+  .pdr-value,
+  .pdr-pilot {
     padding: 84px 0;
+  }
+
+  .pdr-value__highlight {
+    padding: 22px 20px;
+  }
+
+  .pdr-value .pdr-section-heading h2,
+  .pdr-pilot__copy h2 {
+    font-size: clamp(28px, 7.4vw, 36px);
+    line-height: 1.06;
+  }
+
+  .pdr-pilot__layout {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+
+  .pdr-pilot__card {
+    padding: 26px 22px;
   }
 
   .pdr-demos__layout {
@@ -2208,6 +2607,91 @@ html[data-theme="dark"] .pdr-theme-toggle__sun {
 
   .pdr-footer nav {
     flex-wrap: wrap;
+  }
+}
+
+@media only screen and (max-width: 899px) and (max-height: 740px) {
+  .pdr-hero--compact .pdr-hero__inner {
+    padding-top: 84px;
+    padding-bottom: 10px;
+  }
+
+  .pdr-hero--compact .pdr-hero__intro .pdr-eyebrow {
+    margin-bottom: 6px;
+    font-size: 9px;
+  }
+
+  .pdr-hero--compact .pdr-hero__intro h1 {
+    font-size: clamp(17px, 4.8vw, 21px);
+    line-height: 1.08;
+  }
+
+  .pdr-hero--compact .pdr-hero__lead {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .pdr-hero--compact .pdr-hero__actions {
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .pdr-hero--compact .pdr-hero__actions .pdr-button {
+    min-height: 36px;
+    padding: 7px 10px;
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  .pdr-hero--compact .pdr-hero__actions .pdr-button__icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .pdr-hero--compact .pdr-hero__actions .pdr-button__arrow {
+    font-size: 14px;
+  }
+
+  .pdr-hero--compact .pdr-hero__slides {
+    margin-top: 8px;
+  }
+
+  .pdr-hero--compact .pdr-hero__slide {
+    gap: 4px;
+  }
+
+  .pdr-hero--compact .pdr-hero__visual {
+    height: 190px;
+  }
+
+  .pdr-hero--compact .pdr-scene {
+    height: 190px;
+    min-height: 190px;
+    margin-bottom: 0;
+    transform: scale(0.41);
+  }
+
+  .pdr-hero--compact .pdr-hero__copy h2 {
+    font-size: clamp(22px, 6.2vw, 27px);
+    font-weight: 600;
+    line-height: 1.05;
+  }
+
+  .pdr-hero--compact .pdr-hero__copy > p {
+    margin-top: 7px;
+    font-size: 12px;
+    line-height: 1.38;
+  }
+
+  .pdr-hero--compact .pdr-hero__controls {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+
+  .pdr-hero--compact .pdr-hero__controls button {
+    padding: 7px 10px;
+    font-size: 10.5px;
   }
 }
 

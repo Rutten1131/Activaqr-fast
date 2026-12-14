@@ -7,7 +7,9 @@ export default function PdrPricing({
 }: {
   config: SoftwareLandingConfig;
 }) {
-  const { eyebrow, heading, note, items: pricing } = config.pricingSection;
+  const section = config.pricingSection;
+  if (!section) return null;
+  const { eyebrow, heading, note, items: pricing } = section;
 
   return (
     <section className="pdr-pricing" id="precios">

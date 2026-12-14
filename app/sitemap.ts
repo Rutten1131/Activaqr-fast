@@ -124,6 +124,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             'fidelizacion-clientes',
             'sistema-de-contabilidad',
             'laboratorios-clinicos',
+            'sistema-gestion-educativa',
         ].map((slug) => ({
             url: `${baseUrl}/${slug}`,
             lastModified: new Date(),

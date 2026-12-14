@@ -104,6 +104,72 @@ export function HeroVisual({
           </div>
         </>
       )}
+
+      {variant === "memoria" && (
+        <>
+          <PhoneFrame brandName={brandName}>
+            <div className="pdr-notification">
+              <span className="pdr-notification__icon">✓</span>
+              <div>
+                <strong>Observación registrada</strong>
+                <span>3.º B · Convivencia · 09:15</span>
+              </div>
+            </div>
+            <div className="pdr-agenda">
+              <span>Expediente del estudiante</span>
+              <strong>Antecedentes y evidencias</strong>
+              <small>Consulta por fecha, curso o estudiante</small>
+            </div>
+          </PhoneFrame>
+          <div className="pdr-floating-card pdr-floating-card--quote">
+            <span>Registro confirmado</span>
+            <strong>Con contexto</strong>
+            <small>Evidencia adjunta y seguimiento abierto</small>
+          </div>
+        </>
+      )}
+
+      {variant === "seguimiento" && (
+        <>
+          <PhoneFrame brandName={brandName}>
+            <div className="pdr-task-phone">
+              <span>Seguimiento de compromiso</span>
+              <strong>Reunión con representante</strong>
+              <small>Responsable: Tutoría · 12:00</small>
+              <div className="pdr-task-phone__status">Pendiente</div>
+            </div>
+          </PhoneFrame>
+          <div className="pdr-floating-card pdr-floating-card--check">
+            <span>Decisión del acta</span>
+            <strong>Verificada</strong>
+            <small>Fecha, responsable y resultado</small>
+          </div>
+        </>
+      )}
+
+      {variant === "tiempo" && (
+        <>
+          <PhoneFrame brandName={brandName}>
+            <div className="pdr-agenda">
+              <span>Informe docente</span>
+              <strong>Listo para revisar</strong>
+              <small>Generado desde los registros del período</small>
+            </div>
+            <div className="pdr-notification">
+              <span className="pdr-notification__icon">↑</span>
+              <div>
+                <strong>Más tiempo para acompañar</strong>
+                <span>Menos informes reconstruidos desde cero</span>
+              </div>
+            </div>
+          </PhoneFrame>
+          <div className="pdr-floating-card pdr-floating-card--team">
+            <span>Juntas de curso</span>
+            <strong>Información organizada</strong>
+            <small>Decisiones y actas con seguimiento</small>
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -281,6 +347,96 @@ export function DemoVisual({
             <div><span>Colaborador</span><strong>Acceso limitado</strong><small>Solo sus tareas y consultas autorizadas</small></div>
           </div>
           <div className="pdr-inline-alert">Cada persona ve únicamente lo que le corresponde</div>
+        </DashboardFrame>
+      )}
+
+      {id === "registrar-voz" && (
+        <DashboardFrame title="Registrar observación">
+          <div className="pdr-voice-note">
+            <span className="pdr-voice-note__play">▶</span>
+            <div className="pdr-waveform" aria-hidden="true">
+              {Array.from({ length: 22 }, (_, index) => (
+                <span key={index} style={{ height: `${20 + ((index * 17) % 70)}%` }} />
+              ))}
+            </div>
+            <small>0:22</small>
+          </div>
+          <div className="pdr-draft">
+            <div><span>Observación organizada</span><strong>3.º B</strong></div>
+            <p>Curso y estudiante identificados · Confirma antes de guardar</p>
+            <span className="pdr-draft__button">Confirmar y guardar</span>
+          </div>
+        </DashboardFrame>
+      )}
+
+      {id === "expediente-estudiante" && (
+        <DashboardFrame title="Expediente del estudiante">
+          <div className="pdr-task-list">
+            <div><span className="pdr-avatar">AN</span><div className="pdr-task-list__text">Antecedentes y observaciones<small>3.º B · Últimos 30 días</small></div><strong>4</strong></div>
+            <div><span className="pdr-avatar">EV</span><div className="pdr-task-list__text">Evidencias y versiones<small>Adjuntos y aportes registrados</small></div><span>6</span></div>
+            <div><span className="pdr-avatar">SE</span><div className="pdr-task-list__text">Compromisos y evolución<small>Seguimiento en curso</small></div><span>2</span></div>
+          </div>
+        </DashboardFrame>
+      )}
+
+      {id === "seguimiento-compromisos" && (
+        <DashboardFrame title="Compromisos">
+          <div className="pdr-calendar-row is-active"><span>Hoy</span><div>Reunión con representante<small>Responsable · Verificado</small></div></div>
+          <div className="pdr-calendar-row"><span>Vie</span><div>Entrega de informe<small>Tutoría · En curso</small></div></div>
+          <div className="pdr-calendar-row"><span>Lun</span><div>Seguimiento en aula<small>Docente · Necesita atención</small></div></div>
+          <div className="pdr-inline-alert">2 compromisos requieren atención</div>
+        </DashboardFrame>
+      )}
+
+      {id === "juntas-curso" && (
+        <DashboardFrame title="Junta de curso">
+          <div className="pdr-calendar-row is-active"><span>Acta</span><div>Decisiones de la reunión<small>Generada automáticamente</small></div></div>
+          <div className="pdr-calendar-row"><span>01</span><div>Acuerdo de acompañamiento<small>Responsable: Tutoría · 12/05</small></div></div>
+          <div className="pdr-calendar-row"><span>02</span><div>Revisión de estrategia<small>Seguimiento programado</small></div></div>
+          <div className="pdr-inline-alert">Seguimiento listo para la próxima sesión</div>
+        </DashboardFrame>
+      )}
+
+      {id === "escuchar-a-todos" && (
+        <DashboardFrame title="Voces de la comunidad">
+          <div className="pdr-task-list">
+            <div><span className="pdr-avatar">ES</span><div className="pdr-task-list__text">Estudiante<small>Versión registrada · 10:20</small></div><span>Nuevo</span></div>
+            <div><span className="pdr-avatar">DO</span><div className="pdr-task-list__text">Docente<small>Observación con contexto</small></div><strong>Revisada</strong></div>
+            <div><span className="pdr-avatar">RE</span><div className="pdr-task-list__text">Representante<small>Respuesta documentada</small></div><span>Recibida</span></div>
+          </div>
+        </DashboardFrame>
+      )}
+
+      {id === "informes-docentes" && (
+        <DashboardFrame title="Informe docente">
+          <div className="pdr-draft">
+            <div><span>Borrador generado</span><strong>Listo</strong></div>
+            <p>Informe del período · 3.º B · Basado en los registros existentes</p>
+            <span className="pdr-draft__button">Revisar y aprobar</span>
+          </div>
+          <div className="pdr-inline-alert">El profesor revisa antes de emitir</div>
+        </DashboardFrame>
+      )}
+
+      {id === "alertas-analisis" && (
+        <DashboardFrame title="Alertas y análisis">
+          <div className="pdr-metrics">
+            <div><span>Observaciones</span><strong>12</strong></div>
+            <div><span>Cambio de patrón</span><strong>3</strong></div>
+            <div><span>Para revisar</span><strong>2</strong></div>
+          </div>
+          <div className="pdr-inline-alert">Situación que merece revisión y acompañamiento</div>
+        </DashboardFrame>
+      )}
+
+      {id === "aprender-resultados" && (
+        <DashboardFrame title="Aprender de los resultados">
+          <div className="pdr-metrics">
+            <div><span>Hipótesis</span><strong>4</strong></div>
+            <div><span>Intervenciones</span><strong>4</strong></div>
+            <div><span>Mejor resultado</span><strong>3</strong></div>
+          </div>
+          <div className="pdr-inline-alert">Las estrategias con mejores resultados se identifican y comparan</div>
         </DashboardFrame>
       )}
     </div>
