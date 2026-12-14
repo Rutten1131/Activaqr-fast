@@ -75,6 +75,10 @@ export const sistemaGestionVozConfig: SoftwareLandingConfig = {
           "Consulta cuánto vendiste, qué te deben y cómo cerró la caja.",
         moment:
           "El dueño dicta una consulta de saldo o cuentas por cobrar y ve la respuesta en el sistema.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/01.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/01.jpg",
       },
       {
         id: "cotizaciones",
@@ -82,6 +86,10 @@ export const sistemaGestionVozConfig: SoftwareLandingConfig = {
         description:
           "Dicta lo que vas a cobrar, revisa el borrador y aprueba el envío por WhatsApp.",
         moment: "Nota de voz, borrador, aprobación y envío.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/02.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/02.jpg",
       },
       {
         id: "citas",
@@ -90,6 +98,10 @@ export const sistemaGestionVozConfig: SoftwareLandingConfig = {
           "Registra una visita por voz y recibe el aviso antes de que te toque salir.",
         moment:
           "Confirmación de día y hora en agenda y recordatorio recibido.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/03.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/03.jpg",
       },
       {
         id: "tareas",
@@ -97,6 +109,10 @@ export const sistemaGestionVozConfig: SoftwareLandingConfig = {
         description: "Dile al sistema qué hay que hacer y quién se encarga.",
         moment:
           "Un encargo llega al responsable y el dueño ve cuándo se completa.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/04.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/04.jpg",
       },
       {
         id: "produccion",
@@ -105,6 +121,10 @@ export const sistemaGestionVozConfig: SoftwareLandingConfig = {
           "Cada responsable recibe su parte del trabajo y pasa la orden al siguiente cuando termina.",
         moment:
           "Una orden real de prueba cambia de responsable al completar un paso.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/05.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/05.jpg",
       },
       {
         id: "materiales",
@@ -112,6 +132,10 @@ export const sistemaGestionVozConfig: SoftwareLandingConfig = {
         description:
           "Recibe un aviso cuando un material baja del stock que definiste.",
         moment: "Un movimiento activa la alerta de stock bajo.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/06.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/06.jpg",
       },
       {
         id: "archivos",
@@ -120,6 +144,10 @@ export const sistemaGestionVozConfig: SoftwareLandingConfig = {
           "Encuentra por voz el comprobante, la foto o el documento que guardaste.",
         moment:
           "La consulta recupera el archivo correcto desde la carpeta del cliente.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/07.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/07.jpg",
       },
       {
         id: "permisos",

@@ -50,7 +50,7 @@ export function HeroVisual({
               <div className="pdr-quote-phone__draft">
                 <span>Borrador #024</span>
                 <strong>USD 480,00</strong>
-                <small>Cocina integral · Cliente de prueba</small>
+                <small>Cocina integral · María Torres</small>
                 <span className="pdr-quote-phone__button">Aprobar y enviar</span>
               </div>
             </div>
@@ -104,7 +104,6 @@ export function HeroVisual({
           </div>
         </>
       )}
-      <span className="pdr-scene__caption">Datos ficticios</span>
     </div>
   );
 }
@@ -124,7 +123,6 @@ function DashboardFrame({
         <span />
         <span />
         <span />
-        <small>Vista de demostración</small>
       </div>
       <div className="pdr-dashboard__body">
         <aside className="pdr-dashboard__sidebar" aria-hidden="true">
@@ -217,7 +215,7 @@ export function DemoVisual({
           </div>
           <div className="pdr-draft">
             <div><span>Borrador preparado</span><strong>USD 480,00</strong></div>
-            <p>Cocina integral · Cliente de prueba</p>
+            <p>Cocina integral · María Torres</p>
             <span className="pdr-draft__button">Aprobar y enviar</span>
           </div>
         </DashboardFrame>
@@ -236,7 +234,7 @@ export function DemoVisual({
         <DashboardFrame title="Tareas del equipo">
           <div className="pdr-task-list">
             <div><span className="pdr-avatar">MG</span><div className="pdr-task-list__text">Confirmar entrega<small>María · Pedido #108</small></div><strong>Hecha</strong></div>
-            <div><span className="pdr-avatar">JR</span><div className="pdr-task-list__text">Preparar cotización<small>José · Cliente de prueba</small></div><span>En curso</span></div>
+            <div><span className="pdr-avatar">JR</span><div className="pdr-task-list__text">Preparar cotización<small>José · Obra Norte</small></div><span>En curso</span></div>
             <div><span className="pdr-avatar">AL</span><div className="pdr-task-list__text">Revisar material<small>Ana · Orden #042</small></div><span>Pendiente</span></div>
           </div>
         </DashboardFrame>
@@ -272,7 +270,7 @@ export function DemoVisual({
             <div><strong>Comprobante-024.pdf</strong><small>Distribuidora Norte · Encontrado</small></div>
             <span>Abrir</span>
           </div>
-          <div className="pdr-file-result"><span className="pdr-file-result__icon">IMG</span><div><strong>Entrega-108.jpg</strong><small>Cliente de prueba</small></div></div>
+          <div className="pdr-file-result"><span className="pdr-file-result__icon">IMG</span><div><strong>Entrega-108.jpg</strong><small>María Torres</small></div></div>
         </DashboardFrame>
       )}
 

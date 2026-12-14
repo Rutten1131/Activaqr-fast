@@ -953,23 +953,6 @@ html[data-theme="dark"] .pdr-theme-toggle__sun {
   letter-spacing: -0.035em;
 }
 
-.pdr-share-button {
-  flex: 0 0 auto;
-  padding: 9px 13px;
-  border: 1px solid var(--pdr-dark-line);
-  border-radius: 40px;
-  background: transparent;
-  color: var(--pdr-on-dark-muted);
-  font-size: 12px;
-  cursor: pointer;
-  transition: color 0.25s, border-color 0.25s;
-}
-
-.pdr-share-button:hover {
-  border-color: var(--pdr-on-dark-muted);
-  color: var(--pdr-on-dark);
-}
-
 .pdr-demo-panel__visual {
   position: relative;
   min-width: 0;
@@ -988,17 +971,23 @@ html[data-theme="dark"] .pdr-theme-toggle__sun {
   object-fit: contain;
 }
 
-.pdr-demo-panel__visual-label {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  padding: 6px 9px;
-  border-radius: 30px;
-  background: rgba(4, 13, 30, 0.88);
-  color: var(--pdr-on-dark);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  pointer-events: none;
+/* Videos verticales tipo reel (9:16) */
+.pdr-demo-panel__visual--video {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.pdr-demo-panel__visual--video video {
+  width: auto;
+  height: auto;
+  max-width: min(100%, 360px);
+  max-height: min(72vh, 640px);
+  aspect-ratio: 9 / 16;
+  border-radius: 14px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  object-fit: contain;
 }
 
 .pdr-demo-panel__moment {

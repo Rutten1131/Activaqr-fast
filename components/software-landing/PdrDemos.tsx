@@ -13,7 +13,6 @@ export default function PdrDemos({
 }) {
   const { items: demos, defaultId, eyebrow, heading } = config.demosSection;
   const [activeId, setActiveId] = useState<string>(defaultId);
-  const [copied, setCopied] = useState(false);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const activeIndex = demos.findIndex((demo) => demo.id === activeId);
   const activeDemo = demos[activeIndex] ?? demos[0];
@@ -27,7 +26,6 @@ export default function PdrDemos({
 
   const selectDemo = (id: string, updateUrl = true) => {
     setActiveId(id);
-    setCopied(false);
     if (!updateUrl) return;
 
     const url = new URL(window.location.href);
@@ -64,19 +62,6 @@ export default function PdrDemos({
     event.preventDefault();
     selectDemo(demos[next].id);
     tabRefs.current[next]?.focus();
-  };
-
-  const copyDemoLink = async () => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("demo", activeId);
-    url.hash = "demos";
-    try {
-      await navigator.clipboard.writeText(url.toString());
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2500);
-    } catch {
-      setCopied(false);
-    }
   };
 
   return (
@@ -145,16 +130,13 @@ export default function PdrDemos({
                 </span>
                 <h3>{activeDemo.description}</h3>
               </div>
-              <button
-                type="button"
-                className="pdr-share-button"
-                onClick={copyDemoLink}
-              >
-                {copied ? "Enlace copiado" : "Compartir demo"}
-              </button>
             </div>
 
-            <div className="pdr-demo-panel__visual">
+            <div
+              className={`pdr-demo-panel__visual${
+                activeDemo.video ? " pdr-demo-panel__visual--video" : ""
+              }`}
+            >
               {activeDemo.video ? (
                 <video
                   key={activeDemo.id}
@@ -189,14 +171,9 @@ export default function PdrDemos({
               ) : (
                 <DemoVisual id={activeDemo.id} brandName={config.brand.name} />
               )}
-              <span className="pdr-demo-panel__visual-label">
-                {activeDemo.video ? "Video del sistema" : "Vista previa del flujo"}
-              </span>
             </div>
 
-            <p className="pdr-demo-panel__moment">
-              <strong>En la demostración:</strong> {activeDemo.moment}
-            </p>
+            <p className="pdr-demo-panel__moment">{activeDemo.moment}</p>
             <WhatsAppLink
               url={config.whatsapp.url}
               defaultLabel={config.whatsapp.label}
