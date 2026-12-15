@@ -1,6 +1,7 @@
 "use client";
 
 import type { AnchorHTMLAttributes, MouseEvent, ReactNode } from "react";
+import { getLastDemo, pushDataLayer } from "./tracking";
 
 interface WhatsAppLinkProps
   extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> {
@@ -11,6 +12,7 @@ interface WhatsAppLinkProps
   children?: ReactNode;
   variant?: "primary" | "secondary" | "ghost";
   showIcon?: boolean;
+  showArrow?: boolean;
 }
 
 export default function WhatsAppLink({
@@ -21,6 +23,7 @@ export default function WhatsAppLink({
   children,
   variant = "primary",
   showIcon = true,
+  showArrow = true,
   className = "",
   onClick,
   ...props
@@ -28,18 +31,21 @@ export default function WhatsAppLink({
   const label = children ?? defaultLabel;
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    const win = window as Window & {
-      dataLayer?: Array<Record<string, unknown>>;
-    };
-    win.dataLayer = win.dataLayer || [];
-    win.dataLayer.push({
-      event: "whatsapp_click",
-      software: softwareSlug ?? "all",
+    const slug = softwareSlug ?? "all";
+    const lastDemo = softwareSlug ? getLastDemo(softwareSlug) : undefined;
+    const payload = {
+      software: slug,
       location,
       label: defaultLabel,
-    });
+      ...(lastDemo ? { last_demo: lastDemo, lastDemo } : {}),
+    };
+    pushDataLayer("whatsapp_clicked", payload);
+    // Se conserva el evento histórico para no romper reportes existentes.
+    pushDataLayer("whatsapp_click", payload);
     window.dispatchEvent(
-      new CustomEvent("pdr:whatsapp-click", { detail: { location } }),
+      new CustomEvent("pdr:whatsapp-click", {
+        detail: { location, software: slug, lastDemo },
+      }),
     );
     onClick?.(event);
   };
@@ -75,9 +81,11 @@ export default function WhatsAppLink({
         </svg>
       )}
       <span>{label}</span>
-      <span className="pdr-button__arrow" aria-hidden="true">
-        ↗
-      </span>
+      {showArrow && (
+        <span className="pdr-button__arrow" aria-hidden="true">
+          ↗
+        </span>
+      )}
     </a>
   );
 }

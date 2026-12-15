@@ -18,14 +18,31 @@ export interface HeroSlideItem {
   imageAlt?: string;
 }
 
+export type DemoIconName =
+  | "sparkles"
+  | "book"
+  | "tag"
+  | "star"
+  | "plus"
+  | "play"
+  | "chat"
+  | "search"
+  | "cutlery";
+
 export interface DemoItem {
   id: string;
   label: string;
+  /** Icono para la cuadrícula de tarjetas en móvil. */
+  icon?: DemoIconName;
   description: string;
+  /** Descripción breve de la demostración (se muestra bajo el titular). */
+  summary?: string;
   moment?: string;
   /** URL de grabación real cuando esté disponible. */
   video?: string;
   poster?: string;
+  /** Pista de subtítulos WebVTT para entender el video sin sonido. */
+  captions?: string;
   /** Imagen estática opcional si no hay video ni mockup personalizado. */
   image?: string;
   imageAlt?: string;
@@ -39,11 +56,43 @@ export interface PricingPlan {
   description: string;
   featured: boolean;
   badge?: string;
+  /** Lista de prestaciones incluidas (variante visual de tarjetas). */
+  features?: readonly string[];
+  /** Texto propio del botón de contratación. */
+  ctaLabel?: string;
+  /** Permite ocultar el botón en tarjetas informativas. */
+  showCta?: boolean;
+  icon?: "phone" | "calendar";
+  infoBox?: {
+    label: string;
+    value: string;
+    note?: string;
+  };
+  emphasis?: "primary" | "info";
 }
 
 export interface FaqItem {
   question: string;
   answer: string;
+}
+
+export interface PromoPopupConfig {
+  id: string;
+  brandLine?: string;
+  eyebrow: string;
+  headline: string;
+  description: string;
+  priceBefore: string;
+  priceAfter: string;
+  priceNote?: string;
+  footnote?: string;
+  ctaLabel: string;
+  ctaUrl: string;
+  video: string;
+  poster?: string;
+  captions?: string;
+  city: string;
+  sessionKey: string;
 }
 
 export interface SoftwareLandingConfig {
@@ -77,6 +126,10 @@ export interface SoftwareLandingConfig {
     description?: string;
     primaryCtaLabel?: string;
     secondaryCta?: NavItem;
+    /** Video principal grande del hero (horizontal 16:9). */
+    video?: string;
+    videoPoster?: string;
+    videoAlt?: string;
     scrollHint: string;
     slides: readonly HeroSlideItem[];
   };
@@ -85,12 +138,18 @@ export interface SoftwareLandingConfig {
     heading: string;
     intro?: string;
     defaultId: string;
+    /** Enlace discreto bajo el reproductor a un menú real publicado. */
+    catalogLink?: NavItem;
     items: readonly DemoItem[];
   };
   pricingSection?: {
-    eyebrow: string;
+    eyebrow?: string;
     heading: string;
-    note: string;
+    subtitle?: string;
+    note?: string;
+    layout?: "default" | "menu-digital";
+    /** Integra la sección de preguntas frecuentes dentro de esta sección. */
+    includeFaq?: boolean;
     items: readonly PricingPlan[];
   };
   valueSection?: {
@@ -112,13 +171,20 @@ export interface SoftwareLandingConfig {
     eyebrow: string;
     heading: string;
     items: readonly FaqItem[];
+    /** Índice abierto inicialmente. -1 deja todos cerrados. */
+    defaultOpenIndex?: number;
+    /** Cantidad visible antes de mostrar "Ver más preguntas". */
+    visibleCount?: number;
+    moreLabel?: string;
+    lessLabel?: string;
   };
-  closingSection: {
+  closingSection?: {
     eyebrow: string;
     heading: string;
     description: string;
     secondaryDescription?: string;
   };
+  promoPopup?: PromoPopupConfig;
   /** Permite inyectar mockups específicos del software (como los de `all`). */
   renderHeroVisual?: (slide: HeroSlideItem, brandName: string) => ReactNode;
   renderDemoVisual?: (demo: DemoItem, brandName: string) => ReactNode;

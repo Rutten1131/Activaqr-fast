@@ -8,6 +8,7 @@ import PdrValue from "./PdrValue";
 import PdrPilot from "./PdrPilot";
 import PdrFaq from "./PdrFaq";
 import PdrFooter from "./PdrFooter";
+import PromoPopup from "./PromoPopup";
 
 const BASE_URL = "https://www.activaqr.com";
 
@@ -140,9 +141,12 @@ export default function SoftwareLandingPage({
         {config.valueSection && <PdrValue config={config} />}
         {config.pilotSection && <PdrPilot config={config} />}
         {config.pricingSection && <PdrPricing config={config} />}
-        <PdrFaq config={config} />
+        {!config.pricingSection?.includeFaq && <PdrFaq config={config} />}
       </main>
       <PdrFooter config={config} />
+      {config.promoPopup && (
+        <PromoPopup promo={config.promoPopup} softwareSlug={config.slug} />
+      )}
 
       {/* Resumen semántico server-side para crawlers e IAs (LLM Visibility) */}
       <div
@@ -171,6 +175,7 @@ export default function SoftwareLandingPage({
           {config.demosSection.items.map((demo) => (
             <li key={demo.id}>
               {demo.label}: {demo.description}
+              {demo.summary ? ` — ${demo.summary}` : ""}
               {demo.moment ? ` (${demo.moment})` : ""}
             </li>
           ))}

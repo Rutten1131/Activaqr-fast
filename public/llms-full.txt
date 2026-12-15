@@ -35,11 +35,11 @@ Cobertura: Todo Ecuador (Quito, Guayaquil, Cuenca, Loja, Manta, Ambato, Machala,
 - Funcionalidades: Reservas directas sin comisiones de OTAs (ahorro frente al 18% de comisión), actualización de tarifas y disponibilidad desde el celular, QR para habitaciones y recepción, SEO local en Google, propiedad 100% del dominio y código fuente.
 - Precios: Plan Pro USD 700 (hasta 13 hab.) | Plan Élite USD 1.800 (10-40 hab.) | Plan Imperio USD 2.800 (20-80 hab.). Garantía 60/40.
 
-## 6. Menú Digital Interactivo para Restaurantes (MenúObjetivo)
+## 6. Menú Digital Interactivo para Restaurantes (ActivaQR)
 - URL: https://www.activaqr.com/menu-digital
 - Público objetivo: Restaurantes, cafeterías y pizzerías que quieren dejar los PDFs y aparecer en Google.
-- Funcionalidades: Panel móvil para activar/desactivar platos y cambiar precios en segundos, código QR dinámico, dominio propio optimizado para búsquedas locales y pedidos directos por WhatsApp sin comisiones.
-- Precios: Plan Emprendedor USD 150 pago único de lanzamiento; planes Crecimiento, Pro y Posicionamiento según páginas (8, 20 o 40 páginas).
+- Funcionalidades: Menú QR editable desde el celular, actualización de precios y platos agotados, fotografías y videos de platos, reseñas de Google y pedidos directos por WhatsApp sin comisiones.
+- Precios: Inversión inicial USD 200; renovación anual USD 100 a partir del segundo año. Sin mensualidades ni comisiones por pedidos.
 
 ## 7. Fidelización de Clientes y CRM WhatsApp
 - URL: https://www.activaqr.com/fidelizacion-clientes

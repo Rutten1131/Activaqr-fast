@@ -17,6 +17,7 @@ export default function PdrHero({
   config: SoftwareLandingConfig;
 }) {
   const { slides } = config.hero;
+  const hasHeroVideo = Boolean(config.hero.video);
   const sectionRef = useRef<HTMLElement>(null);
   const triggerRef = useRef<ScrollRange | null>(null);
   const positionsRef = useRef<number[]>([0, 0.5, 1]);
@@ -301,7 +302,7 @@ export default function PdrHero({
     <section
       className={`pdr-hero${
         config.hero.variant === "compact" ? " pdr-hero--compact" : ""
-      }`}
+      }${hasHeroVideo ? " pdr-hero--video" : ""}`}
       id="inicio"
       ref={sectionRef}
     >
@@ -356,8 +357,9 @@ export default function PdrHero({
                   />
                 )}
               </div>
-              <div className="pdr-hero__visual">
-                {config.renderHeroVisual ? (
+              {!hasHeroVideo && (
+                <div className="pdr-hero__visual">
+                  {config.renderHeroVisual ? (
                   config.renderHeroVisual(slide, config.brand.name)
                 ) : slide.video ? (
                   <div className="pdr-hero__video">
@@ -466,9 +468,25 @@ export default function PdrHero({
                 ) : (
                   <HeroVisual variant={slide.id} brandName={config.brand.name} />
                 )}
-              </div>
+                </div>
+              )}
             </article>
           ))}
+          {hasHeroVideo && (
+            <div className="pdr-hero__media">
+              <div className="pdr-hero__media-frame">
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  poster={config.hero.videoPoster}
+                  aria-label={config.hero.videoAlt ?? "Video explicativo"}
+                >
+                  <source src={config.hero.video} type="video/mp4" />
+                </video>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="pdr-hero__controls" aria-label="Situaciones del hero">
