@@ -47,6 +47,10 @@ export const comandasRestaurantesConfig: SoftwareLandingConfig = {
         title: "¿Cierras caja sin saber cuánto se vendió realmente?",
         description:
           "Ve en vivo cuánto suman los pedidos tomados, qué mesas están ocupadas y cuántos clientes nuevos se registraron sin preguntar al cajero.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/comandas-restaurantes/hero/s01.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/comandas-restaurantes/hero/s01.jpg",
         image: "/software-landings/comandas-restaurantes/img-1.jpg",
         imageAlt: "Dashboard de ventas y comandas para restaurantes en celular",
       },
@@ -56,6 +60,10 @@ export const comandasRestaurantesConfig: SoftwareLandingConfig = {
         title: "Se acabaron los gritos y los papeles mojados en cocina",
         description:
           "Cada comanda llega a la pantalla de cocina ordenada automáticamente por minutos de espera. Cero platos retrasados ni pedidos perdidos.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/comandas-restaurantes/hero/s02.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/comandas-restaurantes/hero/s02.jpg",
         image: "/software-landings/comandas-restaurantes/img-3.jpg",
         imageAlt: "Pantalla de comandas ordenadas por tiempo en cocina",
       },
@@ -65,6 +73,10 @@ export const comandasRestaurantesConfig: SoftwareLandingConfig = {
         title: "Un QR lo hace cualquiera. Recuperar clientes, no.",
         description:
           "Registra nombre, WhatsApp, cumpleaños y plato favorito. Recibe alertas de comensales que llevan semanas sin volver y feedback privado antes de Google.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/comandas-restaurantes/hero/s03.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/comandas-restaurantes/hero/s03.jpg",
         image: "/software-landings/comandas-restaurantes/img-2.jpg",
         imageAlt: "Carta digital y registro de clientes desde el celular",
       },
@@ -73,7 +85,7 @@ export const comandasRestaurantesConfig: SoftwareLandingConfig = {
   demosSection: {
     eyebrow: "Lo que ves cada día",
     heading: "¿Qué parte de tu restaurante quieres ordenar hoy?",
-    defaultId: "comandas-cocina",
+    defaultId: "como-va-tu-dia",
     items: [
       {
         id: "como-va-tu-dia",
@@ -82,6 +94,10 @@ export const comandasRestaurantesConfig: SoftwareLandingConfig = {
           "Visualiza en vivo las ventas del turno, mesas ocupadas y pedidos activos desde tu teléfono.",
         moment:
           "El dueño consulta el cierre parcial del turno y ve qué mesas están consumiendo en tiempo real.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/comandas-restaurantes/demos/t01.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/comandas-restaurantes/demos/t01.jpg",
         image: "/software-landings/comandas-restaurantes/img-1.jpg",
         imageAlt: "Panel diario de ventas y mesas activas",
       },
@@ -92,6 +108,10 @@ export const comandasRestaurantesConfig: SoftwareLandingConfig = {
           "Los pedidos pasan directo a la pantalla de cocina ordenados por tiempo de espera.",
         moment:
           "Un mesero toma la orden y cocina la recibe al instante con cronómetro de prioridad.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/comandas-restaurantes/demos/t02.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/comandas-restaurantes/demos/t02.jpg",
         image: "/software-landings/comandas-restaurantes/img-3.jpg",
         imageAlt: "Comandas ordenadas en pantalla de cocina",
       },
@@ -102,6 +122,10 @@ export const comandasRestaurantesConfig: SoftwareLandingConfig = {
           "Carta con fotos, buscador rápido, categorías, mapa y botón de pedido por WhatsApp.",
         moment:
           "Actualizas un precio o plato agotado desde el celular en segundos sin reimprimir cartas.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/comandas-restaurantes/demos/t03.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/comandas-restaurantes/demos/t03.jpg",
         image: "/software-landings/comandas-restaurantes/img-2.jpg",
         imageAlt: "Carta digital interactiva en celular",
       },
@@ -112,6 +136,10 @@ export const comandasRestaurantesConfig: SoftwareLandingConfig = {
           "Guarda nombre, WhatsApp, cumpleaños y plato favorito con alertas de quienes dejaron de venir.",
         moment:
           "El sistema avisa cuando un cliente habitual lleva 24 días sin visitarte para enviarle una cortesía.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/comandas-restaurantes/demos/t04.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/comandas-restaurantes/demos/t04.jpg",
         image: "/software-landings/comandas-restaurantes/img-1.jpg",
         imageAlt: "Registro de clientes habituales y alertas de retorno",
       },
@@ -122,6 +150,10 @@ export const comandasRestaurantesConfig: SoftwareLandingConfig = {
           "Recibe sugerencias o quejas en privado antes de que terminen en una mala reseña pública.",
         moment:
           "Un comensal envía una observación interna al dueño o elige dejar reseña positiva en Google.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/comandas-restaurantes/demos/t05.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/comandas-restaurantes/demos/t05.jpg",
         image: "/software-landings/comandas-restaurantes/img-2.jpg",
         imageAlt: "Canal privado de sugerencias y reseñas",
       },

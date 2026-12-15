@@ -13,9 +13,29 @@ export default function PdrDemos({
 }) {
   const { items: demos, defaultId, eyebrow, heading, intro } = config.demosSection;
   const [activeId, setActiveId] = useState<string>(defaultId);
+  const [videoMuted, setVideoMuted] = useState(true);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const activeVideoRef = useRef<HTMLVideoElement | null>(null);
   const activeIndex = demos.findIndex((demo) => demo.id === activeId);
   const activeDemo = demos[activeIndex] ?? demos[0];
+
+  useEffect(() => {
+    const video = activeVideoRef.current;
+    return () => {
+      if (!video) return;
+      video.pause();
+      try {
+        video.currentTime = 0;
+      } catch {
+        /* video aún sin metadatos */
+      }
+    };
+  }, [activeId]);
+
+  useEffect(() => {
+    const video = activeVideoRef.current;
+    if (video) video.muted = videoMuted;
+  }, [videoMuted, activeId]);
 
   useEffect(() => {
     const fromUrl = new URLSearchParams(window.location.search).get("demo");
@@ -139,26 +159,73 @@ export default function PdrDemos({
               }`}
             >
               {activeDemo.video ? (
-                <video
-                  key={activeDemo.id}
-                  controls
-                  preload="none"
-                  playsInline
-                  poster={activeDemo.poster}
-                  onPlay={() => {
-                    const win = window as Window & {
-                      dataLayer?: Array<Record<string, unknown>>;
-                    };
-                    win.dataLayer = win.dataLayer || [];
-                    win.dataLayer.push({
-                      event: "demo_video_play",
-                      software: config.slug,
-                      demo: activeDemo.id,
-                    });
-                  }}
-                >
-                  <source src={activeDemo.video} type="video/mp4" />
-                </video>
+                <>
+                  <video
+                    key={activeDemo.id}
+                    ref={activeVideoRef}
+                    controls
+                    autoPlay
+                    muted={videoMuted}
+                    preload="none"
+                    playsInline
+                    poster={activeDemo.poster}
+                    onVolumeChange={(event) => {
+                      setVideoMuted(event.currentTarget.muted);
+                    }}
+                    onPlay={() => {
+                      const win = window as Window & {
+                        dataLayer?: Array<Record<string, unknown>>;
+                      };
+                      win.dataLayer = win.dataLayer || [];
+                      win.dataLayer.push({
+                        event: "demo_video_play",
+                        software: config.slug,
+                        demo: activeDemo.id,
+                      });
+                    }}
+                  >
+                    <source src={activeDemo.video} type="video/mp4" />
+                  </video>
+                  <button
+                    type="button"
+                    className="pdr-video-sound pdr-video-sound--top"
+                    onClick={() => setVideoMuted((value) => !value)}
+                    aria-label={videoMuted ? "Activar sonido" : "Silenciar"}
+                    title={videoMuted ? "Activar sonido" : "Silenciar"}
+                  >
+                    {videoMuted ? (
+                      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path
+                          d="M4 9v6h4l5 4V5L8 9H4Z"
+                          stroke="currentColor"
+                          strokeWidth="1.7"
+                          strokeLinejoin="round"
+                        />
+                        <path
+                          d="m17 9 4 6m0-6-4 6"
+                          stroke="currentColor"
+                          strokeWidth="1.7"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    ) : (
+                      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path
+                          d="M4 9v6h4l5 4V5L8 9H4Z"
+                          stroke="currentColor"
+                          strokeWidth="1.7"
+                          strokeLinejoin="round"
+                        />
+                        <path
+                          d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12"
+                          stroke="currentColor"
+                          strokeWidth="1.7"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    )}
+                  </button>
+                </>
               ) : config.renderDemoVisual ? (
                 config.renderDemoVisual(activeDemo, config.brand.name)
               ) : activeDemo.image ? (

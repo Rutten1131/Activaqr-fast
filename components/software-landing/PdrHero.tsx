@@ -23,6 +23,10 @@ export default function PdrHero({
   const activeRef = useRef(0);
   const wheelLockRef = useRef(false);
   const [active, setActive] = useState(0);
+  const [videoMuted, setVideoMuted] = useState(true);
+  const [activeVideoPaused, setActiveVideoPaused] = useState(true);
+  const [activeVideoEnded, setActiveVideoEnded] = useState(false);
+  const videoRefs = useRef<Array<HTMLVideoElement | null>>([]);
 
   const updateActive = (index: number) => {
     activeRef.current = index;
@@ -32,6 +36,40 @@ export default function PdrHero({
   useEffect(() => {
     activeRef.current = active;
   }, [active]);
+
+  useEffect(() => {
+    setActiveVideoPaused(true);
+    setActiveVideoEnded(false);
+    videoRefs.current.forEach((video, index) => {
+      if (!video) return;
+      if (index === active) {
+        video.muted = videoMuted;
+        const playPromise = video.play();
+        if (playPromise) playPromise.catch(() => {});
+      } else {
+        video.pause();
+        try {
+          video.currentTime = 0;
+        } catch {
+          /* video aún sin metadatos */
+        }
+      }
+    });
+    // Solo reacciona al cambio de slide activo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, slides]);
+
+  useEffect(() => {
+    const video = videoRefs.current[active];
+    if (video) video.muted = videoMuted;
+  }, [videoMuted, active]);
+
+  useEffect(() => {
+    const videos = videoRefs.current;
+    return () => {
+      videos.forEach((video) => video?.pause());
+    };
+  }, []);
 
   const goToSlide = (index: number) => {
     updateActive(index);
@@ -321,6 +359,101 @@ export default function PdrHero({
               <div className="pdr-hero__visual">
                 {config.renderHeroVisual ? (
                   config.renderHeroVisual(slide, config.brand.name)
+                ) : slide.video ? (
+                  <div className="pdr-hero__video">
+                    <video
+                      ref={(node) => {
+                        videoRefs.current[index] = node;
+                      }}
+                      poster={slide.poster}
+                      preload="none"
+                      playsInline
+                      muted={videoMuted}
+                      aria-label={slide.imageAlt ?? slide.title}
+                      onPlay={() => {
+                        if (activeRef.current === index) {
+                          setActiveVideoPaused(false);
+                          setActiveVideoEnded(false);
+                        }
+                      }}
+                      onPause={() => {
+                        if (activeRef.current === index) {
+                          setActiveVideoPaused(true);
+                        }
+                      }}
+                      onEnded={() => {
+                        if (activeRef.current === index) {
+                          setActiveVideoPaused(true);
+                          setActiveVideoEnded(true);
+                        }
+                      }}
+                      onClick={(event) => {
+                        const video = event.currentTarget;
+                        if (video.paused || video.ended) {
+                          if (video.ended) video.currentTime = 0;
+                          video.play().catch(() => {});
+                        } else {
+                          video.pause();
+                        }
+                      }}
+                    >
+                      <source src={slide.video} type="video/mp4" />
+                    </video>
+                    {active === index && activeVideoPaused && (
+                      <button
+                        type="button"
+                        className="pdr-video-play"
+                        onClick={() => {
+                          const video = videoRefs.current[index];
+                          if (!video) return;
+                          if (video.ended) video.currentTime = 0;
+                          video.play().catch(() => {});
+                        }}
+                      >
+                        <span aria-hidden="true">▶</span>
+                        {activeVideoEnded ? "Repetir" : "Reproducir"}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="pdr-video-sound"
+                      onClick={() => setVideoMuted((value) => !value)}
+                      aria-label={videoMuted ? "Activar sonido" : "Silenciar"}
+                      title={videoMuted ? "Activar sonido" : "Silenciar"}
+                    >
+                      {videoMuted ? (
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <path
+                            d="M4 9v6h4l5 4V5L8 9H4Z"
+                            stroke="currentColor"
+                            strokeWidth="1.7"
+                            strokeLinejoin="round"
+                          />
+                          <path
+                            d="m17 9 4 6m0-6-4 6"
+                            stroke="currentColor"
+                            strokeWidth="1.7"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      ) : (
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <path
+                            d="M4 9v6h4l5 4V5L8 9H4Z"
+                            stroke="currentColor"
+                            strokeWidth="1.7"
+                            strokeLinejoin="round"
+                          />
+                          <path
+                            d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12"
+                            stroke="currentColor"
+                            strokeWidth="1.7"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
                 ) : slide.image ? (
                   <FramedImageVisual
                     src={slide.image}

@@ -58,3 +58,10 @@ Cobertura: Todo Ecuador (Quito, Guayaquil, Cuenca, Loja, Manta, Ambato, Machala,
 - Público objetivo: Consultorios médicos y laboratorios clínicos.
 - Funcionalidades: Registro previo desde casa con código QR por orden de atención; opción «Solo quiero un turno» en sala; llamado en pantalla; envío manual de resultados de laboratorio por WhatsApp desde ventanilla con un clic.
 - Precios: Mensual Básico USD 25/mes | Mensual Pro USD 45/mes | Anual (pagas 10 meses) | Licencia Pro de por vida (1er año mantenimiento incluido, luego USD 110/año).
+
+## 10. Sistema de Gestión y Seguimiento Educativo (Objetivo)
+- URL: https://www.activaqr.com/sistema-gestion-educativa
+- Público objetivo: Instituciones educativas, colegios, escuelas y equipos docentes que necesitan registrar situaciones, dar seguimiento a compromisos y evaluar resultados.
+- Funcionalidades: Registro de observaciones por voz con confirmación antes de guardar; expediente del estudiante con antecedentes, evidencias, versiones y compromisos; seguimiento de compromisos con responsables y fechas; juntas de curso con decisiones, acta y seguimiento; canales para estudiantes, docentes y representantes; informes docentes a partir de registros existentes; alertas y análisis de patrones; comparación de hipótesis, decisiones e intervenciones para aprender de resultados.
+- Modalidad: Piloto controlado con un grupo delimitado de estudiantes y profesores, con evaluación de tiempos, calidad de registros, cumplimiento de compromisos y resultados. La inversión se define según el tamaño de la institución, procesos, infraestructura y alcance.
+- Nota: La IA organiza información y presenta hipótesis y recomendaciones; los profesionales autorizados toman las decisiones.

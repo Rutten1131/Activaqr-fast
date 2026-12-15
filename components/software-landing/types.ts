@@ -10,6 +10,9 @@ export interface HeroSlideItem {
   control: string;
   title: string;
   description: string;
+  /** Video vertical (9:16) opcional para el slide. */
+  video?: string;
+  poster?: string;
   /** Imagen o captura opcional si no se usa un mockup personalizado. */
   image?: string;
   imageAlt?: string;

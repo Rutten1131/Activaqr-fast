@@ -43,27 +43,39 @@ export const laboratoriosClinicosConfig: SoftwareLandingConfig = {
       {
         id: "registro-casa",
         control: "Desde casa",
-        title: "1 / 3 · Tus pacientes adelantan sus datos desde el celular",
+        title: "Tus pacientes adelantan sus datos desde el celular",
         description:
-          "El paciente elige su examen o consulta desde casa, confirma sus datos y recibe un código QR para presentarse directo en recepción.",
+          "La paciente elige el perfil lipídico desde casa y recibe su código QR. Al escanearlo en ventanilla, recepción ve la ficha completa y el valor a cobrar.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/laboratorios-clinicos/hero/s01.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/laboratorios-clinicos/hero/s01.jpg",
         image: "/software-landings/laboratorios-clinicos/img-1.webp",
         imageAlt: "Registro de turno por QR desde casa en el celular",
       },
       {
         id: "resultados-whatsapp",
         control: "Resultados",
-        title: "2 / 3 · Envío de resultados de laboratorio por WhatsApp",
+        title: "Envío de resultados de laboratorio por WhatsApp",
         description:
-          "Cuando el resultado está listo, recepción lo envía por WhatsApp desde ventanilla con un clic del personal. El plan Pro añade seguimiento.",
+          "Cuando el informe está listo, el personal autorizado lo envía con un clic desde recepción. El paciente recibe el PDF en su celular sin volver al laboratorio.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/laboratorios-clinicos/hero/s02.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/laboratorios-clinicos/hero/s02.jpg",
         image: "/software-landings/laboratorios-clinicos/img-2.webp",
         imageAlt: "Envío de resultados clínicos por WhatsApp desde ventanilla",
       },
       {
         id: "sala-espera",
         control: "En sala",
-        title: "3 / 3 · Orden en recepción y llamado en pantalla",
+        title: "Orden en recepción y llamado en pantalla",
         description:
-          "Quien necesita ayuda puede elegir «Solo quiero un turno», tomar asiento y ver su número en pantalla mientras recepción abre su ficha al instante.",
+          "Quien llega sin registro previo puede elegir «Solo quiero un turno», tomar asiento y ver en pantalla cuándo pasar a la ventanilla.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/laboratorios-clinicos/hero/s03.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/laboratorios-clinicos/hero/s03.jpg",
         image: "/software-landings/laboratorios-clinicos/img-3.webp",
         imageAlt: "Pantalla de llamado de turnos en sala de espera",
       },
@@ -72,7 +84,7 @@ export const laboratoriosClinicosConfig: SoftwareLandingConfig = {
   demosSection: {
     eyebrow: "Cómo funciona en tu fila",
     heading: "¿Cuántas personas en tu fila podrían llegar con sus datos listos?",
-    defaultId: "laboratorios",
+    defaultId: "registro-qr",
     items: [
       {
         id: "registro-qr",
@@ -80,7 +92,11 @@ export const laboratoriosClinicosConfig: SoftwareLandingConfig = {
         description:
           "El paciente que ya sabe qué examen necesita adelanta sus datos desde el celular y muestra su QR al llegar.",
         moment:
-          "En ventanilla se escanea el QR, se abre su ficha al instante y recepción confirma examen y valor.",
+          "La paciente muestra su código QR. Recepción abre la ficha, confirma los exámenes y verifica el total antes de cobrar.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/laboratorios-clinicos/demos/t01.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/laboratorios-clinicos/demos/t01.jpg",
         image: "/software-landings/laboratorios-clinicos/img-1.webp",
         imageAlt: "Paciente adelantando datos y recibiendo código QR",
       },
@@ -90,7 +106,11 @@ export const laboratoriosClinicosConfig: SoftwareLandingConfig = {
         description:
           "Turnos por orden de atención con ficha lista en recepción y llamado ordenado en la pantalla de sala.",
         moment:
-          "Quien prefiere asistencia elige «Solo quiero un turno» al llegar y espera sentado su llamado.",
+          "El paciente espera sentado. Cuando el médico llama al siguiente turno, la pantalla indica el número y el consultorio correspondiente.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/laboratorios-clinicos/demos/t02.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/laboratorios-clinicos/demos/t02.jpg",
         image: "/software-landings/laboratorios-clinicos/img-3.webp",
         imageAlt: "Turnos y pantalla de llamado para consultorios médicos",
       },
@@ -100,7 +120,11 @@ export const laboratoriosClinicosConfig: SoftwareLandingConfig = {
         description:
           "Registro antes de dejar la muestra y envío manual de resultados por WhatsApp desde ventanilla con un clic.",
         moment:
-          "El paciente recibe sus resultados sin volver a hacer fila presencial; en plan Pro incluye seguimiento.",
+          "El personal envía por WhatsApp el informe validado. Con el plan Pro, el sistema también deja programado el recordatorio del próximo control.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/laboratorios-clinicos/demos/t03.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/laboratorios-clinicos/demos/t03.jpg",
         image: "/software-landings/laboratorios-clinicos/img-2.webp",
         imageAlt: "Entrega de resultados por WhatsApp en laboratorio clínico",
       },

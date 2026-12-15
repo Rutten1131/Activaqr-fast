@@ -46,7 +46,11 @@ export const fidelizacionClientesConfig: SoftwareLandingConfig = {
         control: "Atender",
         title: "Respuesta inmediata por WhatsApp a cualquier hora",
         description:
-          "Un agente responde consultas de precios y disponibilidad 24/7 y pasa al asesor humano con todo el historial cuando hace falta.",
+          "A la una de la mañana, un cliente pregunta por el X200. Mientras el dueño duerme, el negocio confirma disponibilidad y precio y le ofrece facturar o atenderlo en el local.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/fidelizacion-clientes/hero/s01.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/fidelizacion-clientes/hero/s01.jpg",
         image: "/software-landings/fidelizacion-clientes/img-1.jpg",
         imageAlt: "CRM WhatsApp con atención automática 24/7",
       },
@@ -55,7 +59,11 @@ export const fidelizacionClientesConfig: SoftwareLandingConfig = {
         control: "Registrar",
         title: "Que tus conversaciones no se pierdan si un asesor se va",
         description:
-          "Cada chat queda automáticamente en una ficha histórica con interés, compras previas y datos clave bajo control 100% de tu empresa.",
+          "Antes de devolver una llamada, abre la ficha del cliente. Ahí están su última compra, el saldo y la conversación con el asesor anterior.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/fidelizacion-clientes/hero/s02.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/fidelizacion-clientes/hero/s02.jpg",
         image: "/software-landings/fidelizacion-clientes/img-1.jpg",
         imageAlt: "Ficha histórica de cliente en CRM",
       },
@@ -64,7 +72,11 @@ export const fidelizacionClientesConfig: SoftwareLandingConfig = {
         control: "Fidelizar",
         title: "De una sola venta a una relación que se repite",
         description:
-          "Avisos automáticos de garantías, mantenimientos, citas y cumpleaños para activar recompras y referidos sin acordarte de memoria.",
+          "Luis vuelve al taller porque recibió por WhatsApp el aviso del mantenimiento de los seis meses. La cita queda confirmada en su historial.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/fidelizacion-clientes/hero/s03.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/fidelizacion-clientes/hero/s03.jpg",
         image: "/software-landings/fidelizacion-clientes/img-1.jpg",
         imageAlt: "Recordatorios automáticos de garantías y recompras",
       },
@@ -81,7 +93,11 @@ export const fidelizacionClientesConfig: SoftwareLandingConfig = {
         description:
           "Agente de ventas por WhatsApp que atiende, muestra catálogo/servicios y cotiza fuera de horario.",
         moment:
-          "El cliente escribe a las 10 PM, recibe precios al instante y agenda o pasa a un asesor al día siguiente.",
+          "Silvia recibe un estimado de $130 por la mano de obra. Los repuestos se cotizan aparte. Cuando ella acepta seguir, el asesor recibe el pedido de cotización.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/fidelizacion-clientes/demos/t01.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/fidelizacion-clientes/demos/t01.jpg",
         image: "/software-landings/fidelizacion-clientes/img-1.jpg",
         imageAlt: "Agente de ventas WhatsApp 24/7",
       },
@@ -91,7 +107,11 @@ export const fidelizacionClientesConfig: SoftwareLandingConfig = {
         description:
           "CRM automático que se arma solo desde el primer chat con historial de compras y vencimientos.",
         moment:
-          "Al abrir la ficha ves qué compró, cuándo vence su garantía y todo su contexto comercial.",
+          "Al contestar, el asesor ve que el cliente compró dos equipos, tiene garantía hasta julio y dejó pendiente una cotización de accesorios por $140.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/fidelizacion-clientes/demos/t02.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/fidelizacion-clientes/demos/t02.jpg",
         image: "/software-landings/fidelizacion-clientes/img-1.jpg",
         imageAlt: "CRM automático con contexto de cada cliente",
       },
@@ -101,7 +121,11 @@ export const fidelizacionClientesConfig: SoftwareLandingConfig = {
         description:
           "Avisos automáticos de mantenimientos, renovaciones, garantías, citas y cumpleaños.",
         moment:
-          "15 días antes de vencer una garantía, el sistema escribe por WhatsApp y el cliente confirma su revisión.",
+          "Revisa los 18 avisos enviados hoy por mantenimiento, renovaciones y cumpleaños. Siete clientes ya confirmaron.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/fidelizacion-clientes/demos/t03.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/fidelizacion-clientes/demos/t03.jpg",
         image: "/software-landings/fidelizacion-clientes/img-1.jpg",
         imageAlt: "Avisos automáticos de mantenimiento y garantía",
       },
@@ -111,7 +135,11 @@ export const fidelizacionClientesConfig: SoftwareLandingConfig = {
         description:
           "Ofertas segmentadas de repuestos, accesorios y programa de referidos para quienes ya confían en ti.",
         moment:
-          "Activas campañas a clientes que ya compraron, ahorrando más de USD 5.000/año en atención repetitiva.",
+          "Selecciona a quienes compraron hace más de 90 días. Envía una oferta de repuestos con un bono por referido y responde las consultas desde WhatsApp.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/fidelizacion-clientes/demos/t04.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/fidelizacion-clientes/demos/t04.jpg",
         image: "/software-landings/fidelizacion-clientes/img-1.jpg",
         imageAlt: "Campañas de recompra y programa de referidos",
       },

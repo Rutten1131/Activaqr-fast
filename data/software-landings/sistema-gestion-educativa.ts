@@ -54,6 +54,10 @@ export const sistemaGestionEducativaConfig: SoftwareLandingConfig = {
           "¿Cuántas situaciones importantes se pierden porque nadie las registró a tiempo?",
         description:
           "Entre clases, reuniones y responsabilidades, una observación puede olvidarse. Regístrala cuando ocurre y consúltala después con sus antecedentes, evidencias y seguimiento.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/hero/s01.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/hero/s01.jpg",
       },
       {
         id: "seguimiento",
@@ -61,6 +65,10 @@ export const sistemaGestionEducativaConfig: SoftwareLandingConfig = {
         title: "Una decisión no termina cuando se escribe en un acta.",
         description:
           "Cada compromiso necesita un responsable, una fecha y una verificación. Comprueba qué se hizo, qué sigue pendiente y qué resultados se obtuvieron.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/hero/s02.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/hero/s02.jpg",
       },
       {
         id: "tiempo",
@@ -69,6 +77,10 @@ export const sistemaGestionEducativaConfig: SoftwareLandingConfig = {
           "Que tus profesores dediquen más tiempo a educar, no a perseguir información.",
         description:
           "Menos informes reconstruidos desde cero, menos compromisos olvidados y menos trabajo administrativo. Más tiempo para escuchar, acompañar y enseñar.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/hero/s03.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/hero/s03.jpg",
       },
     ],
   },
@@ -84,48 +96,80 @@ export const sistemaGestionEducativaConfig: SoftwareLandingConfig = {
         label: "Registrar por voz",
         description:
           "Habla desde tu teléfono. La plataforma organiza la observación, identifica el curso y el estudiante y solicita confirmación antes de guardar.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/demos/t01.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/demos/t01.jpg",
       },
       {
         id: "expediente-estudiante",
         label: "Expediente del estudiante",
         description:
           "Consulta en un solo lugar sus antecedentes, observaciones, evidencias, versiones, compromisos y evolución.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/demos/t02.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/demos/t02.jpg",
       },
       {
         id: "seguimiento-compromisos",
         label: "Seguimiento de compromisos",
         description:
           "Asigna responsables, establece fechas y comprueba qué acciones se realizaron y cuáles necesitan atención.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/demos/t03.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/demos/t03.jpg",
       },
       {
         id: "juntas-curso",
         label: "Juntas de curso",
         description:
           "Llega a las reuniones con información organizada. Registra las decisiones, genera el acta y deja preparado el seguimiento.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/demos/t04.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/demos/t04.jpg",
       },
       {
         id: "escuchar-a-todos",
         label: "Escuchar a todos",
         description:
           "Permite que estudiantes, docentes y representantes comuniquen sus observaciones y versiones. Conserva cada aporte para que pueda analizarse con contexto.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/demos/t05.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/demos/t05.jpg",
       },
       {
         id: "informes-docentes",
         label: "Informes docentes",
         description:
           "Prepara informes a partir de los registros existentes. Revisa la información, corrige lo necesario y aprueba el documento antes de emitirlo.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/demos/t06.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/demos/t06.jpg",
       },
       {
         id: "alertas-analisis",
         label: "Alertas y análisis",
         description:
           "Relaciona observaciones, antecedentes y cambios para identificar situaciones que merecen revisión y acompañamiento.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/demos/t07.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/demos/t07.jpg",
       },
       {
         id: "aprender-resultados",
         label: "Aprender de los resultados",
         description:
           "Compara las hipótesis, las decisiones y las intervenciones con lo que sucedió después. Identifica qué estrategias están aportando mejores resultados.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/demos/t08.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-educativa/demos/t08.jpg",
       },
     ],
   },
