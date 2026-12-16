@@ -76,7 +76,7 @@ export const sistemaGestionVozConfig: SoftwareLandingConfig = {
         moment:
           "El dueño dicta una consulta de saldo o cuentas por cobrar y ve la respuesta en el sistema.",
         video:
-          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/01.mp4",
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/01-nuevo.mp4",
         poster:
           "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/01.jpg",
       },
@@ -155,6 +155,10 @@ export const sistemaGestionVozConfig: SoftwareLandingConfig = {
         description: "Decide qué puede consultar cada persona del equipo.",
         moment:
           "La vista del dueño frente a la de un colaborador con acceso limitado.",
+        video:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/08.mp4",
+        poster:
+          "https://activaqr-archivos.b-cdn.net/software-landings/sistema-gestion-voz/videos/08.jpg",
       },
     ],
   },
