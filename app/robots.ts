@@ -42,6 +42,8 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
             { userAgent: 'ClaudeBot',           allow: ['/'] },
             { userAgent: 'PerplexityBot',       allow: ['/'] },
             { userAgent: 'GoogleOther',         allow: ['/'] },
+            { userAgent: 'Google-Extended',     allow: ['/'] },
+            { userAgent: 'Google-CloudVertexBot', allow: ['/'] },
             { userAgent: 'Applebot-Extended',   allow: ['/'] },
             { userAgent: 'cohere-ai',           allow: ['/'] },
         ],
