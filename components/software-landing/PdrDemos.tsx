@@ -7,6 +7,18 @@ import WhatsAppLink from "./WhatsAppLink";
 import PdrReveal from "./PdrReveal";
 import { pushDataLayer, setLastDemo } from "./tracking";
 
+const FALLBACK_DEMO_ICONS: DemoIconName[] = [
+  "sparkles",
+  "book",
+  "tag",
+  "star",
+  "plus",
+  "play",
+  "chat",
+  "search",
+  "cutlery",
+];
+
 function DemoIcon({ name }: { name?: DemoIconName }) {
   const common = {
     viewBox: "0 0 24 24",
@@ -63,6 +75,13 @@ function DemoIcon({ name }: { name?: DemoIconName }) {
         <svg {...common}>
           <circle cx="10.8" cy="10.8" r="6.3" />
           <path d="m15.5 15.5 4 4" />
+        </svg>
+      );
+    case "link":
+      return (
+        <svg {...common}>
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
         </svg>
       );
     case "cutlery":
@@ -199,9 +218,27 @@ export default function PdrDemos({
     pauseActiveVideo();
     setMobilePlayerOpen(false);
     window.setTimeout(() => {
-      document
-        .querySelector(".pdr-demo-card-grid")
-        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+      const grid = document.querySelector<HTMLElement>(".pdr-demo-card-grid");
+      if (!grid) return;
+      const hint =
+        document.querySelector<HTMLElement>(".pdr-demo-card-hint");
+      const header = document.querySelector<HTMLElement>(
+        ".pdr-header__inner",
+      );
+      const headerBottom = header
+        ? header.getBoundingClientRect().bottom
+        : 0;
+      const gapBeforeGrid = hint ? hint.offsetHeight + 18 : 0;
+      const blockHeight = grid.offsetHeight + gapBeforeGrid;
+      const availableHeight = window.innerHeight - headerBottom;
+      const centeredTop =
+        headerBottom + Math.max(0, (availableHeight - blockHeight) / 2);
+      const gridTop =
+        window.scrollY + grid.getBoundingClientRect().top - gapBeforeGrid;
+      window.scrollTo({
+        top: Math.max(0, gridTop - centeredTop),
+        behavior: "smooth",
+      });
     }, 50);
   };
 
@@ -403,7 +440,7 @@ export default function PdrDemos({
             className="pdr-demo-card-grid"
             aria-label="Opciones de demostración"
           >
-            {demos.map((demo) => (
+            {demos.map((demo, index) => (
               <button
                 type="button"
                 key={demo.id}
@@ -414,7 +451,12 @@ export default function PdrDemos({
                 onClick={() => openMobileDemo(demo.id)}
               >
                 <span className="pdr-demo-card__icon">
-                  <DemoIcon name={demo.icon} />
+                  <DemoIcon
+                    name={
+                      demo.icon ??
+                      FALLBACK_DEMO_ICONS[index % FALLBACK_DEMO_ICONS.length]
+                    }
+                  />
                 </span>
                 <span className="pdr-demo-card__label">{demo.label}</span>
               </button>

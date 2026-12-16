@@ -2886,9 +2886,9 @@ html[data-theme="dark"] .pdr-theme-toggle__sun {
 }
 
 /* ---------- Menú Digital: demostraciones, precios, FAQ y promoción ---------- */
-.pdr-landing--menu-digital #demos,
-.pdr-landing--menu-digital #precios,
-.pdr-landing--menu-digital #preguntas {
+.pdr-landing #demos,
+.pdr-landing #precios,
+.pdr-landing #preguntas {
   scroll-margin-top: 112px;
 }
 
@@ -2901,38 +2901,74 @@ html[data-theme="dark"] .pdr-theme-toggle__sun {
 }
 
 .pdr-demo-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 96px;
-  padding: 14px 8px;
-  border: 1px solid var(--pdr-dark-line);
-  border-radius: 14px;
-  background: var(--pdr-dark-surface);
-  color: var(--pdr-on-dark);
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 132px;
+  padding: 13px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background-color: var(--pdr-dark-surface);
+  background-image: var(--demo-card-bg, linear-gradient(135deg, #042534, #007c83));
+  background-position: center;
+  background-size: cover;
+  color: #ffffff;
   font: inherit;
-  text-align: center;
+  text-align: left;
   cursor: pointer;
-  transition: background 0.25s, border-color 0.25s, transform 0.2s;
+  transition: border-color 0.25s, transform 0.2s, box-shadow 0.25s;
+}
+
+.pdr-demo-card::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    rgba(2, 7, 15, 0.04) 0%,
+    rgba(2, 7, 15, 0.2) 45%,
+    rgba(2, 7, 15, 0.86) 100%
+  );
+  content: "";
+  transition: background 0.25s;
 }
 
 .pdr-demo-card:hover {
-  border-color: rgba(184, 208, 224, 0.32);
-  background: var(--pdr-dark-active);
+  border-color: rgba(255, 255, 255, 0.42);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.3);
+  transform: translateY(-2px);
+}
+
+.pdr-demo-card:hover::before {
+  background: linear-gradient(
+    180deg,
+    rgba(2, 7, 15, 0) 0%,
+    rgba(2, 7, 15, 0.14) 45%,
+    rgba(2, 7, 15, 0.78) 100%
+  );
 }
 
 .pdr-demo-card.is-active {
   border-color: var(--pdr-accent-on-dark);
-  background: var(--pdr-dark-active);
+  box-shadow: 0 0 0 1px var(--pdr-accent-on-dark), 0 14px 32px rgba(0, 0, 0, 0.28);
 }
 
 .pdr-demo-card__icon {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border: 1px solid rgba(103, 216, 218, 0.28);
+  border-radius: 12px;
+  background: rgba(4, 13, 30, 0.46);
+  color: #ffffff;
+  backdrop-filter: blur(6px);
 }
 
 .pdr-demo-card__icon svg {
@@ -2945,10 +2981,50 @@ html[data-theme="dark"] .pdr-theme-toggle__sun {
 }
 
 .pdr-demo-card__label {
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+  max-width: 100%;
+  font-family: var(--pdr-font-display), sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+}
+
+.pdr-demo-card:nth-child(9n + 1) {
+  --demo-card-bg: url("/software-landings/demo-cards/demo-bg-01.webp");
+}
+
+.pdr-demo-card:nth-child(9n + 2) {
+  --demo-card-bg: url("/software-landings/demo-cards/demo-bg-02.webp");
+}
+
+.pdr-demo-card:nth-child(9n + 3) {
+  --demo-card-bg: url("/software-landings/demo-cards/demo-bg-03.webp");
+}
+
+.pdr-demo-card:nth-child(9n + 4) {
+  --demo-card-bg: url("/software-landings/demo-cards/demo-bg-04.webp");
+}
+
+.pdr-demo-card:nth-child(9n + 5) {
+  --demo-card-bg: url("/software-landings/demo-cards/demo-bg-05.webp");
+}
+
+.pdr-demo-card:nth-child(9n + 6) {
+  --demo-card-bg: url("/software-landings/demo-cards/demo-bg-06.webp");
+}
+
+.pdr-demo-card:nth-child(9n + 7) {
+  --demo-card-bg: url("/software-landings/demo-cards/demo-bg-07.webp");
+}
+
+.pdr-demo-card:nth-child(9n + 8) {
+  --demo-card-bg: url("/software-landings/demo-cards/demo-bg-08.webp");
+}
+
+.pdr-demo-card:nth-child(9n + 9) {
+  --demo-card-bg: url("/software-landings/demo-cards/demo-bg-09.webp");
 }
 
 .pdr-demo-back {
@@ -3017,11 +3093,25 @@ html[data-theme="dark"] .pdr-theme-toggle__sun {
 
 .pdr-md-pricing__grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 22px;
-  max-width: 980px;
+  max-width: 1080px;
   margin: 42px auto 0;
   align-items: stretch;
+}
+
+.pdr-md-price-card__badge {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  padding: 7px 11px;
+  border-radius: 40px;
+  background: var(--pdr-accent);
+  color: var(--pdr-on-accent);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .pdr-md-pricing__grid > .pdr-reveal {
@@ -3070,10 +3160,11 @@ html[data-theme="dark"] .pdr-theme-toggle__sun {
 .pdr-md-price-card__price {
   margin-top: 14px;
   font-family: var(--pdr-font-display), sans-serif;
-  font-size: clamp(48px, 5vw, 64px);
+  font-size: clamp(42px, 4.2vw, 58px);
   font-weight: 500;
   line-height: 1;
   letter-spacing: -0.055em;
+  overflow-wrap: anywhere;
 }
 
 .pdr-md-price-card__period {
@@ -3126,6 +3217,7 @@ html[data-theme="dark"] .pdr-md-price-card__check {
 }
 
 .pdr-md-price-card__description {
+  margin-bottom: 24px;
   color: var(--pdr-muted);
   font-size: 15.5px;
   line-height: 1.55;
@@ -3178,6 +3270,16 @@ html[data-theme="dark"] .pdr-md-price-card__info {
   font-size: clamp(32px, 3.6vw, 48px);
   line-height: 1.05;
   letter-spacing: -0.045em;
+}
+
+.pdr-pricing__closing {
+  margin-top: 84px;
+  padding: 68px 28px;
+  border-radius: 26px;
+}
+
+.pdr-pricing__closing .pdr-closing__inner {
+  width: 100%;
 }
 
 .pdr-faq__item[hidden] {
@@ -3438,16 +3540,16 @@ html[data-theme="dark"] .pdr-md-price-card__info {
 }
 
 @media only screen and (max-width: 899px) {
-  .pdr-landing--menu-digital .pdr-demo-tabs,
-  .pdr-landing--menu-digital .pdr-demo-mobile-select {
+  .pdr-landing .pdr-demo-tabs,
+  .pdr-landing .pdr-demo-mobile-select {
     display: none;
   }
 
-  .pdr-landing--menu-digital .pdr-demos__layout {
+  .pdr-landing .pdr-demos__layout {
     gap: 18px;
   }
 
-  .pdr-landing--menu-digital .pdr-demo-card-hint {
+  .pdr-landing .pdr-demo-card-hint {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -3483,36 +3585,41 @@ html[data-theme="dark"] .pdr-md-price-card__info {
     height: 14px;
   }
 
-  .pdr-landing--menu-digital .pdr-demo-card-grid {
+  .pdr-landing .pdr-demo-card-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
-  .pdr-landing--menu-digital
+  .pdr-landing .pdr-demo-card:last-child:nth-child(odd) {
+    grid-column: span 2;
+    min-height: 112px;
+  }
+
+  .pdr-landing
     .pdr-demos__layout.is-mobile-player-open
     .pdr-demo-card-hint,
-  .pdr-landing--menu-digital
+  .pdr-landing
     .pdr-demos__layout.is-mobile-player-open
     .pdr-demo-card-grid {
     display: none;
   }
 
-  .pdr-landing--menu-digital .pdr-demo-panels {
+  .pdr-landing .pdr-demo-panels {
     display: none;
   }
 
-  .pdr-landing--menu-digital
+  .pdr-landing
     .pdr-demos__layout.is-mobile-player-open
     .pdr-demo-panels {
     display: block;
   }
 
-  .pdr-landing--menu-digital .pdr-demo-panel {
+  .pdr-landing .pdr-demo-panel {
     scroll-margin-top: 96px;
   }
 
-  .pdr-landing--menu-digital .pdr-demo-back {
+  .pdr-landing .pdr-demo-back {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -3531,7 +3638,7 @@ html[data-theme="dark"] .pdr-md-price-card__info {
     transition: background 0.25s, color 0.25s, border-color 0.25s;
   }
 
-  .pdr-landing--menu-digital .pdr-demo-back:hover {
+  .pdr-landing .pdr-demo-back:hover {
     border-color: rgba(184, 208, 224, 0.3);
     background: var(--pdr-dark-active);
     color: var(--pdr-on-dark);
@@ -3542,9 +3649,15 @@ html[data-theme="dark"] .pdr-md-price-card__info {
     padding-top: 60px;
   }
 
-  .pdr-landing--menu-digital #demos,
-  .pdr-landing--menu-digital #precios,
-  .pdr-landing--menu-digital #preguntas {
+  .pdr-pricing__closing {
+    margin-top: 60px;
+    padding: 48px 20px;
+    border-radius: 20px;
+  }
+
+  .pdr-landing #demos,
+  .pdr-landing #precios,
+  .pdr-landing #preguntas {
     scroll-margin-top: 96px;
   }
 }
@@ -3571,9 +3684,14 @@ html[data-theme="dark"] .pdr-md-price-card__info {
   }
 }
 
-@media only screen and (max-width: 360px) {
-  .pdr-landing--menu-digital .pdr-demo-card-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media only screen and (min-width: 600px) and (max-width: 899px) {
+  .pdr-landing .pdr-demo-card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pdr-landing .pdr-demo-card:last-child:nth-child(odd) {
+    grid-column: auto;
+    min-height: 132px;
   }
 }
 

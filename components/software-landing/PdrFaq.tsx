@@ -10,8 +10,8 @@ export function PdrFaqContent({ config }: { config: SoftwareLandingConfig }) {
     eyebrow,
     heading,
     items: faqItems,
-    defaultOpenIndex = 0,
-    visibleCount,
+    defaultOpenIndex = -1,
+    visibleCount = 5,
     moreLabel = "Ver más preguntas",
     lessLabel = "Ver menos preguntas",
   } = config.faqSection;

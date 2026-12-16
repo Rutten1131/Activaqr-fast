@@ -141,7 +141,7 @@ export default function SoftwareLandingPage({
         {config.valueSection && <PdrValue config={config} />}
         {config.pilotSection && <PdrPilot config={config} />}
         {config.pricingSection && <PdrPricing config={config} />}
-        {!config.pricingSection?.includeFaq && <PdrFaq config={config} />}
+        {!config.pricingSection && <PdrFaq config={config} />}
       </main>
       <PdrFooter config={config} />
       {config.promoPopup && (

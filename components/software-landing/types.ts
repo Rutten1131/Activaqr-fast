@@ -27,6 +27,7 @@ export type DemoIconName =
   | "play"
   | "chat"
   | "search"
+  | "link"
   | "cutlery";
 
 export interface DemoItem {

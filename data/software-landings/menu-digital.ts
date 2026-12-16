@@ -108,9 +108,8 @@ export const menuDigitalConfig: SoftwareLandingConfig = {
         description: "Así podrían ver tu menú tus clientes.",
         summary:
           "Tus clientes abren tu enlace o escanean el código QR y encuentran una carta clara, organizada por categorías, con fotografías, descripciones y precios.",
-        video: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/t02.mp4",
-        poster: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/t02.jpg",
-        captions: "/software-landings/menu-digital/demos/t02.vtt",
+        video: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/v02/t02.mp4",
+        poster: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/v02/t02.jpg",
       },
       {
         id: "cambiar-precios",
@@ -119,9 +118,8 @@ export const menuDigitalConfig: SoftwareLandingConfig = {
         description: "¿Cambiaste un precio? No hagas otro menú.",
         summary:
           "Modifica el precio de un plato desde tu celular y el cambio se publica al instante. Tu código QR y tu enlace siguen siendo exactamente los mismos.",
-        video: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/t03.mp4",
-        poster: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/t03.jpg",
-        captions: "/software-landings/menu-digital/demos/t03.vtt",
+        video: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/v02/t03.mp4",
+        poster: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/v02/t03.jpg",
       },
       {
         id: "resenas-google",
@@ -130,9 +128,8 @@ export const menuDigitalConfig: SoftwareLandingConfig = {
         description: "Haz que tus clientes compartan su experiencia.",
         summary:
           "Integra opciones de valoración y acceso directo a tus reseñas de Google para que tus clientes compartan su experiencia cuando terminen de comer.",
-        video: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/t04.mp4",
-        poster: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/t04.jpg",
-        captions: "/software-landings/menu-digital/demos/t04.vtt",
+        video: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/v02/t04.mp4",
+        poster: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/v02/t04.jpg",
       },
       {
         id: "agregar-platos",
@@ -141,9 +138,8 @@ export const menuDigitalConfig: SoftwareLandingConfig = {
         description: "¿Tienes algo nuevo para ofrecer?",
         summary:
           "Suma un plato nuevo con foto, descripción y precio cuando quieras. No necesitas rediseñar la carta ni imprimir otro código QR.",
-        video: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/t05.mp4",
-        poster: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/t05.jpg",
-        captions: "/software-landings/menu-digital/demos/t05.vtt",
+        video: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/v02/t05.mp4",
+        poster: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/v02/t05.jpg",
       },
       {
         id: "videos-platos",
@@ -152,9 +148,8 @@ export const menuDigitalConfig: SoftwareLandingConfig = {
         description: "Tu menú también puede abrir el apetito.",
         summary:
           "Incorpora videos cortos de tus especialidades para mostrar cómo se preparan o cómo se ven servidas y despertar el apetito antes del pedido.",
-        video: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/t06.mp4",
-        poster: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/t06.jpg",
-        captions: "/software-landings/menu-digital/demos/t06.vtt",
+        video: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/v02/t06.mp4",
+        poster: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/v02/t06.jpg",
       },
       {
         id: "pedidos-whatsapp",
@@ -163,20 +158,18 @@ export const menuDigitalConfig: SoftwareLandingConfig = {
         description: "Recibe tus pedidos directamente.",
         summary:
           "Tus clientes consultan la carta y envían su pedido directamente a tu WhatsApp. Recibes la orden completa sin pagar comisiones por venta.",
-        video: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/t07.mp4",
-        poster: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/t07.jpg",
-        captions: "/software-landings/menu-digital/demos/t07.vtt",
+        video: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/v02/t07.mp4",
+        poster: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/v02/t07.jpg",
       },
       {
-        id: "aparecer-google",
-        label: "Aparecer en Google",
-        icon: "search",
-        description: "¿Te encuentran quienes todavía no te conocen?",
+        id: "enlace-directo",
+        label: "Enlace directo",
+        icon: "link",
+        description: "Comparte tu menú con un solo enlace.",
         summary:
-          "Tu menú se publica como contenido web con tus platos, ubicación y contacto para que Google entienda tu propuesta y pueda mostrarlo en búsquedas locales.",
-        video: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/t08.mp4",
-        poster: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/t08.jpg",
-        captions: "/software-landings/menu-digital/demos/t08.vtt",
+          "Envía el enlace de tu carta por WhatsApp y tus clientes abren el menú completo, recorren las categorías y eligen qué comer sin recibir fotos sueltas ni PDFs.",
+        video: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/v02/t08.mp4",
+        poster: "https://activaqr-archivos.b-cdn.net/software-landings/menu-digital/demos/v02/t08.jpg",
       },
       {
         id: "platos-agotados",

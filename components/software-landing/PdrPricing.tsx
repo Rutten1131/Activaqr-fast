@@ -25,28 +25,25 @@ function PlanIcon({ icon }: { icon?: "phone" | "calendar" }) {
       </svg>
     );
   }
-  if (icon === "phone") {
-    return (
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <rect
-          x="6.5"
-          y="2.8"
-          width="11"
-          height="18.4"
-          rx="2.4"
-          stroke="currentColor"
-          strokeWidth="1.6"
-        />
-        <path
-          d="M10.5 18.2h3"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-      </svg>
-    );
-  }
-  return null;
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect
+        x="6.5"
+        y="2.8"
+        width="11"
+        height="18.4"
+        rx="2.4"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+      <path
+        d="M10.5 18.2h3"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
 }
 
 function CheckIcon() {
@@ -75,133 +72,82 @@ export default function PdrPricing({
     heading,
     subtitle,
     note,
-    layout,
-    includeFaq,
     items: pricing,
   } = section;
-  const isMenuDigitalLayout = layout === "menu-digital";
-
-  if (isMenuDigitalLayout) {
-    return (
-      <section className="pdr-pricing pdr-pricing--menu-digital" id="precios">
-        <div className="pdr-container">
-          <div className="pdr-md-pricing__head">
-            {eyebrow && <p className="pdr-eyebrow">{eyebrow}</p>}
-            <h2>{heading}</h2>
-            {subtitle && (
-              <p className="pdr-md-pricing__subtitle">{subtitle}</p>
-            )}
-          </div>
-
-          <div className="pdr-md-pricing__grid">
-            {pricing.map((plan, index) => (
-              <PdrReveal key={plan.id} delay={index * 90}>
-                <article
-                  className={`pdr-md-price-card pdr-md-price-card--${
-                    plan.emphasis ?? (plan.featured ? "primary" : "info")
-                  }`}
-                >
-                  {plan.icon && (
-                    <span className="pdr-md-price-card__icon">
-                      <PlanIcon icon={plan.icon} />
-                    </span>
-                  )}
-                  <h3>{plan.name}</h3>
-                  <p className="pdr-md-price-card__price">{plan.price}</p>
-                  <p className="pdr-md-price-card__period">{plan.period}</p>
-                  <hr className="pdr-md-price-card__divider" />
-
-                  {plan.features && (
-                    <ul className="pdr-md-price-card__features">
-                      {plan.features.map((feature) => (
-                        <li key={feature}>
-                          <span className="pdr-md-price-card__check">
-                            <CheckIcon />
-                          </span>
-                          <span>{feature}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  {plan.description && !plan.features && (
-                    <p className="pdr-md-price-card__description">
-                      {plan.description}
-                    </p>
-                  )}
-
-                  {plan.infoBox && (
-                    <div className="pdr-md-price-card__info">
-                      <span>{plan.infoBox.label}</span>
-                      <strong>{plan.infoBox.value}</strong>
-                      {plan.infoBox.note && <small>{plan.infoBox.note}</small>}
-                    </div>
-                  )}
-
-                  {plan.showCta !== false && (
-                    <WhatsAppLink
-                      url={config.whatsapp.url}
-                      defaultLabel={config.whatsapp.label}
-                      location={`precio-${plan.id}`}
-                      softwareSlug={config.slug}
-                      variant="primary"
-                      showIcon={false}
-                      showArrow={false}
-                      className="pdr-md-price-card__cta"
-                    >
-                      {plan.ctaLabel ?? config.whatsapp.label}
-                    </WhatsAppLink>
-                  )}
-                </article>
-              </PdrReveal>
-            ))}
-          </div>
-
-          {note && <p className="pdr-pricing__note">{note}</p>}
-
-          {includeFaq && (
-            <div className="pdr-pricing__faq" id="preguntas">
-              <div className="pdr-faq__layout">
-                <PdrFaqContent config={config} />
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
-    );
-  }
 
   return (
-    <section className="pdr-pricing" id="precios">
+    <section className="pdr-pricing pdr-pricing--menu-digital" id="precios">
       <div className="pdr-container">
-        <div className="pdr-section-heading">
+        <div className="pdr-md-pricing__head">
           {eyebrow && <p className="pdr-eyebrow">{eyebrow}</p>}
           <h2>{heading}</h2>
-          {subtitle && <p className="pdr-pricing__subtitle">{subtitle}</p>}
+          {subtitle && <p className="pdr-md-pricing__subtitle">{subtitle}</p>}
         </div>
 
-        <div className="pdr-pricing__grid">
+        <div className="pdr-md-pricing__grid">
           {pricing.map((plan, index) => (
             <PdrReveal key={plan.id} delay={index * 90}>
               <article
-                className={`pdr-price-card${plan.featured ? " is-featured" : ""}`}
+                className={`pdr-md-price-card pdr-md-price-card--${
+                  plan.emphasis ?? (plan.featured ? "primary" : "info")
+                }`}
               >
-                {plan.featured && (
-                  <span className="pdr-price-card__badge">
-                    {plan.badge ?? "Pago único"}
+                {plan.badge && (
+                  <span className="pdr-md-price-card__badge">
+                    {plan.badge}
                   </span>
                 )}
+                <span className="pdr-md-price-card__icon">
+                  <PlanIcon
+                    icon={plan.icon ?? (index === 0 ? "phone" : "calendar")}
+                  />
+                </span>
                 <h3>{plan.name}</h3>
-                <p className="pdr-price-card__price">{plan.price}</p>
-                <p className="pdr-price-card__period">{plan.period}</p>
-                <p className="pdr-price-card__description">{plan.description}</p>
-                <WhatsAppLink
-                  url={config.whatsapp.url}
-                  defaultLabel={config.whatsapp.label}
-                  location={`precio-${plan.id}`}
-                  softwareSlug={config.slug}
-                  variant={plan.featured ? "primary" : "secondary"}
-                />
+                <p className="pdr-md-price-card__price">{plan.price}</p>
+                <p className="pdr-md-price-card__period">{plan.period}</p>
+                <hr className="pdr-md-price-card__divider" />
+
+                {plan.features && (
+                  <ul className="pdr-md-price-card__features">
+                    {plan.features.map((feature) => (
+                      <li key={feature}>
+                        <span className="pdr-md-price-card__check">
+                          <CheckIcon />
+                        </span>
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {plan.description && !plan.features && (
+                  <p className="pdr-md-price-card__description">
+                    {plan.description}
+                  </p>
+                )}
+
+                {plan.infoBox && (
+                  <div className="pdr-md-price-card__info">
+                    <span>{plan.infoBox.label}</span>
+                    <strong>{plan.infoBox.value}</strong>
+                    {plan.infoBox.note && <small>{plan.infoBox.note}</small>}
+                  </div>
+                )}
+
+                {plan.showCta !== false && (
+                  <WhatsAppLink
+                    url={config.whatsapp.url}
+                    defaultLabel={config.whatsapp.label}
+                    location={`precio-${plan.id}`}
+                    softwareSlug={config.slug}
+                    variant="primary"
+                    showIcon={false}
+                    showArrow={false}
+                    className="pdr-md-price-card__cta"
+                  >
+                    {plan.ctaLabel ?? config.whatsapp.label}
+                  </WhatsAppLink>
+                )}
               </article>
             </PdrReveal>
           ))}
@@ -209,10 +155,27 @@ export default function PdrPricing({
 
         {note && <p className="pdr-pricing__note">{note}</p>}
 
-        {includeFaq && (
-          <div className="pdr-pricing__faq" id="preguntas">
-            <div className="pdr-faq__layout">
-              <PdrFaqContent config={config} />
+        <div className="pdr-pricing__faq" id="preguntas">
+          <div className="pdr-faq__layout">
+            <PdrFaqContent config={config} />
+          </div>
+        </div>
+
+        {config.closingSection && (
+          <div className="pdr-closing pdr-pricing__closing" id="contacto">
+            <div className="pdr-closing__inner">
+              <p className="pdr-eyebrow">{config.closingSection.eyebrow}</p>
+              <h2>{config.closingSection.heading}</h2>
+              <p>{config.closingSection.description}</p>
+              {config.closingSection.secondaryDescription && (
+                <p>{config.closingSection.secondaryDescription}</p>
+              )}
+              <WhatsAppLink
+                url={config.whatsapp.url}
+                defaultLabel={config.whatsapp.label}
+                location="cierre"
+                softwareSlug={config.slug}
+              />
             </div>
           </div>
         )}
