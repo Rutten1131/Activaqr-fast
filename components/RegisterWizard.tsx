@@ -432,6 +432,46 @@ export default function RegisterWizard({
                             return;
                         }
 
+                        // Registrar solicitud pendiente en BD con el código del vendedor ANTES de abrir PayPhone,
+                        // para que /api/orders/prepare y /api/payphone/verify encuentren el pedido por transacción.
+                        if (parsed.email) {
+                            try {
+                                const preRes = await fetch('/api/vcard/register', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({
+                                        tipo_perfil: parsed.tipo_perfil || 'persona',
+                                        nombres: parsed.nombres || '',
+                                        apellidos: parsed.apellidos || '',
+                                        nombre_negocio: parsed.nombre_negocio || '',
+                                        contacto_nombre: parsed.contacto_nombre || '',
+                                        contacto_apellido: parsed.contacto_apellido || '',
+                                        nombre: parsed.tipo_perfil === 'negocio'
+                                            ? parsed.nombre_negocio
+                                            : `${parsed.nombres || ''} ${parsed.apellidos || ''}`.trim(),
+                                        email: parsed.email,
+                                        whatsapp: parsed.whatsapp || '',
+                                        profesion: parsed.profession || '',
+                                        empresa: parsed.company || '',
+                                        bio: parsed.bio || '',
+                                        direccion: parsed.address || '',
+                                        plan: resolved.id,
+                                        status: 'pendiente',
+                                        pre_register: true,
+                                        payment_method: parsed.paymentMethod || 'payphone',
+                                        seller_id: parsed.seller_id || null,
+                                        seller_code: parsed.sellerCode || null,
+                                    })
+                                });
+                                if (!preRes.ok) {
+                                    const preData = await preRes.json().catch(() => ({}));
+                                    console.warn('No se pudo pre-registrar pedido pendiente:', preData.error || preRes.status);
+                                }
+                            } catch (err) {
+                                console.warn('No se pudo pre-registrar pedido pendiente:', err);
+                            }
+                        }
+
                         setFormData(prev => ({
                             ...prev,
                             ...parsed,
@@ -445,36 +485,6 @@ export default function RegisterWizard({
                         setIsDirectCheckoutMode(true);
                         setStep(6); // Ir directamente al paso de Pago
                         setShowVideoGuide(false);
-
-                        // Registrar solicitud pendiente en BD con el código del vendedor antes de abrir PayPhone
-                        if (parsed.email) {
-                            fetch('/api/vcard/register', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({
-                                    tipo_perfil: parsed.tipo_perfil || 'persona',
-                                    nombres: parsed.nombres || '',
-                                    apellidos: parsed.apellidos || '',
-                                    nombre_negocio: parsed.nombre_negocio || '',
-                                    contacto_nombre: parsed.contacto_nombre || '',
-                                    contacto_apellido: parsed.contacto_apellido || '',
-                                    nombre: parsed.tipo_perfil === 'negocio'
-                                        ? parsed.nombre_negocio
-                                        : `${parsed.nombres || ''} ${parsed.apellidos || ''}`.trim(),
-                                    email: parsed.email,
-                                    whatsapp: parsed.whatsapp || '',
-                                    profesion: parsed.profession || '',
-                                    empresa: parsed.company || '',
-                                    bio: parsed.bio || '',
-                                    direccion: parsed.address || '',
-                                    plan: resolved.id,
-                                    status: 'pendiente',
-                                    payment_method: parsed.paymentMethod || 'payphone',
-                                    seller_id: parsed.seller_id || null,
-                                    seller_code: parsed.sellerCode || null,
-                                })
-                            }).catch(err => console.warn('No se pudo pre-registrar pedido pendiente:', err));
-                        }
 
                         // Clean up
                         localStorage.removeItem('vcard_transfer_data');
@@ -1319,6 +1329,8 @@ export default function RegisterWizard({
                 slug: slug,
                 etiquetas: dataToSubmit.etiquetas, // Usar etiquetas directas del usuario para que el editor las vea bien
                 seller_id: dataToSubmit.seller_id,
+                seller_code: dataToSubmit.sellerCode || null,
+                from_seller_panel: isDirectCheckoutMode || Boolean((dataToSubmit as any).redirectedFromSeller),
                 status: forcedStatus || 'pendiente',
                 payment_method: dataToSubmit.paymentMethod || 'transfer',
                 wifi_ssid: dataToSubmit.wifi_ssid,
@@ -1653,10 +1665,13 @@ export default function RegisterWizard({
                         try {
                             const ppb = new PBox({
                                 token: process.env.NEXT_PUBLIC_PAYPHONE_TOKEN,
+                                // PayPhone exige: amount = amountWithoutTax + amountWithTax + tax + service + tip
                                 amount: amountInCents,
-                                amountWithoutTax: amountWithoutTaxInCents,
+                                amountWithoutTax: 0,
+                                amountWithTax: amountWithoutTaxInCents,
                                 tax: taxInCents,
                                 service: gatewayFeeInCents,
+                                tip: 0,
                                 currency: "USD",
                                 clientTransactionId: transactionId,
                                 storeId: process.env.NEXT_PUBLIC_PAYPHONE_STORE_ID,

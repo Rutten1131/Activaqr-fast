@@ -1,4 +1,4 @@
-const CACHE_NAME = 'registrame-ya-v1';
+const CACHE_NAME = 'registrame-ya-v2';
 const ASSETS_TO_CACHE = [
     '/',
     '/favicon.ico',
@@ -35,8 +35,12 @@ self.addEventListener('activate', (event) => {
 // Esto asegura que siempre se vea la última versión si hay internet,
 // pero funciona offline si no la hay.
 self.addEventListener('fetch', (event) => {
-    // Solo manejar peticiones GET para evitar errores con APIs que usan POST
+    // Solo manejar peticiones GET propias del sitio; no interferir con APIs ni terceros (PayPhone, etc.)
     if (event.request.method !== 'GET') return;
+
+    const url = new URL(event.request.url);
+    if (url.origin !== self.location.origin) return;
+    if (url.pathname.startsWith('/api/')) return;
 
     event.respondWith(
         fetch(event.request).catch(() => {

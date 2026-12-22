@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { resolvePlan, resolveSellerModality, calculateA03Commission } from '@/lib/plans';
+import { notifyPurchaseReview } from '@/lib/purchase-notifications';
 
 export const dynamic = 'force-dynamic';
 
@@ -164,8 +165,33 @@ export async function POST(req: NextRequest) {
             ]
         );
 
-        // 6. Notificar por WhatsApp solo si esta ejecución realizó la confirmación
+        // 6. Notificar por WhatsApp y por correo interno para verificación solo si esta ejecución confirmó el pago
         if (updateResult.affectedRows > 0) {
+            try {
+                const amountBaseForMail = Number(orderRow.base_amount || plan?.basePrice || 0);
+                const amountTaxForMail = Number(orderRow.tax_amount || plan?.taxAmount || 0);
+                const totalForMail = Number(expectedTotal || (amountBaseForMail + amountTaxForMail));
+                await notifyPurchaseReview({
+                    nombre: orderRow.nombre || orderRow.nombre_negocio || 'Cliente',
+                    email: orderRow.email,
+                    whatsapp: orderRow.whatsapp,
+                    planName: plan?.name || orderRow.plan,
+                    baseAmount: amountBaseForMail,
+                    taxAmount: amountTaxForMail,
+                    totalAmount: totalForMail,
+                    gatewayFeeAmount: Math.max(0, totalForMail - amountBaseForMail - amountTaxForMail),
+                    status: 'pagado',
+                    paymentMethod: orderRow.payment_method || 'payphone',
+                    receiptUrl: orderRow.comprobante_url || null,
+                    sellerId: orderRow.seller_id || null,
+                    sellerCode: null,
+                    slug: orderRow.slug || null,
+                    action: 'created',
+                    sourceLabel: orderRow.seller_id ? 'Pago PayPhone confirmado (venta atribuida / panel vendedor)' : 'Pago PayPhone confirmado (registro web)',
+                });
+            } catch (mailNotifyErr) {
+                console.error('[PayPhone Verify] Error al enviar aviso interno de compra:', mailNotifyErr);
+            }
             try {
                 const wpNotifyUrl = new URL('/api/notify-whatsapp', req.url).toString();
                 await fetch(wpNotifyUrl, {

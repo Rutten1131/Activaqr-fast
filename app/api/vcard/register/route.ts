@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+﻿import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { v4 as uuidv4 } from 'uuid';
 import { formatPhoneEcuador } from '@/lib/utils';
 import { syncMenuDigitalToRelational } from '@/lib/menuSync';
-import { resolvePlan, resolveSellerModality, calculateA03Commission } from '@/lib/plans';
+import { resolvePlan, resolveSellerModality, calculateA03Commission, calculateOrderAmounts } from '@/lib/plans';
+import { notifyPurchaseReview } from '@/lib/purchase-notifications';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,7 +42,7 @@ async function resolveShortUrl(url: string | null | undefined): Promise<string |
 
         const finalUrl = response.url;
         
-        // Si responde 200 y el body contiene og:url o canonical (común en redirects camuflados de Meta)
+        // Si responde 200 y el body contiene og:url o canonical (comÃºn en redirects camuflados de Meta)
         if (response.status === 200) {
             const html = await response.text();
             
@@ -82,7 +83,7 @@ export async function POST(req: NextRequest) {
             hero_slides_json, template_id, menu_data
         } = body;
 
-        // Si se envió un menu_data de la IA (objeto), convertirlo a JSON string para menu_digital si no hay menu_digital explícito
+        // Si se enviÃ³ un menu_data de la IA (objeto), convertirlo a JSON string para menu_digital si no hay menu_digital explÃ­cito
         if (menu_data && menu_data.categories) {
             menu_digital = JSON.stringify(menu_data.categories);
         }
@@ -130,7 +131,7 @@ export async function POST(req: NextRequest) {
         const resolvedPlan = resolvePlan(plan);
         if (!resolvedPlan) {
             return NextResponse.json(
-                { error: `El plan "${plan || 'desconocido'}" no es válido. Selecciona Contacto Digital, Contacto Business o Business + Catálogo.` },
+                { error: `El plan "${plan || 'desconocido'}" no es vÃ¡lido. Selecciona Contacto Digital, Contacto Business o Business + CatÃ¡logo.` },
                 { status: 400 }
             );
         }
@@ -160,7 +161,7 @@ export async function POST(req: NextRequest) {
         try {
             // Check if user exists (by email) to determine Insert or Update
             const [rows] = await pool.execute(
-                'SELECT id, slug, edit_code FROM registraya_vcard_registros WHERE email = ?',
+                'SELECT id, slug, edit_code, status, seller_id FROM registraya_vcard_registros WHERE email = ?',
                 [email]
             );
 
@@ -174,10 +175,18 @@ export async function POST(req: NextRequest) {
                 // UPDATE - Requires validation
                 const existingUser = (rows as any[])[0];
 
-                // SECURITY: If updating existing record, must provide correct edit_code
-                if (!edit_code || edit_code.toUpperCase() !== existingUser.edit_code.toUpperCase()) {
+                // SECURITY: If updating existing record, must provide correct edit_code.
+                // ExcepciÃ³n controlada: pre-registro pendiente desde el flujo de pago de vendedor,
+                // solo si el registro existente estÃ¡ pendiente o cancelado (no se pisa un cliente activo).
+                const hasValidEditCode = !!edit_code && edit_code.toUpperCase() === existingUser.edit_code.toUpperCase();
+                const isSellerPendingPreRegister =
+                    body.pre_register === true &&
+                    finalStatus === 'pendiente' &&
+                    ['pendiente', 'cancelado'].includes(String(existingUser.status || '').toLowerCase());
+
+                if (!hasValidEditCode && !isSellerPendingPreRegister) {
                     return NextResponse.json({
-                        error: 'Este correo ya está registrado. Para actualizar tus datos, por favor usa tu Código de Edición o ve a la sección de edición.',
+                        error: 'Este correo ya estÃ¡ registrado. Para actualizar tus datos, por favor usa tu CÃ³digo de EdiciÃ³n o ve a la secciÃ³n de ediciÃ³n.',
                         is_existing: true
                     }, { status: 403 });
                 }
@@ -217,6 +226,29 @@ export async function POST(req: NextRequest) {
                     await syncMenuDigitalToRelational(pool, existingUser.id, menu_digital);
                 } catch (syncErr) {
                     console.error("Error syncing menu to relational tables in register UPDATE:", syncErr);
+                }
+
+                // Aviso SIEMPRE para verificar el pago (transferencia, PayPal, PayPhone, efectivo, etc.).
+                // Se omite solo el pre-registro temporal de PayPhone; ese se avisa al confirmarse el pago en /api/payphone/verify.
+                if (body.pre_register !== true) {
+                    const amountsForMail = calculateOrderAmounts(resolvedPlan, body.payment_method || null);
+                    await notifyPurchaseReview({
+                        nombre: finalNombre,
+                        email,
+                        whatsapp,
+                        planName: resolvedPlan.name,
+                        baseAmount: amountsForMail.baseAmount,
+                        taxAmount: amountsForMail.taxAmount,
+                        totalAmount: amountsForMail.totalAmount,
+                        gatewayFeeAmount: amountsForMail.gatewayFeeAmount,
+                        status: finalStatus || 'pendiente',
+                        paymentMethod: body.payment_method || null,
+                        receiptUrl: comprobante_url || null,
+                        sellerId: seller_id || existingUser.seller_id || null,
+                        sellerCode: body.seller_code || body.sellerCode || null,
+                        slug: slug || existingUser.slug,
+                        action: 'updated',
+                    });
                 }
 
                 return NextResponse.json({ success: true, action: 'updated', id: existingUser.id });
@@ -380,7 +412,7 @@ export async function POST(req: NextRequest) {
                                 ]
                             );
 
-                            // Si pagó y tiene aliado, generar comisión automática
+                            // Si pagÃ³ y tiene aliado, generar comisiÃ³n automÃ¡tica
                             if (finalStatus === 'pagado' && aliadoId) {
                                 const [aliadoRows]: any = await pool.execute('SELECT comision_tipo, comision_valor FROM registraya_aliados WHERE id = ?', [aliadoId]);
                                 if (aliadoRows.length > 0) {
@@ -399,6 +431,29 @@ export async function POST(req: NextRequest) {
                     }
                 } catch (pipeErr) {
                     console.error('Error tracking restaurant pipeline / affiliate in register:', pipeErr);
+                }
+
+                // Aviso SIEMPRE para verificar el pago (transferencia, PayPal, PayPhone, efectivo, etc.).
+                // Se omite solo el pre-registro temporal de PayPhone; ese se avisa al confirmarse el pago en /api/payphone/verify.
+                if (body.pre_register !== true) {
+                    const amountsForMail = calculateOrderAmounts(resolvedPlan, body.payment_method || null);
+                    await notifyPurchaseReview({
+                        nombre: finalNombre,
+                        email,
+                        whatsapp,
+                        planName: resolvedPlan.name,
+                        baseAmount: amountsForMail.baseAmount,
+                        taxAmount: amountsForMail.taxAmount,
+                        totalAmount: amountsForMail.totalAmount,
+                        gatewayFeeAmount: amountsForMail.gatewayFeeAmount,
+                        status: finalStatus || 'pendiente',
+                        paymentMethod: body.payment_method || null,
+                        receiptUrl: comprobante_url || null,
+                        sellerId: finalSellerId || null,
+                        sellerCode: body.seller_code || rawSellerCode || null,
+                        slug: finalSlug,
+                        action: 'created',
+                    });
                 }
 
                 return NextResponse.json({
@@ -426,3 +481,5 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: err.message }, { status: 500 });
     }
 }
+
+

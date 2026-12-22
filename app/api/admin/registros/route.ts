@@ -137,6 +137,11 @@ export async function PATCH(req: NextRequest) {
         }
 
         const invalidKeys = ['vcf_base64', 'vcf_version'];
+        // Si el admin marca un registro como pagado (verificación manual), fijar paid_at
+        // para que entre a la cola del cron de envío automático al cliente.
+        if (updateFields.status === 'pagado' && !updateFields.paid_at) {
+            updateFields.paid_at = new Date();
+        }
         const keys = Object.keys(updateFields).filter(k => !invalidKeys.includes(k));
         if (keys.length === 0) {
             return NextResponse.json({ error: 'Nada que actualizar' }, { status: 400 });

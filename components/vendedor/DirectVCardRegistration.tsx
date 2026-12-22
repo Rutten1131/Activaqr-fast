@@ -176,17 +176,23 @@ export default function DirectVCardRegistration({
                             console.error("Plan inválido para PayPhone:", formData.plan);
                             return;
                         }
-                        const amountInCents = Math.round(resolved.totalPrice * 100);
-                        const amountWithoutTaxInCents = Math.round(resolved.basePrice * 100);
-                        const taxInCents = Math.round(resolved.taxAmount * 100);
-                        const transactionId = `seller_${Date.now()}_${formData.company.replace(/\s+/g, '_')}`;
+                        const amounts = calculateOrderAmounts(resolved, 'payphone');
+                        const amountInCents = Math.round(amounts.totalAmount * 100);
+                        const amountWithTaxInCents = Math.round(amounts.baseAmount * 100);
+                        const taxInCents = Math.round(amounts.taxAmount * 100);
+                        const serviceInCents = Math.round(amounts.gatewayFeeAmount * 100);
+                        const transactionId = `seller_${Date.now()}_${(formData.company || 'cliente').replace(/\s+/g, '_')}`;
 
                         try {
                             const ppb = new PBox({
                                 token: process.env.NEXT_PUBLIC_PAYPHONE_TOKEN,
+                                // PayPhone exige: amount = amountWithoutTax + amountWithTax + tax + service + tip
                                 amount: amountInCents,
-                                amountWithoutTax: amountWithoutTaxInCents,
+                                amountWithoutTax: 0,
+                                amountWithTax: amountWithTaxInCents,
                                 tax: taxInCents,
+                                service: serviceInCents,
+                                tip: 0,
                                 currency: "USD",
                                 clientTransactionId: transactionId,
                                 storeId: process.env.NEXT_PUBLIC_PAYPHONE_STORE_ID,
@@ -599,6 +605,8 @@ export default function DirectVCardRegistration({
                 plan: formData.plan,
                 slug: slug,
                 seller_id: formData.seller_id,
+                seller_code: formData.sellerCode || null,
+                from_seller_panel: true,
                 direccion: formData.address || null,
                 bio: formData.bio || null,
                 productos_servicios: formData.productos_servicios || null,
