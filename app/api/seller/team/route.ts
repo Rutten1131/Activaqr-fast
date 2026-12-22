@@ -14,13 +14,14 @@ export async function GET(req: NextRequest) {
     try {
         const query = `
             SELECT 
-                s.id, s.nombre, s.code, s.email, s.activo, s.created_at,
+                s.id, s.nombre, COALESCE(s.code, s.codigo) as code, s.email, s.activo, s.created_at,
+                s.comision_porcentaje, s.modalidad,
                 COUNT(r.id) as total_ventas,
                 SUM(CASE WHEN r.status IN ('pagado', 'entregado') THEN 1 ELSE 0 END) as ventas_pagadas
             FROM registraya_vcard_sellers s
             LEFT JOIN registraya_vcard_registros r ON s.id = r.seller_id
             WHERE s.parent_id = ? AND s.activo = 1
-            GROUP BY s.id, s.nombre, s.code, s.email, s.activo, s.created_at
+            GROUP BY s.id, s.nombre, s.code, s.codigo, s.email, s.activo, s.created_at, s.comision_porcentaje, s.modalidad
             ORDER BY s.created_at DESC
         `;
         const [rows] = await pool.execute(query, [parentId]);
@@ -33,20 +34,33 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
     try {
-        const { parent_id, nombre, email, password } = await req.json();
+        const { parent_id, nombre, email, password, comision_porcentaje } = await req.json();
 
         if (!parent_id || !nombre || !email || !password) {
             return NextResponse.json({ error: 'Faltan campos obligatorios' }, { status: 400 });
         }
 
-        // 1. Obtener el código del padre
+        const parsedCommission = comision_porcentaje === undefined || comision_porcentaje === null || comision_porcentaje === ''
+            ? 30
+            : Number(comision_porcentaje);
+
+        if (!Number.isFinite(parsedCommission) || parsedCommission < 1 || parsedCommission > 50) {
+            return NextResponse.json({ error: 'El porcentaje de comisión debe estar entre 1% y 50%.' }, { status: 400 });
+        }
+        const memberCommission = Math.round(parsedCommission * 100) / 100;
+
+        // 1. Obtener el código y modalidad del padre
         const [parentRows]: any = await pool.execute(
-            'SELECT code FROM registraya_vcard_sellers WHERE id = ?',
+            'SELECT COALESCE(code, codigo) as code, modalidad FROM registraya_vcard_sellers WHERE id = ? AND activo = 1',
             [parent_id]
         );
 
         if (parentRows.length === 0) {
             return NextResponse.json({ error: 'Vendedor padre no encontrado' }, { status: 404 });
+        }
+
+        if (parentRows[0].modalidad === 'comercio_a03') {
+            return NextResponse.json({ error: 'La modalidad Comercio Asociado A03 no permite crear equipo.' }, { status: 403 });
         }
 
         const parentCode = parentRows[0].code || 'VEND';
@@ -55,10 +69,10 @@ export async function POST(req: NextRequest) {
         const suffix = Math.random().toString(36).substring(2, 6).toUpperCase();
         const code = `${parentCode}-${suffix}`;
 
-        // 3. Insertar sub-vendedor
+        // 3. Insertar sub-vendedor como Asesor de Ventas con el porcentaje definido por el líder
         const query = `
-            INSERT INTO registraya_vcard_sellers (parent_id, nombre, email, password, role, comision_porcentaje, code, activo)
-            VALUES (?, ?, ?, ?, 'seller', 30, ?, 1)
+            INSERT INTO registraya_vcard_sellers (parent_id, nombre, email, password, role, modalidad, comision_porcentaje, code, activo)
+            VALUES (?, ?, ?, ?, 'seller', 'asesor', ?, ?, 1)
         `;
 
         const [result]: any = await pool.execute(query, [
@@ -66,6 +80,7 @@ export async function POST(req: NextRequest) {
             nombre,
             email,
             password,
+            memberCommission,
             code
         ]);
 
@@ -89,6 +104,7 @@ export async function POST(req: NextRequest) {
                         <p style="margin: 5px 0;"><strong>Email:</strong> ${email}</p>
                         <p style="margin: 5px 0;"><strong>Contraseña:</strong> ${password} <span style="font-size: 12px; color: #666;">(Te recomendamos cambiarla al ingresar)</span></p>
                         <p style="margin: 5px 0;"><strong>Tu Código de Vendedor:</strong> <span style="background: #001549; color: white; padding: 3px 8px; border-radius: 4px;">${code}</span></p>
+                        <p style="margin: 5px 0;"><strong>Tu Comisión:</strong> ${memberCommission}% por venta confirmada.</p>
                     </div>
                     
                     <p>Ya puedes ingresar a tu panel de control, firmar tu Acuerdo de Rendimiento y empezar a generar perfiles digitales para tus clientes.</p>
@@ -114,8 +130,11 @@ export async function POST(req: NextRequest) {
             data: {
                 id: result.insertId,
                 nombre,
+                codigo: code,
                 code,
-                email
+                email,
+                comision_porcentaje: memberCommission,
+                modalidad: 'asesor'
             }
         });
     } catch (err: any) {

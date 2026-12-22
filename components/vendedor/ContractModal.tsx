@@ -1,46 +1,105 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ShieldAlert, CheckCircle2, ChevronDown } from 'lucide-react';
+import { ShieldAlert, CheckCircle2, ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
+import { resolveSellerModality } from '@/lib/plans';
+import { buildAgreementDocument, type AgreementAccent, type AgreementLine } from '@/lib/agreements';
 
 interface ContractModalProps {
     seller: any;
-    onAccept: () => void;
+    onAccept: (meta?: { timestamp?: string; version?: string; modalidad?: string; email_sent?: boolean; email_error?: string | null }) => void;
+    onDecline?: () => void;
 }
 
-export default function ContractModal({ seller, onAccept }: ContractModalProps) {
-    const [scrolledToBottom, setScrolledToBottom] = useState(false);
-    const [isAccepting, setIsAccepting] = useState(false);
-    const isSubSeller = !!seller.parent_id;
+const ACCENT_STYLES: Record<AgreementAccent, { bar: string; text: string; badge: string }> = {
+    blue: {
+        bar: 'bg-blue-500',
+        text: 'text-blue-400',
+        badge: 'bg-blue-500/20',
+    },
+    green: {
+        bar: 'bg-green-500',
+        text: 'text-green-400',
+        badge: 'bg-green-500/20',
+    },
+    primary: {
+        bar: 'bg-primary/60',
+        text: 'text-primary',
+        badge: 'bg-primary/20',
+    },
+};
 
-    const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
-        const bottom = e.currentTarget.scrollHeight - e.currentTarget.scrollTop <= e.currentTarget.clientHeight + 50;
-        if (bottom) {
-            setScrolledToBottom(true);
-        }
-    };
+export default function ContractModal({ seller, onAccept, onDecline }: ContractModalProps) {
+    const [checkedAccepted, setCheckedAccepted] = useState(false);
+    const [isAccepting, setIsAccepting] = useState(false);
+    const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+    const effectiveModality = resolveSellerModality(seller);
+    const doc = buildAgreementDocument({
+        modalidad: effectiveModality,
+        nombre: seller?.nombre || '',
+        negocioNombre: seller?.negocio_nombre,
+    });
 
     const handleAccept = async () => {
+        setErrorMsg(null);
+        if (!checkedAccepted) {
+            setErrorMsg('Debes marcar la casilla de aceptación para continuar.');
+            return;
+        }
         setIsAccepting(true);
         try {
+            const token = typeof window !== 'undefined' ? localStorage.getItem('vcard_seller_token') : null;
             const res = await fetch('/api/seller/accept-terms', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ seller_id: seller.id })
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+                body: JSON.stringify({ action: 'accept' }),
             });
             const data = await res.json();
-            if (data.success) {
-                onAccept();
+            if (res.ok && data.success) {
+                onAccept({
+                    timestamp: data.timestamp,
+                    version: data.version,
+                    modalidad: data.modalidad,
+                    email_sent: data.email_sent,
+                    email_error: data.email_error,
+                });
             } else {
-                alert("Error al firmar el contrato: " + data.error);
+                setErrorMsg(data.error || 'No se pudo registrar la aceptación.');
                 setIsAccepting(false);
             }
-        } catch (err) {
-            alert("Error de conexión al firmar el contrato.");
+        } catch {
+            setErrorMsg('Error de conexión al firmar el acuerdo.');
             setIsAccepting(false);
         }
     };
+
+    const renderTextWithPrivacyLink = (text: string) => {
+        const marker = 'aviso de privacidad';
+        const markerIndex = text.indexOf(marker);
+        if (markerIndex === -1) return text;
+        return (
+            <>
+                {text.slice(0, markerIndex)}
+                <Link href="/privacidad" target="_blank" className="text-primary underline font-bold">
+                    {marker}
+                </Link>
+                {text.slice(markerIndex + marker.length)}
+            </>
+        );
+    };
+
+    const renderParagraph = (line: AgreementLine, bold = false) => (
+        <p key={line.text} className={bold ? 'font-bold text-white text-base' : ''}>
+            {line.label && <strong className="text-white">{line.label} </strong>}
+            {renderTextWithPrivacyLink(line.text)}
+        </p>
+    );
 
     return (
         <div className="fixed inset-0 z-[100] bg-[#050B1C]/90 backdrop-blur-md flex items-center justify-center p-4">
@@ -55,89 +114,121 @@ export default function ContractModal({ seller, onAccept }: ContractModalProps) 
                         <ShieldAlert className="text-primary w-6 h-6" />
                     </div>
                     <div>
-                        <h2 className="text-2xl sm:text-3xl font-black uppercase italic tracking-tighter text-white">Acuerdo de Rendimiento Comercial</h2>
-                        <p className="text-primary font-bold text-xs uppercase tracking-widest mt-1">ActivaQR Matrix • Documento Legal Requerido</p>
+                        <h2 className="text-2xl sm:text-3xl font-black uppercase italic tracking-tighter text-white">
+                            {doc.title}
+                        </h2>
+                        <p className="text-primary font-bold text-xs uppercase tracking-widest mt-1">
+                            {doc.subtitle}
+                        </p>
                     </div>
                 </div>
 
                 {/* Content (Scrollable) */}
-                <div
-                    className="p-6 sm:p-8 overflow-y-auto custom-scrollbar text-white/80 space-y-6 text-sm"
-                    onScroll={handleScroll}
-                >
-                    <p className="font-bold text-white">Bienvenido/a {seller.nombre},</p>
-                    <p>
-                        Para garantizar la calidad de nuestra red y el valor de nuestra plataforma, <strong>ActivaQR</strong> establece las siguientes cuotas y políticas de rendimiento de cumplimiento obligatorio para acceder al panel de gestión de {isSubSeller ? "Asesores (Sub-vendedores)" : "Líderes Oficiales"}.
-                    </p>
+                <div className="p-6 sm:p-8 overflow-y-auto custom-scrollbar text-white/85 space-y-5 text-sm leading-relaxed">
+                    {doc.sections.map((section) => {
+                        const hasCard = Boolean(section.heading || section.badge);
+                        if (!hasCard) {
+                            return (
+                                <div key={section.id} className="space-y-3">
+                                    {section.paragraphs.map((line, index) =>
+                                        renderParagraph(
+                                            line,
+                                            index === 0 && (section.id === 'intro' || section.id === 'comercio-asociado')
+                                        )
+                                    )}
+                                    {section.bullets && section.bullets.length > 0 && (
+                                        <ul className="list-disc pl-5 space-y-2 text-white/70">
+                                            {section.bullets.map((bullet) => (
+                                                <li key={bullet.text}>
+                                                    {bullet.label && <strong className="text-white">{bullet.label} </strong>}
+                                                    {bullet.text}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </div>
+                            );
+                        }
 
-                    {!isSubSeller ? (
-                        <div className="bg-white/5 border border-white/10 p-5 rounded-2xl relative overflow-hidden group">
-                            <div className="absolute top-0 left-0 w-1 h-full bg-blue-500"></div>
-                            <h3 className="text-blue-400 font-bold uppercase tracking-widest text-xs mb-3 flex items-center gap-2">
-                                <span className="bg-blue-500/20 px-2 py-1 rounded">Regla N° 1</span> Cuota Mínima Acumulativa (Líderes)
-                            </h3>
-                            <p className="mb-2">Para tener derecho a sumar las ventas generadas por tu equipo de Asesores y alcanzar las escalas de comisión premiadas (40% o 50%), debes cumplir una cuota de <strong>Ventas Personales Directas</strong>.</p>
-                            <ul className="list-disc pl-5 space-y-2 text-white/70">
-                                <li><strong>Mínimo Requerido:</strong> 30 contactos digitales vendidos directamente por ti al mes.</li>
-                                <li><strong>Beneficio si cumples (&gt;= 30):</strong> Se suman todas las ventas de tu red de Asesores para subir tu rango general al 40% o 50%, cobrando el diferencial de todo el equipo.</li>
-                                <li><strong>Penalidad si no cumples (&lt; 30):</strong> Tu rango se limitará estrictamente al 30% basado únicamente en tus propias ventas. Perderás el derecho a ganar comisiones sobre el volumen de tu equipo (dicho diferencial pasará íntegramente a ActivaQR Matrix).</li>
-                            </ul>
-                        </div>
-                    ) : (
-                        <div className="bg-white/5 border border-white/10 p-5 rounded-2xl relative overflow-hidden">
-                            <div className="absolute top-0 left-0 w-1 h-full bg-green-500"></div>
-                            <h3 className="text-green-400 font-bold uppercase tracking-widest text-xs mb-3 flex items-center gap-2">
-                                <span className="bg-green-500/20 px-2 py-1 rounded">Regla N° 1</span> Rendimiento de Campo (Asesores)
-                            </h3>
-                            <p className="mb-2">El acceso a la infraestructura tecnológica de ActivaQR requiere de actividad constante. Se evaluará tu rendimiento directamente a través del mapa de geolocalización.</p>
-                            <ul className="list-disc pl-5 space-y-2 text-white/70">
-                                <li><strong>Cuota Semanal:</strong> Registro mínimo de 20 visitas presenciales validadas vía GPS en la plataforma.</li>
-                                <li><strong>Conversión Esperada:</strong> Esta actividad debe traducir en un cierre mínimo de 5 ventas directas mensuales para mantener la cuenta activa.</li>
-                                <li><strong>Auditoría:</strong> ActivaQR y tu Líder auditarán las coordenadas de las visitas registradas para asegurar su veracidad.</li>
-                            </ul>
-                        </div>
-                    )}
+                        const accent = ACCENT_STYLES[section.accent || 'primary'];
+                        return (
+                            <div
+                                key={section.id}
+                                className="bg-white/5 border border-white/10 p-5 rounded-2xl relative overflow-hidden space-y-3"
+                            >
+                                <div className={`absolute top-0 left-0 w-1 h-full ${accent.bar}`}></div>
+                                <h3 className={`${accent.text} font-bold uppercase tracking-widest text-xs flex items-center gap-2`}>
+                                    {section.badge && (
+                                        <span className={`${accent.badge} px-2 py-1 rounded`}>{section.badge}</span>
+                                    )}
+                                    {section.heading}
+                                </h3>
+                                {section.paragraphs.map((line) => renderParagraph(line))}
+                                {section.bullets && section.bullets.length > 0 && (
+                                    <ul className="list-disc pl-5 space-y-2 text-white/70">
+                                        {section.bullets.map((bullet) => (
+                                            <li key={bullet.text}>
+                                                {bullet.label && <strong className="text-white">{bullet.label} </strong>}
+                                                {bullet.text}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
+                        );
+                    })}
 
-                    <div className="bg-white/5 border border-white/10 p-5 rounded-2xl relative overflow-hidden">
-                        <div className="absolute top-0 left-0 w-1 h-full bg-primary/50"></div>
-                        <h3 className="text-primary font-bold uppercase tracking-widest text-xs mb-3 flex items-center gap-2">
-                            <span className="bg-primary/20 px-2 py-1 rounded">Regla N° 2</span> Flujo Financiero y Ética
-                        </h3>
-                        <ul className="list-disc pl-5 space-y-2 text-white/70">
-                            <li><strong>Transparencia:</strong> Todos los pagos de los clientes (salvo acuerdo expreso de efectivo local) deben ingresar íntegramente a las cuentas oficiales de la matriz ("Regístrame Ya" / ActivaQR). Las comisiones correspondientes se liquidarán posterior a la verificación.</li>
-                            <li><strong>Información Limpia:</strong> Suplantar identidad, registrar clientes falsos o alterar localizaciones deliberadamente es causal de eliminación inmediata de la red sin derecho a cobro de comisiones pendientes.</li>
-                        </ul>
-                    </div>
-
-                    <p className="text-white/40 text-xs italic text-center pt-4">Por favor, desplázate hasta el final para aceptar los términos.</p>
-
-                    {!scrolledToBottom && (
-                        <div className="flex justify-center animate-bounce pt-2 pb-4">
-                            <ChevronDown className="text-primary/50 w-6 h-6" />
-                        </div>
-                    )}
+                    <label className="flex items-start gap-3 p-4 rounded-2xl bg-white/5 border border-white/10 cursor-pointer hover:border-primary/40 transition-all">
+                        <input
+                            type="checkbox"
+                            checked={checkedAccepted}
+                            onChange={(e) => setCheckedAccepted(e.target.checked)}
+                            className="mt-1 h-4 w-4 accent-[#FF6B00] rounded cursor-pointer"
+                        />
+                        <span className="text-sm font-bold text-white">
+                            {doc.checkboxLabel}
+                        </span>
+                    </label>
                 </div>
 
                 {/* Footer Action */}
                 <div className="p-6 sm:p-8 bg-[#050B1C] border-t border-white/10 flex flex-col items-center justify-center shrink-0">
-                    <button
-                        disabled={!scrolledToBottom || isAccepting}
-                        onClick={handleAccept}
-                        className={`w-full py-4 rounded-xl font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${scrolledToBottom
-                            ? "bg-primary text-[#050B1C] shadow-[0_0_20px_rgba(255,107,0,0.4)] hover:scale-[1.02] active:scale-95 cursor-pointer"
-                            : "bg-white/5 text-white/20 cursor-not-allowed"
-                            }`}
-                    >
-                        {isAccepting ? "Registrando Firma Digital..." : (
-                            <>
-                                <CheckCircle2 size={20} />
-                                Acepto los términos como Contratista Independiente
-                            </>
+                    {errorMsg && (
+                        <div className="w-full mb-4 bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-bold px-4 py-3 rounded-xl text-center">
+                            {errorMsg}
+                        </div>
+                    )}
+
+                    <div className="w-full flex flex-col sm:flex-row gap-3">
+                        {onDecline && (
+                            <button
+                                type="button"
+                                onClick={onDecline}
+                                className="sm:w-auto px-6 py-4 rounded-xl font-bold text-xs uppercase tracking-widest bg-white/5 text-white/70 hover:bg-white/10 hover:text-white transition-all flex items-center justify-center gap-2"
+                            >
+                                <ArrowLeft size={16} /> Volver sin aceptar
+                            </button>
                         )}
-                    </button>
-                    <p className="text-[10px] text-white/30 uppercase tracking-widest mt-4 text-center max-w-md">
-                        Al hacer clic, se registrará tu IP ({new Date().toISOString()}) como prueba de aceptación legal.
-                        <span className="block mt-1 text-primary/60 font-bold">Te enviaremos una copia de este acuerdo a tu correo electrónico.</span>
+                        <button
+                            disabled={!checkedAccepted || isAccepting}
+                            onClick={handleAccept}
+                            className={`flex-1 py-4 rounded-xl font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${checkedAccepted && !isAccepting
+                                ? 'bg-primary text-[#050B1C] shadow-[0_0_20px_rgba(255,107,0,0.4)] hover:scale-[1.01] active:scale-95 cursor-pointer'
+                                : 'bg-white/5 text-white/20 cursor-not-allowed'
+                                }`}
+                        >
+                            {isAccepting ? 'Registrando aceptación...' : (
+                                <>
+                                    <CheckCircle2 size={20} />
+                                    {doc.acceptButtonLabel}
+                                </>
+                            )}
+                        </button>
+                    </div>
+
+                    <p className="text-[10px] text-white/40 uppercase tracking-widest mt-4 text-center max-w-md">
+                        Se registrará tu cuenta autenticada, modalidad ({effectiveModality}), versión ({doc.version}) y fecha exacta de aceptación.
+                        <span className="block mt-1 text-primary/70 font-bold">Te enviaremos una copia de este acuerdo a tu correo electrónico.</span>
                     </p>
                 </div>
             </motion.div>

@@ -52,6 +52,7 @@ import {
 } from "lucide-react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { calculateA03Commission, getHistoricalPlanFallbackPrice, resolvePlan } from "@/lib/plans";
 import Link from "next/link";
 import StatsModal from "@/components/admin/StatsModal";
 import VCardEditModal from "@/components/admin/VCardEditModal";
@@ -104,7 +105,7 @@ export default function AdminDashboard() {
 
     // Estados para creación de vendedor
     const [isCreateSellerModalOpen, setIsCreateSellerModalOpen] = useState(false);
-    const [newSeller, setNewSeller] = useState({ nombre: '', email: '', password: '', comision_porcentaje: 30 });
+    const [newSeller, setNewSeller] = useState({ nombre: '', email: '', password: '', comision_porcentaje: 15, modalidad: 'lider', negocio_nombre: '' });
     const [isCreatingSeller, setIsCreatingSeller] = useState(false);
     const [nextSellerCode, setNextSellerCode] = useState<string | null>(null);
     const [isLive, setIsLive] = useState(false);
@@ -259,16 +260,37 @@ export default function AdminDashboard() {
         setIsAuthorized(false);
     };
 
-    // Plan pricing helper
+    // Plan pricing helper (prioriza el importe guardado en el pedido y mantiene históricos)
     const getPlanPrice = (plan?: string): number => {
-        switch (plan?.toLowerCase()) {
-            case 'basic': return 35;
-            case 'business': return 50;
-            case 'catalog': return 75;
-            case 'web': return 120;
-            case 'menu': return 50;
-            default: return 35;
+        const resolved = resolvePlan(plan);
+        if (resolved) return resolved.basePrice;
+        return getHistoricalPlanFallbackPrice(plan);
+    };
+
+    const getRecordBasePrice = (r: any): number => {
+        if (r?.base_amount !== null && r?.base_amount !== undefined && Number(r.base_amount) > 0) {
+            return Number(r.base_amount);
         }
+        return getHistoricalPlanFallbackPrice(r?.plan);
+    };
+
+    const getRecordCommission = (r: any, currentSellers: any[]): number => {
+        if (r?.refunded_at) return 0;
+        if (r?.commission_amount_snapshot !== null && r?.commission_amount_snapshot !== undefined) {
+            return Number(r.commission_amount_snapshot);
+        }
+        const seller = currentSellers.find((s: any) => String(s.id) === String(r?.seller_id));
+        if (!seller) return 0;
+        if (seller.modalidad === 'comercio_a03') {
+            return calculateA03Commission({
+                planId: r?.plan,
+                baseAmount: getRecordBasePrice(r),
+                status: r?.status,
+                refundedAt: r?.refunded_at,
+            }).amount;
+        }
+        const percentage = parseFloat(seller.comision_porcentaje || '0');
+        return getRecordBasePrice(r) * percentage / 100;
     };
 
     // Helper to check if seller is third party (not Cesar Reyes)
@@ -282,15 +304,12 @@ export default function AdminDashboard() {
     // Helper to calculate and set stats from records
     const calculateAndSetStats = (all: any[], currentSellers: any[]) => {
         const totalIngreso = all.reduce((acc: number, r: any) => 
-            (r.status === 'pagado' || r.status === 'entregado') ? acc + getPlanPrice(r.plan) : acc, 0);
+            ((r.status === 'pagado' || r.status === 'entregado') && !r.refunded_at) ? acc + getRecordBasePrice(r) : acc, 0);
 
         const totalComisionesVendedores = all.reduce((acc: number, r: any) => {
-            if ((r.status === 'pagado' || r.status === 'entregado') && r.seller_id) {
+            if ((r.status === 'pagado' || r.status === 'entregado') && !r.refunded_at && r.seller_id) {
                 if (isThirdPartySeller(r.seller_id, currentSellers)) {
-                    const seller = currentSellers.find((s: any) => String(s.id) === String(r.seller_id));
-                    const percentage = seller ? parseFloat(seller.comision_porcentaje || '0') : 0;
-                    const price = getPlanPrice(r.plan);
-                    return acc + (price * percentage / 100);
+                    return acc + getRecordCommission(r, currentSellers);
                 }
             }
             return acc;
@@ -298,16 +317,13 @@ export default function AdminDashboard() {
 
         const clientesPendientesCount = all.filter((r: any) => r.status === 'pendiente').length;
         const valorClientesPendientes = all.filter((r: any) => r.status === 'pendiente').reduce((acc: number, r: any) => 
-            acc + getPlanPrice(r.plan), 0);
+            acc + getRecordBasePrice(r), 0);
 
         const comisionesXPagarMonto = all.reduce((acc: number, r: any) => {
-            if ((r.status === 'pagado' || r.status === 'entregado') && r.seller_id) {
+            if ((r.status === 'pagado' || r.status === 'entregado') && !r.refunded_at && r.seller_id) {
                 if (isThirdPartySeller(r.seller_id, currentSellers)) {
                     if (r.commission_status === 'pending' || r.commission_status === 'paid_to_leader' || !r.commission_status) {
-                        const seller = currentSellers.find((s: any) => String(s.id) === String(r.seller_id));
-                        const percentage = seller ? parseFloat(seller.comision_porcentaje || '0') : 0;
-                        const price = getPlanPrice(r.plan);
-                        return acc + (price * percentage / 100);
+                        return acc + getRecordCommission(r, currentSellers);
                     }
                 }
             }
@@ -316,19 +332,17 @@ export default function AdminDashboard() {
 
         const comisionesPendientesCount = all.filter((r: any) => 
             r.seller_id && 
+            !r.refunded_at &&
             isThirdPartySeller(r.seller_id, currentSellers) &&
             (r.commission_status === 'pending' || r.commission_status === 'paid_to_leader' || !r.commission_status) && 
             (r.status === 'pagado' || r.status === 'entregado')
         ).length;
 
         const comisionesPagadasMonto = all.reduce((acc: number, r: any) => {
-            if ((r.status === 'pagado' || r.status === 'entregado') && r.seller_id) {
+            if ((r.status === 'pagado' || r.status === 'entregado') && !r.refunded_at && r.seller_id) {
                 if (isThirdPartySeller(r.seller_id, currentSellers)) {
-                    if (r.commission_status === 'completed') {
-                        const seller = currentSellers.find((s: any) => String(s.id) === String(r.seller_id));
-                        const percentage = seller ? parseFloat(seller.comision_porcentaje || '0') : 0;
-                        const price = getPlanPrice(r.plan);
-                        return acc + (price * percentage / 100);
+                    if (r.commission_status === 'completed' || r.commission_status === 'paid') {
+                        return acc + getRecordCommission(r, currentSellers);
                     }
                 }
             }
@@ -1073,7 +1087,7 @@ export default function AdminDashboard() {
             if (res.ok) {
                 alert(`✅ Vendedor creado con éxito. Código asignado: ${result.data.codigo}`);
                 setIsCreateSellerModalOpen(false);
-                setNewSeller({ nombre: '', email: '', password: '', comision_porcentaje: 30 });
+                setNewSeller({ nombre: '', email: '', password: '', comision_porcentaje: 15, modalidad: 'lider', negocio_nombre: '' });
                 fetchSellers();
             } else {
                 alert("❌ Error: " + (result.error || 'Error desconocido'));
@@ -1918,9 +1932,9 @@ export default function AdminDashboard() {
                                                                 <span className="font-black text-xs uppercase tracking-tighter truncate">{s.nombre}</span>
                                                                 <span className={cn(
                                                                     "text-[7px] font-black uppercase tracking-widest mt-0.5",
-                                                                    s.parent_id ? "text-white/40" : "text-primary"
+                                                                    s.parent_id ? "text-white/40" : s.modalidad === 'comercio_a03' ? "text-green-400" : "text-primary"
                                                                 )}>
-                                                                    {s.parent_id ? "— Asesor (Sub)" : "• Líder (Socio)"}
+                                                                    {s.parent_id ? "— Asesor (Sub)" : s.modalidad === 'comercio_a03' ? "• Comercio A03 (15%)" : "• Líder (Socio)"}
                                                                 </span>
                                                             </div>
                                                             {s.terminos_aceptados_en ? (
@@ -2689,6 +2703,37 @@ export default function AdminDashboard() {
                                 </div>
                                 <div className="space-y-6">
                                     <div>
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-white/20 mb-2 block ml-1">Modalidad</label>
+                                        <select
+                                            className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 font-bold outline-none focus:border-primary/40 transition-all text-white"
+                                            value={newSeller.modalidad}
+                                            onChange={e => {
+                                                const mod = e.target.value;
+                                                setNewSeller({
+                                                    ...newSeller,
+                                                    modalidad: mod,
+                                                    comision_porcentaje: 15
+                                                });
+                                            }}
+                                        >
+                                            <option value="lider" className="bg-[#050B1C]">Líder Oficial (15/30/40/50% + Equipo)</option>
+                                            <option value="vendedor" className="bg-[#050B1C]">Vendedor Directo</option>
+                                            <option value="comercio_a03" className="bg-[#050B1C]">Comercio Asociado A03 (15% Contacto Digital)</option>
+                                        </select>
+                                    </div>
+                                    {newSeller.modalidad === 'comercio_a03' && (
+                                        <div>
+                                            <label className="text-[10px] font-black uppercase tracking-widest text-white/20 mb-2 block ml-1">Nombre del Negocio (para el acuerdo)</label>
+                                            <input
+                                                required
+                                                className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 font-bold outline-none focus:border-primary/40 transition-all"
+                                                value={newSeller.negocio_nombre}
+                                                onChange={e => setNewSeller({ ...newSeller, negocio_nombre: e.target.value })}
+                                                placeholder="Ej: Cafetería Central"
+                                            />
+                                        </div>
+                                    )}
+                                    <div>
                                         <label className="text-[10px] font-black uppercase tracking-widest text-white/20 mb-2 block ml-1">Nombre Completo</label>
                                         <input
                                             required
@@ -2731,13 +2776,13 @@ export default function AdminDashboard() {
                                             </div>
                                         </div>
                                         <div>
-                                            <label className="text-[10px] font-black uppercase tracking-widest text-white/20 mb-2 block ml-1">Comisión inicial (%)</label>
+                                            <label className="text-[10px] font-black uppercase tracking-widest text-white/20 mb-2 block ml-1">Comisión inicial (inicia en 15%)</label>
                                             <input
                                                 required
                                                 type="number"
-                                                className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 font-bold outline-none focus:border-primary/40 transition-all"
+                                                readOnly
+                                                className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 font-bold outline-none transition-all text-white/60 cursor-not-allowed"
                                                 value={newSeller.comision_porcentaje}
-                                                onChange={e => setNewSeller({ ...newSeller, comision_porcentaje: Number(e.target.value) })}
                                             />
                                         </div>
                                     </div>
@@ -2792,6 +2837,37 @@ export default function AdminDashboard() {
 
                             <form onSubmit={(e) => { e.preventDefault(); handleSaveSellerEdit(); }} className="p-10 space-y-8">
                                 <div className="space-y-6">
+                                    <div>
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-white/20 mb-2 block ml-1">Modalidad</label>
+                                        <select
+                                            className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 font-bold outline-none focus:border-primary/40 transition-all text-white"
+                                            value={newSeller.modalidad}
+                                            onChange={e => {
+                                                const mod = e.target.value;
+                                                setNewSeller({
+                                                    ...newSeller,
+                                                    modalidad: mod,
+                                                    comision_porcentaje: 15
+                                                });
+                                            }}
+                                        >
+                                            <option value="lider" className="bg-[#050B1C]">Líder Oficial (15/30/40/50% + Equipo)</option>
+                                            <option value="vendedor" className="bg-[#050B1C]">Vendedor Directo</option>
+                                            <option value="comercio_a03" className="bg-[#050B1C]">Comercio Asociado A03 (15% Contacto Digital)</option>
+                                        </select>
+                                    </div>
+                                    {newSeller.modalidad === 'comercio_a03' && (
+                                        <div>
+                                            <label className="text-[10px] font-black uppercase tracking-widest text-white/20 mb-2 block ml-1">Nombre del Negocio (para el acuerdo)</label>
+                                            <input
+                                                required
+                                                className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 font-bold outline-none focus:border-primary/40 transition-all"
+                                                value={newSeller.negocio_nombre}
+                                                onChange={e => setNewSeller({ ...newSeller, negocio_nombre: e.target.value })}
+                                                placeholder="Ej: Cafetería Central"
+                                            />
+                                        </div>
+                                    )}
                                     <div>
                                         <label className="text-[10px] font-black uppercase tracking-widest text-white/20 mb-2 block ml-1">Nombre Completo</label>
                                         <input

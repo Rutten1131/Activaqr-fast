@@ -1,6 +1,9 @@
 "use client";
 
 import RecorridoTab from "@/components/vendedor/RecorridoTab";
+import CommerceA03Panel from "@/components/vendedor/CommerceA03Panel";
+import { resolveSellerModality, calculateA03Commission, getHistoricalPlanFallbackPrice } from "@/lib/plans";
+import { AGREEMENT_VERSIONS } from "@/lib/agreements";
 
 import { useEffect, useState } from "react";
 import DirectVCardRegistration from "@/components/vendedor/DirectVCardRegistration";
@@ -43,9 +46,56 @@ function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
 }
 
+const LEADER_COMMISSION_LEVELS = [
+    {
+        percentage: 15,
+        label: 'Nivel Inicial',
+        range: '1 - 29 ventas',
+        dot: 'bg-red-500',
+        text: 'text-red-400',
+        badge: 'bg-red-500/15',
+        border: 'border-red-500/40',
+        bg: 'bg-red-500/10',
+        glow: 'shadow-[0_0_20px_rgba(239,68,68,0.35)]',
+    },
+    {
+        percentage: 30,
+        label: 'Nivel Base',
+        range: '30 - 99 ventas',
+        dot: 'bg-yellow-400',
+        text: 'text-yellow-400',
+        badge: 'bg-yellow-400/15',
+        border: 'border-yellow-400/40',
+        bg: 'bg-yellow-400/10',
+        glow: 'shadow-[0_0_20px_rgba(250,204,21,0.35)]',
+    },
+    {
+        percentage: 40,
+        label: 'Nivel Plata',
+        range: '100 - 199 ventas',
+        dot: 'bg-orange-500',
+        text: 'text-orange-400',
+        badge: 'bg-orange-500/15',
+        border: 'border-orange-500/40',
+        bg: 'bg-orange-500/10',
+        glow: 'shadow-[0_0_20px_rgba(249,115,22,0.35)]',
+    },
+    {
+        percentage: 50,
+        label: 'Nivel Oro',
+        range: '200+ ventas',
+        dot: 'bg-green-400',
+        text: 'text-green-400',
+        badge: 'bg-green-400/15',
+        border: 'border-green-400/40',
+        bg: 'bg-green-400/10',
+        glow: 'shadow-[0_0_20px_rgba(74,222,128,0.35)]',
+    },
+];
+
 export default function SellerDashboard() {
     const [isAuthorized, setIsAuthorized] = useState(false);
-    const [activeTab, setActiveTab] = useState<"ventas" | "recorrido" | "generar" | "soporte">("recorrido");
+    const [activeTab, setActiveTab] = useState<"ventas" | "recorrido" | "generar" | "soporte" | "qr" | "acuerdo">("recorrido");
     const [seller, setSeller] = useState<any>(null);
     const [registros, setRegistros] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
@@ -74,7 +124,7 @@ export default function SellerDashboard() {
     const [team, setTeam] = useState<any[]>([]);
     const [showTeamModal, setShowTeamModal] = useState(false);
     const [isCreatingMember, setIsCreatingMember] = useState(false);
-    const [newMember, setNewMember] = useState({ nombre: '', email: '', password: '' });
+    const [newMember, setNewMember] = useState({ nombre: '', email: '', password: '', comision_porcentaje: '30' });
     const [generatingPdfId, setGeneratingPdfId] = useState<string | null>(null);
 
     // Edit Modal State
@@ -141,9 +191,14 @@ export default function SellerDashboard() {
                         const freshSeller = serverData.seller;
                         localStorage.setItem("vcard_seller_data", JSON.stringify(freshSeller));
                         setSeller(freshSeller);
+                        if (resolveSellerModality(freshSeller) === "comercio_a03") {
+                            setActiveTab("qr");
+                        }
                         setIsAuthorized(true);
                         fetchSellerSales(freshSeller.id);
-                        fetchTeam(freshSeller.id);
+                        if (resolveSellerModality(freshSeller) !== "comercio_a03") {
+                            fetchTeam(freshSeller.id);
+                        }
                     } else {
                         localStorage.removeItem("vcard_seller_token");
                         localStorage.removeItem("vcard_seller_data");
@@ -182,12 +237,16 @@ export default function SellerDashboard() {
             const res = await fetch("/api/seller/team", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ...newMember, parent_id: seller.id })
+                body: JSON.stringify({
+                    ...newMember,
+                    comision_porcentaje: Number(newMember.comision_porcentaje),
+                    parent_id: seller.id
+                })
             });
             const data = await res.json();
             if (res.ok && data.success) {
-                alert("Miembro agregado con éxito. Su código es: " + data.data.codigo);
-                setNewMember({ nombre: '', email: '', password: '' });
+                alert(`Miembro agregado con éxito. Su código es: ${data.data.codigo} y su comisión es ${data.data.comision_porcentaje}%.`);
+                setNewMember({ nombre: '', email: '', password: '', comision_porcentaje: '30' });
                 fetchTeam(seller.id);
                 setShowTeamModal(false);
             } else {
@@ -296,13 +355,32 @@ export default function SellerDashboard() {
             });
             const data = await res.json();
             if (res.ok && data.success) {
-                // Guardar token y datos en localStorage
+                // Guardar token y obtener datos frescos (incluye needs_terms_acceptance)
                 localStorage.setItem("vcard_seller_token", data.token);
-                localStorage.setItem("vcard_seller_data", JSON.stringify(data.seller));
-                localStorage.setItem("vcard_attribution_id", data.seller.id);
-                setSeller(data.seller);
+                let sellerData = data.seller;
+                try {
+                    const meRes = await fetch("/api/seller/me", {
+                        headers: { Authorization: `Bearer ${data.token}` }
+                    });
+                    const meData = await meRes.json();
+                    if (meRes.ok && meData.success && meData.seller) {
+                        sellerData = meData.seller;
+                    }
+                } catch {
+                    // Si falla /api/seller/me, continuamos con los datos del login
+                }
+                localStorage.setItem("vcard_seller_data", JSON.stringify(sellerData));
+                localStorage.setItem("vcard_attribution_id", sellerData.id);
+                setSeller(sellerData);
                 setIsAuthorized(true);
-                fetchSellerSales(data.seller.id);
+                const loginModality = resolveSellerModality(sellerData);
+                if (loginModality === "comercio_a03") {
+                    setActiveTab("qr");
+                }
+                fetchSellerSales(sellerData.id);
+                if (loginModality !== "comercio_a03") {
+                    fetchTeam(sellerData.id);
+                }
             } else {
                 alert(data.error || "Error al iniciar sesión");
             }
@@ -635,21 +713,47 @@ export default function SellerDashboard() {
     }
 
     // 1. First Priority: Legal Terms / Contract
-    if (seller && !seller.terminos_aceptados_en) {
+    const effectiveModality = resolveSellerModality(seller);
+    const isCommerceA03 = effectiveModality === 'comercio_a03';
+    const requiredTermsVersion = AGREEMENT_VERSIONS[effectiveModality];
+    const needsTermsAcceptance = Boolean(
+        seller && (
+            seller.needs_terms_acceptance !== undefined
+                ? seller.needs_terms_acceptance
+                : (!seller.terminos_aceptados_en ||
+                    seller.terminos_version !== requiredTermsVersion ||
+                    (seller.terminos_modalidad && seller.terminos_modalidad !== effectiveModality))
+        )
+    );
+
+    if (needsTermsAcceptance) {
         return (
             <ContractModal
                 seller={seller}
-                onAccept={() => {
-                    const now = new Date().toISOString();
-                    const updatedSeller = { ...seller, terminos_aceptados_en: now };
+                onDecline={handleLogout}
+                onAccept={(meta) => {
+                    const now = meta?.timestamp || new Date().toISOString();
+                    const updatedSeller = {
+                        ...seller,
+                        terminos_aceptados_en: now,
+                        terminos_version: meta?.version || seller.required_terms_version,
+                        terminos_modalidad: meta?.modalidad || effectiveModality,
+                        needs_terms_acceptance: false,
+                    };
                     setSeller(updatedSeller);
+                    if (isCommerceA03) {
+                        setActiveTab("qr");
+                    }
                     localStorage.setItem('vcard_seller_data', JSON.stringify(updatedSeller));
+                    if (meta && meta.email_sent === false) {
+                        alert('Acuerdo aceptado. No pudimos enviar la copia por correo en este momento; puedes recuperarla en la pestaña "Mi acuerdo".');
+                    }
                 }}
             />
         );
     }
 
-    const isSubSeller = !!(seller?.parent_id);
+    const isSubSeller = effectiveModality === 'asesor';
     const skipBankDetails = isSubSeller || seller?.nombre?.toLowerCase().includes('cesar reyes');
 
     if (seller && seller.terminos_aceptados_en && !seller.datos_bancarios_completados && !skipBankDetails) {
@@ -677,43 +781,46 @@ export default function SellerDashboard() {
 
     // Separación de Ventas Personales (VVP) y de Equipo del MES ACTUAL
     const personalRegistros = registrosThisMonth.filter(r => r.seller_id === seller?.id);
-    const teamRegistros = registrosThisMonth.filter(r => r.seller_id !== seller?.id);
+    // Excluir operaciones de comercios A03 del cálculo de diferenciales de equipo
+    const teamRegistros = registrosThisMonth.filter(r => r.seller_id !== seller?.id && r.sold_by_modalidad !== 'comercio_a03');
 
-    const personalPaidSales = personalRegistros.filter(r => r.status === 'pagado' || r.status === 'entregado').length;
-    const teamPaidSales = teamRegistros.filter(r => r.status === 'pagado' || r.status === 'entregado').length;
-    const totalPaidSales = personalPaidSales + teamPaidSales;
+    const personalPaidSales = personalRegistros.filter(r => (r.status === 'pagado' || r.status === 'entregado') && !r.refunded_at).length;
+    const teamPaidSales = teamRegistros.filter(r => (r.status === 'pagado' || r.status === 'entregado') && !r.refunded_at).length;
+    const totalPaidSales = isCommerceA03 ? personalPaidSales : (personalPaidSales + teamPaidSales);
 
     const totalSales = registros.filter(r => r.status !== 'cancelado').length;
     const pendingSales = registros.filter(r => r.status === 'pendiente').length;
 
-    // Lógica de Comisiones Dinámicas (Anti-Freeloader)
+    // Lógica de Comisiones Dinámicas (Anti-Freeloader) - No aplica para Comercio A03
     const getCommissionTier = (salesCount: number) => {
-        if (salesCount >= 200) return { percentage: 50, nextTier: null, goal: 200, currentTierMin: 200 };
-        if (salesCount >= 100) return { percentage: 40, nextTier: 200, goal: 100, currentTierMin: 100 };
-        return { percentage: 30, nextTier: 100, goal: 0, currentTierMin: 0 };
+        if (salesCount >= 200) return { percentage: 50, nextTier: null, nextPercentage: null, goal: 200, currentTierMin: 200 };
+        if (salesCount >= 100) return { percentage: 40, nextTier: 200, nextPercentage: 50, goal: 100, currentTierMin: 100 };
+        if (salesCount >= 30) return { percentage: 30, nextTier: 100, nextPercentage: 40, goal: 30, currentTierMin: 30 };
+        return { percentage: 15, nextTier: 30, nextPercentage: 30, goal: 15, currentTierMin: 0 };
     };
 
-    // Si el vendedor tiene comisión 0% en DB (Socio), respetamos eso.
-    // De lo contrario, usamos la lógica de niveles dinámicos.
     const dbCommission = seller ? parseFloat(seller.comision_porcentaje) : 0;
-    const isPartner = dbCommission === 0;
+    const isPartner = dbCommission === 0 && !isCommerceA03;
 
     let tier;
     let earnsTeamOverride = false;
 
-    if (isPartner) {
-        tier = { percentage: 0, nextTier: null, goal: 0, currentTierMin: 0 };
+    if (isCommerceA03) {
+        tier = { percentage: 15, nextTier: null, nextPercentage: null, goal: 0, currentTierMin: 0 };
+        earnsTeamOverride = false;
+    } else if (isPartner) {
+        tier = { percentage: 0, nextTier: null, nextPercentage: null, goal: 0, currentTierMin: 0 };
         earnsTeamOverride = true; // El socio siempre ve todo el equipo
     } else if (isSubSeller) {
-        // Asesores siempre ganan basados en sus propias ventas
-        tier = getCommissionTier(personalPaidSales);
+        // Los asesores reciben el porcentaje fijo que su líder define al crearlos
+        const fixedPct = Number.isFinite(dbCommission) && dbCommission > 0 ? dbCommission : 30;
+        tier = { percentage: fixedPct, nextTier: null, nextPercentage: null, goal: 0, currentTierMin: 0 };
     } else {
-        // Líderes: Regla "La Llave de Oro" (Mínimo 30 ventas directas)
         if (personalPaidSales >= 30) {
-            tier = getCommissionTier(totalPaidSales); // Suma equipo
+            tier = getCommissionTier(totalPaidSales);
             earnsTeamOverride = true;
         } else {
-            tier = getCommissionTier(personalPaidSales); // Solo cuenta VVP
+            tier = getCommissionTier(personalPaidSales);
             earnsTeamOverride = false;
         }
     }
@@ -721,40 +828,54 @@ export default function SellerDashboard() {
     const currentPercentage = isPartner ? 0 : tier.percentage;
     const eligiblePaidSales = earnsTeamOverride ? totalPaidSales : personalPaidSales;
 
+    const getRecordCommission = (r: any): number => {
+        if (r.refunded_at) return 0;
+        if (isCommerceA03) {
+            if (r.seller_id !== seller?.id) return 0;
+            if (r.commission_amount_snapshot !== null && r.commission_amount_snapshot !== undefined) {
+                return Number(r.commission_amount_snapshot);
+            }
+            return calculateA03Commission({
+                planId: r.plan,
+                baseAmount: r.base_amount ? Number(r.base_amount) : null,
+                status: r.status,
+                refundedAt: r.refunded_at,
+            }).amount;
+        }
+        // Excluir operaciones de comercios A03 de diferenciales de equipo
+        if (r.seller_id !== seller?.id && r.sold_by_modalidad === 'comercio_a03') return 0;
+
+        const basePrice = r.base_amount !== null && r.base_amount !== undefined && Number(r.base_amount) > 0
+            ? Number(r.base_amount)
+            : getHistoricalPlanFallbackPrice(r.plan);
+        const isPersonalSale = r.seller_id === seller?.id;
+
+        if (isPersonalSale) {
+            if (r.commission_amount_snapshot !== null && r.commission_amount_snapshot !== undefined) {
+                return Number(r.commission_amount_snapshot);
+            }
+            return basePrice * (currentPercentage / 100);
+        }
+        if (!earnsTeamOverride) return 0;
+        const memberPct = r.sold_by_commission !== null && r.sold_by_commission !== undefined
+            ? parseFloat(String(r.sold_by_commission))
+            : 30;
+        const overridePercentage = Math.max(0, currentPercentage - (Number.isFinite(memberPct) ? memberPct : 30));
+        return basePrice * (overridePercentage / 100);
+    };
+
     // Comisiones Pagadas
     const paidCommissions = registros.reduce((acc, r) => {
-        if ((r.status === 'pagado' || r.status === 'entregado') && r.commission_status === 'paid') {
-            // Precios según plan: digital: 20, business: 60, catalog: 120
-            const planPrices: Record<string, number> = { 'digital': 20, 'business': 60, 'catalog': 120, 'pro': 20, 'basic': 20, 'card': 10 };
-            const price = planPrices[r.plan] || 20;
-            const isPersonalSale = r.seller_id === seller?.id;
-
-            if (isPersonalSale) {
-                return acc + (price * (currentPercentage / 100));
-            } else {
-                if (!earnsTeamOverride) return acc; // Líder Inactivo pierde el diferencial
-                // Diferencial: Asumimos que sub-vendedor gana su 30% base. Líder gana la diferencia.
-                const overridePercentage = Math.max(0, currentPercentage - 30);
-                return acc + (price * (overridePercentage / 100));
-            }
+        if ((r.status === 'pagado' || r.status === 'entregado') && !r.refunded_at && (r.commission_status === 'paid' || r.commission_status === 'completed')) {
+            return acc + getRecordCommission(r);
         }
         return acc;
     }, 0);
 
     // Pendiente de Cobro
     const pendingCommissions = registros.reduce((acc, r) => {
-        if ((r.status === 'pagado' || r.status === 'entregado') && r.commission_status !== 'paid') {
-            const planPrices: Record<string, number> = { 'digital': 20, 'business': 60, 'catalog': 120, 'pro': 20, 'basic': 20, 'card': 10 };
-            const price = planPrices[r.plan] || 20;
-            const isPersonalSale = r.seller_id === seller?.id;
-
-            if (isPersonalSale) {
-                return acc + (price * (currentPercentage / 100));
-            } else {
-                if (!earnsTeamOverride) return acc;
-                const overridePercentage = Math.max(0, currentPercentage - 30);
-                return acc + (price * (overridePercentage / 100));
-            }
+        if ((r.status === 'pagado' || r.status === 'entregado') && !r.refunded_at && r.commission_status !== 'paid' && r.commission_status !== 'completed') {
+            return acc + getRecordCommission(r);
         }
         return acc;
     }, 0);
@@ -773,7 +894,7 @@ export default function SellerDashboard() {
                     <div>
                         <div className="flex items-center gap-2 mb-1">
                             <span className="bg-primary/20 text-primary text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full border border-primary/20">
-                                {isSubSeller ? "Asesor de Ventas" : "Vendedor Oficial"} • {seller?.codigo || seller?.code}
+                                {isCommerceA03 ? "Comercio Asociado A03" : isSubSeller ? "Asesor de Ventas" : "Vendedor Oficial"} • {seller?.codigo || seller?.code}
                             </span>
                         </div>
                         <h1 className="text-4xl font-black uppercase italic tracking-tighter flex items-center gap-3">
@@ -783,14 +904,16 @@ export default function SellerDashboard() {
                     </div>
 
                     <div className="flex flex-wrap gap-3 sm:gap-4 w-full md:w-auto">
-                        <Link href="/"
-                            onClick={() => localStorage.setItem("vcard_attribution_id", seller.id)}
-                            className="flex-1 sm:flex-none justify-center bg-white/5 border border-white/10 px-4 sm:px-8 py-3 sm:py-4 rounded-2xl font-black text-[10px] sm:text-xs uppercase tracking-widest hover:bg-white/10 transition-all flex items-center gap-2 shadow-xl"
-                        >
-                            <Home size={16} className="shrink-0" /> <span className="whitespace-nowrap">Ir a Inicio</span>
-                        </Link>
-                        {/* Gestionar Equipo: solo el líder lo ve */}
-                        {!isSubSeller && (
+                        {!isCommerceA03 && (
+                            <Link href="/"
+                                onClick={() => localStorage.setItem("vcard_attribution_id", seller.id)}
+                                className="flex-1 sm:flex-none justify-center bg-white/5 border border-white/10 px-4 sm:px-8 py-3 sm:py-4 rounded-2xl font-black text-[10px] sm:text-xs uppercase tracking-widest hover:bg-white/10 transition-all flex items-center gap-2 shadow-xl"
+                            >
+                                <Home size={16} className="shrink-0" /> <span className="whitespace-nowrap">Ir a Inicio</span>
+                            </Link>
+                        )}
+                        {/* Gestionar Equipo: solo el líder lo ve (oculto para comercio A03 y asesores) */}
+                        {!isSubSeller && !isCommerceA03 && (
                             <button onClick={() => setShowTeamModal(true)}
                                 className="flex-1 sm:flex-none justify-center bg-primary/20 text-primary border border-primary/20 px-4 sm:px-8 py-3 sm:py-4 rounded-2xl font-black text-[10px] sm:text-xs uppercase tracking-widest hover:bg-primary/30 transition-all flex items-center gap-2 shadow-xl"
                             >
@@ -814,37 +937,76 @@ export default function SellerDashboard() {
 
                 {/* ── TABS DE NAVEGACIÓN ── */}
                 <div className="flex gap-1.5 sm:gap-2 mb-10 bg-white/5 rounded-2xl p-1.5 border border-white/10 overflow-x-auto no-scrollbar">
-                    <button
-                        onClick={() => setActiveTab("recorrido")}
-                        className={`flex-1 min-w-fit flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-black text-[10px] sm:text-xs uppercase tracking-widest transition-all ${activeTab === "recorrido"
-                            ? "bg-primary text-[#050B1C] shadow-lg shadow-primary/30"
-                            : "text-white/40 hover:text-white/70"
-                            }`}
-                    >
-                        <span className="sm:inline">🗺️</span> <span className="whitespace-nowrap">Recorrido</span>
-                    </button>
-                    <button
-                        onClick={() => setActiveTab("ventas")}
-                        className={`flex-1 min-w-fit flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-black text-[10px] sm:text-xs uppercase tracking-widest transition-all ${activeTab === "ventas"
-                            ? "bg-white/15 text-white shadow"
-                            : "text-white/40 hover:text-white/70"
-                            }`}
-                    >
-                        <span className="sm:inline">💰</span> <span className="whitespace-nowrap">Mis Ventas</span>
-                    </button>
-                    <button
-                        onClick={() => setActiveTab("generar")}
-                        className={`flex-1 min-w-fit flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-black text-[10px] sm:text-xs uppercase tracking-widest transition-all ${activeTab === "generar"
-                            ? "bg-green-500/20 text-green-400 shadow-lg shadow-green-500/10 border border-green-500/30"
-                            : "text-white/40 hover:text-white/70"
-                            }`}
-                    >
-                        <span className="sm:inline">⚡</span> <span className="whitespace-nowrap">Contacto Digital</span>
-                    </button>
+                    {isCommerceA03 ? (
+                        <>
+                            <button
+                                onClick={() => setActiveTab("qr")}
+                                className={`flex-1 min-w-fit flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-black text-[10px] sm:text-xs uppercase tracking-widest transition-all ${activeTab === "qr"
+                                    ? "bg-primary text-[#050B1C] shadow-lg shadow-primary/30"
+                                    : "text-white/40 hover:text-white/70"
+                                    }`}
+                            >
+                                <span className="whitespace-nowrap">Mi QR para recomendar</span>
+                            </button>
+                            <button
+                                onClick={() => setActiveTab("ventas")}
+                                className={`flex-1 min-w-fit flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-black text-[10px] sm:text-xs uppercase tracking-widest transition-all ${activeTab === "ventas"
+                                    ? "bg-white/15 text-white shadow"
+                                    : "text-white/40 hover:text-white/70"
+                                    }`}
+                            >
+                                <span className="whitespace-nowrap">Mis ventas</span>
+                            </button>
+                            <button
+                                onClick={() => setActiveTab("acuerdo")}
+                                className={`flex-1 min-w-fit flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-black text-[10px] sm:text-xs uppercase tracking-widest transition-all ${activeTab === "acuerdo"
+                                    ? "bg-white/15 text-white shadow"
+                                    : "text-white/40 hover:text-white/70"
+                                    }`}
+                            >
+                                <span className="whitespace-nowrap">Mi acuerdo</span>
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <button
+                                onClick={() => setActiveTab("recorrido")}
+                                className={`flex-1 min-w-fit flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-black text-[10px] sm:text-xs uppercase tracking-widest transition-all ${activeTab === "recorrido"
+                                    ? "bg-primary text-[#050B1C] shadow-lg shadow-primary/30"
+                                    : "text-white/40 hover:text-white/70"
+                                    }`}
+                            >
+                                <span className="sm:inline">🗺️</span> <span className="whitespace-nowrap">Recorrido</span>
+                            </button>
+                            <button
+                                onClick={() => setActiveTab("ventas")}
+                                className={`flex-1 min-w-fit flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-black text-[10px] sm:text-xs uppercase tracking-widest transition-all ${activeTab === "ventas"
+                                    ? "bg-white/15 text-white shadow"
+                                    : "text-white/40 hover:text-white/70"
+                                    }`}
+                            >
+                                <span className="sm:inline">💰</span> <span className="whitespace-nowrap">Mis Ventas</span>
+                            </button>
+                            <button
+                                onClick={() => setActiveTab("generar")}
+                                className={`flex-1 min-w-fit flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-black text-[10px] sm:text-xs uppercase tracking-widest transition-all ${activeTab === "generar"
+                                    ? "bg-green-500/20 text-green-400 shadow-lg shadow-green-500/10 border border-green-500/30"
+                                    : "text-white/40 hover:text-white/70"
+                                    }`}
+                            >
+                                <span className="sm:inline">⚡</span> <span className="whitespace-nowrap">Contacto Digital</span>
+                            </button>
+                        </>
+                    )}
                 </div>
 
-                {/* ── CONTENIDO DEL TAB GENERAR ── */}
-                {activeTab === "generar" && (
+                {/* ── CONTENIDO COMERCIO A03: MI QR / MI ACUERDO ── */}
+                {isCommerceA03 && (activeTab === "qr" || activeTab === "acuerdo") && (
+                    <CommerceA03Panel seller={seller} activeSection={activeTab} />
+                )}
+
+                {/* ── CONTENIDO DEL TAB GENERAR (Solo modalidades autorizadas) ── */}
+                {!isCommerceA03 && activeTab === "generar" && (
                     <DirectVCardRegistration
                         seller={seller}
                         onSuccess={() => {
@@ -855,8 +1017,8 @@ export default function SellerDashboard() {
                     />
                 )}
 
-                {/* ── CONTENIDO DEL TAB RECORRIDO ── */}
-                {activeTab === "recorrido" && (
+                {/* ── CONTENIDO DEL TAB RECORRIDO (Solo modalidades autorizadas) ── */}
+                {!isCommerceA03 && activeTab === "recorrido" && (
                     <RecorridoTab seller={seller} />
                 )}
 
@@ -874,8 +1036,20 @@ export default function SellerDashboard() {
                 {activeTab === "ventas" && (
                     <div>
 
-                        {/* Barra de Progreso y Motivación - Solo para Líderes (Vendedor Oficial) */}
-                        {!isSubSeller ? (
+                        {/* Barra de Progreso y Motivación - Solo para Líderes (oculto para Comercio A03 y Asesores) */}
+                        {isCommerceA03 ? (
+                            <div className="mb-12 bg-[#0A1229] border border-primary/20 rounded-[40px] p-8 flex flex-col md:flex-row items-center gap-6 shadow-2xl">
+                                <div className="w-20 h-20 bg-primary/20 rounded-3xl flex items-center justify-center text-primary">
+                                    <DollarSign size={40} />
+                                </div>
+                                <div className="text-center md:text-left flex-1">
+                                    <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white mb-1">Comercio Asociado A03: <span className="text-primary">15% por Contacto Digital</span></h2>
+                                    <p className="text-white/60 text-xs font-bold">
+                                        Recibes USD 5,25 (15% sobre base de USD 35 sin IVA) por cada alta nueva de Contacto Digital atribuida a tu código y confirmada por ActivaQR. Sin cuota mensual ni equipo.
+                                    </p>
+                                </div>
+                            </div>
+                        ) : !isSubSeller ? (
                             <div className="mb-12 bg-[#0A1229] border border-primary/20 rounded-[40px] p-10 relative overflow-hidden shadow-2xl">
                                 <div className="absolute top-0 right-0 p-10 opacity-5 pointer-events-none">
                                     <DollarSign size={120} className="text-primary" />
@@ -887,7 +1061,7 @@ export default function SellerDashboard() {
                                             <h2 className="text-3xl font-black uppercase italic tracking-tighter text-white mb-2">Tu Nivel de Comisión: <span className="text-primary">{currentPercentage}%</span></h2>
                                             <p className="text-white/40 text-[11px] font-black uppercase tracking-widest">
                                                 {tier.nextTier
-                                                    ? `¡Estás a ${tier.nextTier - eligiblePaidSales} ventas de subir al ${currentPercentage + 10}%!`
+                                                    ? `¡Estás a ${Math.max(0, tier.nextTier - eligiblePaidSales)} venta${Math.max(0, tier.nextTier - eligiblePaidSales) === 1 ? '' : 's'} de subir al ${tier.nextPercentage}%!`
                                                     : "¡HAS ALCANZADO EL NIVEL MÁXIMO DE COMISIÓN! 🚀"}
                                             </p>
                                         </div>
@@ -906,10 +1080,63 @@ export default function SellerDashboard() {
                                         />
                                     </div>
 
-                                    <div className="flex justify-between mt-4 text-[10px] font-black uppercase tracking-widest">
-                                        <span className={cn(eligiblePaidSales >= 0 ? "text-primary" : "text-white/20")}>Nivel 1 (30%)</span>
-                                        <span className={cn(eligiblePaidSales >= 100 ? "text-primary" : "text-white/20")}>Nivel 2 (40%)</span>
-                                        <span className={cn(eligiblePaidSales >= 200 ? "text-primary" : "text-white/20")}>Nivel Pro (50%)</span>
+                                    {/* Semáforo de niveles */}
+                                    <div className="mt-8">
+                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40">Semáforo de niveles</p>
+                                            <p className="text-[9px] font-black uppercase tracking-widest text-white/30">15% → 30% → 40% → 50%</p>
+                                        </div>
+                                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                                            {LEADER_COMMISSION_LEVELS.map((level) => {
+                                                const isCurrent = !isPartner && currentPercentage === level.percentage;
+                                                const isReached = !isPartner && currentPercentage >= level.percentage;
+                                                return (
+                                                    <div
+                                                        key={level.percentage}
+                                                        className={cn(
+                                                            "relative rounded-2xl border p-4 transition-all overflow-hidden",
+                                                            isCurrent
+                                                                ? `${level.border} ${level.bg} ${level.glow}`
+                                                                : isReached
+                                                                    ? "border-white/15 bg-white/[0.04]"
+                                                                    : "border-white/5 bg-white/[0.02] opacity-55"
+                                                        )}
+                                                    >
+                                                        <div className="flex items-center justify-between mb-3">
+                                                            <span className={cn(
+                                                                "w-3.5 h-3.5 rounded-full block",
+                                                                level.dot,
+                                                                isReached ? "opacity-100" : "opacity-40",
+                                                                isCurrent && "animate-pulse"
+                                                            )} />
+                                                            {isCurrent ? (
+                                                                <span className={cn("text-[8px] font-black uppercase tracking-widest px-2 py-1 rounded-full", level.badge, level.text)}>
+                                                                    Nivel actual
+                                                                </span>
+                                                            ) : isReached ? (
+                                                                <CheckCircle size={14} className="text-green-400" />
+                                                            ) : null}
+                                                        </div>
+                                                        <p className={cn(
+                                                            "text-2xl font-black italic tracking-tighter leading-none",
+                                                            isCurrent || isReached ? level.text : "text-white/30"
+                                                        )}>
+                                                            {level.percentage}%
+                                                        </p>
+                                                        <p className={cn(
+                                                            "text-[10px] font-black uppercase tracking-widest mt-2",
+                                                            isCurrent ? "text-white" : "text-white/40"
+                                                        )}>
+                                                            {level.label}
+                                                        </p>
+                                                        <p className="text-[9px] text-white/30 mt-1">{level.range}</p>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                        <p className="text-[9px] text-white/30 mt-4 italic">
+                                            Tu nivel se calcula con tus ventas personales directas del mes. Al llegar a 30 ventas directas, las ventas confirmadas de tu equipo también suman a tu volumen comisionable.
+                                        </p>
                                     </div>
                                 </div>
                             </div>
@@ -919,8 +1146,8 @@ export default function SellerDashboard() {
                                     <DollarSign size={40} />
                                 </div>
                                 <div className="text-center md:text-left flex-1">
-                                    <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white mb-1">Tu Comisión Fija: <span className="text-primary">30%</span></h2>
-                                    <p className="text-white/40 text-[11px] font-black uppercase tracking-widest">Por cada venta confirmada recibes el 30% del valor del plan.</p>
+                                    <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white mb-1">Tu Comisión Fija: <span className="text-primary">{currentPercentage}%</span></h2>
+                                    <p className="text-white/40 text-[11px] font-black uppercase tracking-widest">Por cada venta confirmada recibes el {currentPercentage}% del valor del plan.</p>
                                 </div>
                                 <div className="bg-white/5 px-6 py-4 rounded-2xl border border-white/10">
                                     <p className="text-white/20 text-[10px] font-black uppercase tracking-widest mb-1">Puesto</p>
@@ -1164,7 +1391,7 @@ export default function SellerDashboard() {
                                         <div>
                                             <h4 className="text-primary font-black uppercase italic tracking-widest text-xs mb-1">¿Cómo funciona mi equipo?</h4>
                                             <p className="text-white/60 text-[11px] leading-relaxed">
-                                                Aquí puedes dar de alta a tus <strong>Sub-vendedores</strong>. La regla de oro es: <strong className="text-white">Ellos ganarán siempre un 30%</strong> por cada venta. La gran ventaja para ti es que <strong className="text-primary">TODAS sus ventas suman a tu volumen total</strong>, ayudándote a subir tu propio porcentaje de comisión global hasta el 50%.
+                                                Aquí puedes dar de alta a tus <strong>Sub-vendedores (Asesores)</strong>. Tú defines su porcentaje de comisión al crearlos (por defecto <strong className="text-white">30%</strong>, entre 1% y 50%). Tu ganancia como líder es el <strong className="text-white">diferencial</strong> entre tu nivel actual y el porcentaje de cada asesor. Además, <strong className="text-primary">TODAS sus ventas suman a tu volumen total</strong>, ayudándote a subir tu propio porcentaje de comisión global hasta el 50%.
                                             </p>
                                         </div>
                                     </div>
@@ -1185,6 +1412,7 @@ export default function SellerDashboard() {
                                                         <div>
                                                             <p className="font-bold text-sm uppercase italic tracking-tight">{m.nombre}</p>
                                                             <p className="text-[10px] text-white/40 mt-1 uppercase font-black tracking-widest">{m.code}</p>
+                                                            <p className="text-[10px] text-primary/80 mt-1 uppercase font-black tracking-widest">Comisión: {m.comision_porcentaje ?? 30}%</p>
                                                         </div>
                                                         <div className="text-right flex items-center gap-4">
                                                             <div>
@@ -1245,6 +1473,24 @@ export default function SellerDashboard() {
                                                     placeholder="Min. 6 caracteres"
                                                 />
                                             </div>
+                                            <div className="space-y-1">
+                                                <label className="text-[9px] font-black uppercase tracking-widest text-white/30 ml-2">Porcentaje de Comisión</label>
+                                                <div className="relative">
+                                                    <input
+                                                        type="number"
+                                                        required
+                                                        min={1}
+                                                        max={50}
+                                                        step={1}
+                                                        value={newMember.comision_porcentaje}
+                                                        onChange={(e) => setNewMember({ ...newMember, comision_porcentaje: e.target.value })}
+                                                        className="w-full bg-white/5 border border-white/10 rounded-xl px-5 py-3 text-sm focus:border-primary/40 outline-none transition-all pr-10"
+                                                        placeholder="30"
+                                                    />
+                                                    <span className="absolute right-5 top-1/2 -translate-y-1/2 text-primary font-black">%</span>
+                                                </div>
+                                                <p className="text-[9px] text-white/30 italic ml-2">Entre 1% y 50%. Por defecto 30%.</p>
+                                            </div>
                                             <button
                                                 type="submit"
                                                 disabled={isCreatingMember}
@@ -1265,7 +1511,7 @@ export default function SellerDashboard() {
 
                 <SupportModal
                     isOpen={activeTab === "soporte"}
-                    onClose={() => setActiveTab("recorrido")}
+                    onClose={() => setActiveTab(isCommerceA03 ? "qr" : "recorrido")}
                     seller={seller}
                 />
             </div>{/* max-w-7xl */}

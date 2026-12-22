@@ -3,6 +3,7 @@ import pool from '@/lib/db';
 import { v4 as uuidv4 } from 'uuid';
 import { formatPhoneEcuador } from '@/lib/utils';
 import { syncMenuDigitalToRelational } from '@/lib/menuSync';
+import { resolvePlan, resolveSellerModality, calculateA03Commission } from '@/lib/plans';
 
 export const dynamic = 'force-dynamic';
 
@@ -124,6 +125,18 @@ export async function POST(req: NextRequest) {
 
 
 
+
+        // Validar y normalizar el identificador de plan (reconoce alias como 'catalog' -> 'catalogo')
+        const resolvedPlan = resolvePlan(plan);
+        if (!resolvedPlan) {
+            return NextResponse.json(
+                { error: `El plan "${plan || 'desconocido'}" no es válido. Selecciona Contacto Digital, Contacto Business o Business + Catálogo.` },
+                { status: 400 }
+            );
+        }
+        const canonicalPlanId = resolvedPlan.id;
+        const paymentReference = body.payment_reference || `AQR-${canonicalPlanId.toUpperCase()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+        const clientTransactionId = body.client_transaction_id || null;
 
         // SECURITY: Never accept 'pagado' status from client unless it is a solidario campaign or seller direct.
         let finalStatus = body.status;
@@ -281,7 +294,8 @@ export async function POST(req: NextRequest) {
                     INSERT INTO registraya_vcard_registros (
                         id, created_at, nombre, email, whatsapp, profesion, empresa, bio, direccion,
                         web, google_business, instagram, linkedin, facebook, tiktok, youtube, x, productos_servicios,
-                        plan, foto_url, comprobante_url, galeria_urls, status, paid_at, slug, etiquetas,
+                        plan, plan_version, base_amount, tax_rate, tax_amount, total_amount, currency, payment_reference, client_transaction_id,
+                        foto_url, comprobante_url, galeria_urls, status, paid_at, slug, etiquetas,
                         commission_status, seller_id, attributed_by_footprint, edit_code, edit_uses_remaining,
                         tipo_perfil, nombres, apellidos, nombre_negocio, contacto_nombre, contacto_apellido,
                         menu_digital, wifi_ssid, wifi_password,
@@ -293,7 +307,8 @@ export async function POST(req: NextRequest) {
                     ) VALUES (
                         ?, ?, ?, ?, ?, ?, ?, ?, ?, 
                         ?, ?, ?, ?, ?, ?, ?, ?, ?, 
-                        ?, ?, ?, ?, ?, ?, ?, ?, 
+                        ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                        ?, ?, ?, ?, ?, ?, ?, 
                         ?, ?, ?, ?, ?,
                         ?, ?, ?, ?, ?, ?,
                         ?, ?, ?,
@@ -307,7 +322,8 @@ export async function POST(req: NextRequest) {
                 const values = [
                     newId, now, finalNombre, email, whatsapp, profesion || null, empresa || null, bio || null, direccion || null,
                     web || null, google_business || null, instagram || null, linkedin || null, facebook || null, tiktok || null, youtube || null, x || null, productos_servicios || null,
-                    plan || null, foto_url || null, comprobante_url || null, galeriaUrlsJson, finalStatus || 'pendiente', finalStatus === 'pagado' ? now : null, finalSlug, etiquetas || null,
+                    canonicalPlanId, resolvedPlan.planVersion, resolvedPlan.basePrice, resolvedPlan.taxRate, resolvedPlan.taxAmount, resolvedPlan.totalPrice, resolvedPlan.currency, paymentReference, clientTransactionId,
+                    foto_url || null, comprobante_url || null, galeriaUrlsJson, finalStatus || 'pendiente', finalStatus === 'pagado' ? now : null, finalSlug, etiquetas || null,
                     'pending', // commission_status
                     finalSellerId,
                     isFootprintAttributed,
@@ -385,7 +401,21 @@ export async function POST(req: NextRequest) {
                     console.error('Error tracking restaurant pipeline / affiliate in register:', pipeErr);
                 }
 
-                return NextResponse.json({ success: true, action: 'created', id: newId, edit_code: serverGeneratedEditCode });
+                return NextResponse.json({
+                    success: true,
+                    action: 'created',
+                    id: newId,
+                    edit_code: serverGeneratedEditCode,
+                    payment_reference: paymentReference,
+                    order_breakdown: {
+                        planId: resolvedPlan.id,
+                        planName: resolvedPlan.name,
+                        baseAmount: resolvedPlan.basePrice,
+                        taxAmount: resolvedPlan.taxAmount,
+                        totalAmount: resolvedPlan.totalPrice,
+                        currency: resolvedPlan.currency,
+                    }
+                });
             }
 
         } catch (dbErr) {

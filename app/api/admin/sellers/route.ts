@@ -23,7 +23,9 @@ export async function GET(req: NextRequest) {
         // Fetch sellers with their sales count using efficient aggregated joins
         const query = `
                 SELECT 
-                    s.id, s.nombre, s.code as codigo, s.email, s.comision_porcentaje, s.activo, s.created_at, s.terminos_aceptados_en,
+                    s.id, s.nombre, COALESCE(s.code, s.codigo) as codigo, s.email, s.comision_porcentaje,
+                    s.modalidad, s.negocio_nombre, s.parent_id,
+                    s.activo, s.created_at, s.terminos_aceptados_en, s.terminos_version, s.terminos_modalidad,
                     s.banco_nombre, s.banco_beneficiario, s.banco_numero_cuenta, s.banco_cedula, s.banco_correo, s.datos_bancarios_completados,
                     COALESCE(direct_sales.total, 0) as total_ventas,
                     COALESCE(direct_sales.pagadas, 0) as ventas_pagadas,
@@ -56,11 +58,22 @@ export async function POST(req: NextRequest) {
     if (auth) return auth;
 
     try {
-        const { nombre, email, password, comision_porcentaje } = await req.json();
+        const { nombre, email, password, comision_porcentaje, modalidad, negocio_nombre } = await req.json();
 
         if (!nombre || !email || !password) {
             return NextResponse.json({ error: 'Faltan campos obligatorios' }, { status: 400 });
         }
+
+        const normalizedModality =
+            modalidad === 'comercio_a03' || modalidad === 'vendedor' || modalidad === 'lider' || modalidad === 'asesor'
+                ? modalidad
+                : 'lider';
+
+        // Los líderes/vendedores y comercios A03 siempre inician en 15%.
+        const finalCommission =
+            normalizedModality === 'asesor' && comision_porcentaje !== undefined && comision_porcentaje !== null
+                ? Number(comision_porcentaje)
+                : 15;
 
         // Generar un código único (basado en el último ID o secuencial)
         const [lastSeller]: any = await pool.execute('SELECT id FROM registraya_vcard_sellers ORDER BY id DESC LIMIT 1');
@@ -71,15 +84,17 @@ export async function POST(req: NextRequest) {
         const hashedPassword = await hashPassword(password);
 
         const query = `
-            INSERT INTO registraya_vcard_sellers (nombre, email, password, role, comision_porcentaje, code, activo)
-            VALUES (?, ?, ?, 'seller', ?, ?, 1)
+            INSERT INTO registraya_vcard_sellers (nombre, email, password, role, modalidad, negocio_nombre, comision_porcentaje, code, activo)
+            VALUES (?, ?, ?, 'seller', ?, ?, ?, ?, 1)
         `;
 
         const [result]: any = await pool.execute(query, [
             nombre,
             email,
             hashedPassword,
-            comision_porcentaje || 30,
+            normalizedModality,
+            negocio_nombre?.trim() || null,
+            finalCommission,
             codigo
         ]);
 

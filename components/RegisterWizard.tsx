@@ -42,41 +42,18 @@ import VideoStepGuide from "./VideoStepGuide";
 import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 import { QRCodeSVG } from "qrcode.react";
 import TemplatePreviewModal, { TEMPLATE_DEMOS } from "./TemplatePreviewModal";
+import { PRODUCT_PLANS as SHARED_PRODUCT_PLANS, resolvePlan, calculateOrderAmounts } from "@/lib/plans";
 
-const PRODUCT_PLANS = [
-    { 
-        id: 'digital', 
-        name: 'Contacto Digital', 
-        price: 35, 
-        features: ['vCard profesional', 'Redes sociales', 'Bio y servicios', 'Soporte 24/7'] 
-    },
-    { 
-        id: 'business', 
-        name: 'Contacto Business', 
-        price: 100, 
-        features: ['Todo lo anterior', 'Imágenes Hero (Desktop/Móvil)', 'Diseño premium', 'Prioridad en soporte'] 
-    },
-    { 
-        id: 'catalogo', 
-        name: 'Business + Catálogo', 
-        price: 200, 
-        features: ['Todo lo anterior', 'Catálogo interactivo', 'Gestión de productos', 'Gestión de categorías'] 
-    },
-    { 
-        id: 'auditoria', 
-        name: 'Auditoría Operativa', 
-        price: 100, 
-        monthlyPrice: 13,
-        period: '/mes',
-        features: ['Control total de tu negocio', 'Evidencia en tiempo real', 'Reportes automáticos', 'Garantía 30 días'] 
-    },
-    {
-        id: 'completo',
-        name: 'Sitio Web Completo',
-        price: 1000,
-        features: ['Todo lo anterior', 'Dominio .com propio', 'Multi-secciones de autoridad', 'SEO & Analytics VIP']
-    }
-];
+const PRODUCT_PLANS = SHARED_PRODUCT_PLANS.map(p => ({
+    id: p.id,
+    name: p.name,
+    price: p.basePrice,
+    taxAmount: p.taxAmount,
+    totalPrice: p.totalPrice,
+    monthlyPrice: p.monthlyPrice,
+    period: p.period,
+    features: p.features,
+}));
 
 const steps = [
     { id: 1, title: 'Plan', icon: Smartphone },
@@ -196,6 +173,7 @@ export default function RegisterWizard({
     const isPaymentFirst = initialPaymentFirst || isHighValuePlan(formData.plan);
     const wizardSteps = isPaymentFirst ? PAYMENT_FIRST_STEPS : steps;
     const [step, setStep] = useState(searchParams.get('step') ? parseInt(searchParams.get('step')!) : 1);
+    const [isDirectCheckoutMode, setIsDirectCheckoutMode] = useState(searchParams.get('from') === 'vendedor');
     
     const [openAccordion, setOpenAccordion] = useState<string | null>(null);
     const [isMounted, setIsMounted] = useState(false);
@@ -208,6 +186,53 @@ export default function RegisterWizard({
 
     const [sellerName, setSellerName] = useState<string | null>(null);
     const [isValidatingCode, setIsValidatingCode] = useState(false);
+    const [orderConfirmation, setOrderConfirmation] = useState<{
+        status: 'confirmed' | 'pending' | 'failed';
+        reference: string;
+        planName: string;
+        baseAmount: number;
+        taxAmount: number;
+        totalAmount: number;
+        currency: string;
+        transactionId?: string;
+        clientTransactionId?: string;
+        errorDetail?: string;
+    } | null>(null);
+    const [isCheckingOrderStatus, setIsCheckingOrderStatus] = useState(false);
+
+    const checkOrderStatus = async () => {
+        const clientTx = orderConfirmation?.clientTransactionId;
+        const ref = orderConfirmation?.reference;
+        if (!clientTx && !ref && !formData.email) return;
+        setIsCheckingOrderStatus(true);
+        try {
+            const qs = new URLSearchParams();
+            if (clientTx) qs.set('clientTransactionId', clientTx);
+            else if (ref) qs.set('reference', ref);
+            else if (formData.email) qs.set('email', formData.email);
+
+            const res = await fetch(`/api/orders/status?${qs.toString()}`);
+            const data = await res.json();
+            if (data.found && data.order) {
+                const isPaid = data.order.status === 'pagado' || data.order.status === 'entregado';
+                setOrderConfirmation(prev => ({
+                    status: isPaid ? 'confirmed' : (data.order.status === 'cancelado' ? 'failed' : 'pending'),
+                    reference: data.order.paymentReference || prev?.reference || '',
+                    planName: data.order.planName || prev?.planName || '',
+                    baseAmount: data.order.baseAmount ?? prev?.baseAmount ?? 0,
+                    taxAmount: data.order.taxAmount ?? prev?.taxAmount ?? 0,
+                    totalAmount: data.order.totalAmount ?? prev?.totalAmount ?? 0,
+                    currency: data.order.currency || 'USD',
+                    transactionId: data.order.payphoneTransactionId || prev?.transactionId,
+                    clientTransactionId: data.order.clientTransactionId || prev?.clientTransactionId,
+                }));
+            }
+        } catch (err) {
+            console.error('Error checking order status:', err);
+        } finally {
+            setIsCheckingOrderStatus(false);
+        }
+    };
     const [payphoneInitialized, setPayphoneInitialized] = useState(false);
 
     // Lead Footprint (Huella) States
@@ -400,22 +425,59 @@ export default function RegisterWizard({
                             }
                         }
 
+                        const resolved = resolvePlan(parsed.plan);
+                        if (!resolved) {
+                            setFormError(`El plan recibido ("${parsed.plan || 'desconocido'}") no es válido. Por favor selecciona un plan válido.`);
+                            localStorage.removeItem('vcard_transfer_data');
+                            return;
+                        }
+
                         setFormData(prev => ({
                             ...prev,
                             ...parsed,
+                            plan: resolved.id,
                             photo: photoFile || prev.photo,
                             paymentMethod: parsed.paymentMethod || prev.paymentMethod,
-                            seller_id: parsed.seller_id || prev.seller_id
+                            seller_id: parsed.seller_id || prev.seller_id,
+                            sellerCode: parsed.sellerCode || prev.sellerCode || ''
                         }));
 
-                        setStep(4); // Jump to payment
+                        setIsDirectCheckoutMode(true);
+                        setStep(6); // Ir directamente al paso de Pago
                         setShowVideoGuide(false);
+
+                        // Registrar solicitud pendiente en BD con el código del vendedor antes de abrir PayPhone
+                        if (parsed.email) {
+                            fetch('/api/vcard/register', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    tipo_perfil: parsed.tipo_perfil || 'persona',
+                                    nombres: parsed.nombres || '',
+                                    apellidos: parsed.apellidos || '',
+                                    nombre_negocio: parsed.nombre_negocio || '',
+                                    contacto_nombre: parsed.contacto_nombre || '',
+                                    contacto_apellido: parsed.contacto_apellido || '',
+                                    nombre: parsed.tipo_perfil === 'negocio'
+                                        ? parsed.nombre_negocio
+                                        : `${parsed.nombres || ''} ${parsed.apellidos || ''}`.trim(),
+                                    email: parsed.email,
+                                    whatsapp: parsed.whatsapp || '',
+                                    profesion: parsed.profession || '',
+                                    empresa: parsed.company || '',
+                                    bio: parsed.bio || '',
+                                    direccion: parsed.address || '',
+                                    plan: resolved.id,
+                                    status: 'pendiente',
+                                    payment_method: parsed.paymentMethod || 'payphone',
+                                    seller_id: parsed.seller_id || null,
+                                    seller_code: parsed.sellerCode || null,
+                                })
+                            }).catch(err => console.warn('No se pudo pre-registrar pedido pendiente:', err));
+                        }
 
                         // Clean up
                         localStorage.removeItem('vcard_transfer_data');
-
-                        // Show a small toast or alert
-                        alert("Datos de registro cargados correctamente desde tu panel de vendedor.");
                     }
                 } catch (e) {
                     console.error("Error parsing seller transfer data:", e);
@@ -472,8 +534,9 @@ export default function RegisterWizard({
                         window.history.replaceState({}, '', window.location.pathname);
                         localStorage.removeItem('payphone_form_backup');
 
-                        // Restore for UI
-                        setFormData(parsed);
+                        // Restore for UI with normalized plan
+                        const normalizedPlan = resolvePlan(parsed.plan)?.id || parsed.plan;
+                        setFormData({ ...parsed, plan: normalizedPlan });
 
                         // SECURITY: Use server-side verification instead of trusting the client
                         setIsSubmitting(true);
@@ -490,13 +553,32 @@ export default function RegisterWizard({
                         const verifyData = await verifyRes.json();
 
                         if (verifyRes.ok && verifyData.success) {
-                            console.log("PayPhone payment verified successfully!");
-                            // Success! The server already updated the status to 'pagado'
-                            setStep(7); // Move to Success step
+                            setOrderConfirmation({
+                                status: 'confirmed',
+                                reference: verifyData.order?.reference || clientTransactionId,
+                                planName: verifyData.order?.planName || resolvePlan(normalizedPlan)?.name || normalizedPlan,
+                                baseAmount: verifyData.order?.baseAmount ?? 0,
+                                taxAmount: verifyData.order?.taxAmount ?? 0,
+                                totalAmount: verifyData.order?.totalAmount ?? 0,
+                                currency: verifyData.order?.currency || 'USD',
+                                transactionId: String(id),
+                                clientTransactionId,
+                            });
+                            setStep(7);
                         } else {
-                            console.error("Payment verification failed:", verifyData.error);
-                            alert("No pudimos confirmar tu pago automáticamente. Un asesor revisará tu caso pronto.");
-                            setStep(7); // Move to success step anyway, but it will show "pending" in the DB
+                            const p = resolvePlan(normalizedPlan);
+                            setOrderConfirmation({
+                                status: 'pending',
+                                reference: clientTransactionId,
+                                planName: p?.name || normalizedPlan,
+                                baseAmount: p?.basePrice ?? 0,
+                                taxAmount: p?.taxAmount ?? 0,
+                                totalAmount: p?.totalPrice ?? 0,
+                                currency: 'USD',
+                                clientTransactionId,
+                                errorDetail: verifyData.error || 'Pago pendiente de confirmación en pasarela.',
+                            });
+                            setStep(7);
                         }
                     } catch (err) {
                         console.error("Error processing PayPhone redirect:", err);
@@ -1271,6 +1353,7 @@ export default function RegisterWizard({
                 const errData = await response.json();
                 throw new Error(errData.error || 'Error al guardar en el servidor');
             }
+            const regResult = await response.json();
 
             console.log("4. REGISTRO COMPLETADO!");
 
@@ -1332,8 +1415,17 @@ export default function RegisterWizard({
             // La notificación WhatsApp arriba ya sirve como alerta al admin.
 
 
+            setOrderConfirmation(prev => prev?.status === 'confirmed' ? prev : {
+                status: 'pending',
+                reference: regResult?.payment_reference || regResult?.id || `AQR-${Date.now()}`,
+                planName: regResult?.order_breakdown?.planName || resolvePlan(dataToSubmit.plan)?.name || dataToSubmit.plan,
+                baseAmount: regResult?.order_breakdown?.baseAmount ?? resolvePlan(dataToSubmit.plan)?.basePrice ?? 0,
+                taxAmount: regResult?.order_breakdown?.taxAmount ?? resolvePlan(dataToSubmit.plan)?.taxAmount ?? 0,
+                totalAmount: regResult?.order_breakdown?.totalAmount ?? resolvePlan(dataToSubmit.plan)?.totalPrice ?? 0,
+                currency: regResult?.order_breakdown?.currency || 'USD',
+            });
             setIsSubmitting(false);
-            setStep(7); // Ir a pantalla de Éxito (FINAL)
+            setStep(7); // Ir a pantalla de Confirmación / Solicitud
             return { success: true, receiptUrl };
         } catch (err) {
             console.error("Full Error Context:", err);
@@ -1510,23 +1602,50 @@ export default function RegisterWizard({
     // PayPhone Button Initialization Effect (Box v1.1)
     useEffect(() => {
         if (step === 6 && formData.paymentMethod === 'payphone') { // Payment is now Step 6
-            const initButton = () => {
+            const initButton = async () => {
                 const PBox = (window as any).PPaymentButtonBox;
                 if (PBox) {
                     const btnContainer = document.getElementById('pp-button');
                     if (btnContainer) {
-                        // Limpiar el contenedor por si acaso
                         btnContainer.innerHTML = "";
 
-                        const planInfo = PRODUCT_PLANS.find(p => p.id === formData.plan) || PRODUCT_PLANS[0];
-                        const currentPlanPrice = planInfo.price;
-                        const amountInCents = currentPlanPrice * 100;
-                        const transactionId = `reg_${Date.now()}_${formData.name.replace(/\s+/g, '_')}`;
+                        const resolved = resolvePlan(formData.plan);
+                        if (!resolved) {
+                            setFormError(`El plan "${formData.plan}" no es válido. Selecciona un plan antes de pagar.`);
+                            return;
+                        }
+
+                        // Preparar pedido en servidor (base, IVA, total, moneda y referencia)
+                        let prepared: any = null;
+                        try {
+                            const prepRes = await fetch('/api/orders/prepare', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    plan: resolved.id,
+                                    email: formData.email,
+                                    seller_id: formData.seller_id,
+                                    seller_code: formData.sellerCode,
+                                    payment_method: 'payphone',
+                                })
+                            });
+                            const prepData = await prepRes.json();
+                            if (prepRes.ok && prepData.success) {
+                                prepared = prepData.order;
+                            }
+                        } catch (e) {
+                            console.warn('Fallback a cálculo local verificado por servidor:', e);
+                        }
+
+                        const amounts = calculateOrderAmounts(resolved, 'payphone');
+                        const amountInCents = prepared?.amountInCents ?? Math.round(amounts.totalAmount * 100);
+                        const amountWithoutTaxInCents = prepared?.amountWithoutTaxInCents ?? Math.round(amounts.baseAmount * 100);
+                        const taxInCents = prepared?.taxInCents ?? Math.round(amounts.taxAmount * 100);
+                        const gatewayFeeInCents = prepared?.gatewayFeeInCents ?? Math.round(amounts.gatewayFeeAmount * 100);
+                        const transactionId = prepared?.clientTransactionId ?? `reg_${Date.now()}_${formData.name.replace(/\s+/g, '_')}`;
 
                         // GUARDAR RESPALDO ANTES DEL REDIRECT
-                        // Guardamos todo el texto. Las fotos no se guardan en localStorage por tamaño,
-                        // pero si el usuario vuelve podrá re-subirlas si falló algo.
-                        const backup = { ...formData };
+                        const backup = { ...formData, plan: resolved.id };
                         delete (backup as any).photo; // No serializable
                         delete (backup as any).receipt; // No serializable
                         localStorage.setItem('payphone_form_backup', JSON.stringify(backup));
@@ -1535,16 +1654,17 @@ export default function RegisterWizard({
                             const ppb = new PBox({
                                 token: process.env.NEXT_PUBLIC_PAYPHONE_TOKEN,
                                 amount: amountInCents,
-                                amountWithoutTax: amountInCents,
+                                amountWithoutTax: amountWithoutTaxInCents,
+                                tax: taxInCents,
+                                service: gatewayFeeInCents,
                                 currency: "USD",
                                 clientTransactionId: transactionId,
                                 storeId: process.env.NEXT_PUBLIC_PAYPHONE_STORE_ID,
-                                reference: `Pago Plan ${formData.plan.toUpperCase()} - ${formData.name}`,
+                                reference: `Pago Plan ${resolved.name} - ${formData.name || formData.nombres || formData.nombre_negocio}`,
                                 lang: "es",
                                 responseUrl: typeof window !== 'undefined' ? `${window.location.origin}/registro` : "https://activaqr.com/registro",
                                 cancellationUrl: typeof window !== 'undefined' ? `${window.location.origin}/registro` : "https://activaqr.com/registro",
-                                onComplete: async (model: any, actions: any) => {
-                                    // Pago PayPhone completado — verificando...
+                                onComplete: async (model: any) => {
                                     setIsSubmitting(true);
                                     try {
                                         const res = await fetch('/api/payphone/verify', {
@@ -1552,25 +1672,56 @@ export default function RegisterWizard({
                                             headers: { 'Content-Type': 'application/json' },
                                             body: JSON.stringify({
                                                 id: model.id,
-                                                clientTransactionId: model.clientTransactionId,
+                                                clientTransactionId: model.clientTransactionId || transactionId,
                                                 email: formData.email
                                             })
                                         });
                                         const data = await res.json();
                                         if (res.ok && data.success) {
-                                            setStep(isPaymentFirst ? 8 : 7); // Final step or Bridge
+                                            setOrderConfirmation({
+                                                status: 'confirmed',
+                                                reference: data.order?.reference || prepared?.paymentReference || transactionId,
+                                                planName: data.order?.planName || resolved.name,
+                                                baseAmount: data.order?.baseAmount ?? resolved.basePrice,
+                                                taxAmount: data.order?.taxAmount ?? resolved.taxAmount,
+                                                totalAmount: data.order?.totalAmount ?? amounts.totalAmount,
+                                                currency: data.order?.currency || 'USD',
+                                                transactionId: String(model.id),
+                                                clientTransactionId: model.clientTransactionId || transactionId,
+                                            });
+                                            setStep(isPaymentFirst ? 8 : 7);
                                         } else {
-                                            alert("Error confirmando pago: " + (data.error || "Desconocido"));
-                                            setStep(isPaymentFirst ? 8 : 7); // Final step or Bridge
+                                            setOrderConfirmation({
+                                                status: 'pending',
+                                                reference: prepared?.paymentReference || transactionId,
+                                                planName: resolved.name,
+                                                baseAmount: resolved.basePrice,
+                                                taxAmount: resolved.taxAmount,
+                                                totalAmount: resolved.totalPrice,
+                                                currency: 'USD',
+                                                clientTransactionId: model.clientTransactionId || transactionId,
+                                                errorDetail: data.error || 'Pago pendiente de confirmación.',
+                                            });
+                                            setStep(isPaymentFirst ? 8 : 7);
                                         }
                                     } catch (err) {
                                         console.error("Verification error:", err);
-                                        setStep(isPaymentFirst ? 8 : 7); // Final step or Bridge
+                                        setOrderConfirmation({
+                                            status: 'pending',
+                                            reference: prepared?.paymentReference || transactionId,
+                                            planName: resolved.name,
+                                            baseAmount: resolved.basePrice,
+                                            taxAmount: resolved.taxAmount,
+                                            totalAmount: resolved.totalPrice,
+                                            currency: 'USD',
+                                            clientTransactionId: transactionId,
+                                        });
+                                        setStep(isPaymentFirst ? 8 : 7);
                                     } finally {
                                         setIsSubmitting(false);
                                     }
                                 },
-                                onCancel: (data: any) => {
+                                onCancel: () => {
                                     console.log("Pago cancelado por el usuario");
                                 }
                             });
@@ -1588,14 +1739,15 @@ export default function RegisterWizard({
                 }
             };
 
-            // Intentar inicializar con un pequeño delay para asegurar render del DOM
             const timer = setTimeout(initButton, 500);
             return () => clearTimeout(timer);
         }
-    }, [step, formData.paymentMethod, payphoneInitialized]);
+    }, [step, formData.paymentMethod, formData.plan, payphoneInitialized]);
 
-    const planInfo = PRODUCT_PLANS.find(p => p.id === formData.plan) || PRODUCT_PLANS[0];
-    const currentPlanPrice = planInfo.price;
+    const resolvedPlanInfo = resolvePlan(formData.plan);
+    const planInfo = PRODUCT_PLANS.find(p => p.id === resolvedPlanInfo?.id) || null;
+    const orderAmounts = resolvedPlanInfo ? calculateOrderAmounts(resolvedPlanInfo, formData.paymentMethod) : null;
+    const currentPlanPrice = orderAmounts ? orderAmounts.totalAmount : 0;
 
     // --- RENDER ---
     if (!isMounted) {
@@ -1608,7 +1760,8 @@ export default function RegisterWizard({
 
 return (
         <div className="max-w-4xl mx-auto w-full px-4">
-            {/* Progress Bar */}
+            {/* Progress Bar (oculto en pago directo desde vendedor) */}
+            {!isDirectCheckoutMode && (
             <div className="mb-12 relative">
                 <div className="flex justify-between items-center relative z-10">
                     {wizardSteps.filter(s => !s.conditional || s.conditional(formData)).map((s, idx, filteredSteps) => (
@@ -1645,6 +1798,7 @@ return (
                 </div>
 
             </div>
+            )}
 
             <AnimatePresence mode="wait">
                 <motion.div
@@ -2621,9 +2775,34 @@ return (
                         <div className="max-w-3xl mx-auto text-navy">
                             <div className="text-center mb-10">
                                 <h2 className="text-3xl md:text-5xl font-black text-primary tracking-tighter uppercase italic leading-none mb-2">Método de Pago</h2>
-                                <p className="text-navy/60 text-sm font-bold uppercase tracking-widest">Tu inversión para tu nueva presencia digital: ${currentPlanPrice}.00</p>
+                                {planInfo && orderAmounts ? (
+                                    <div className="mt-4 space-y-2">
+                                        <div className="inline-flex flex-col sm:flex-row items-center gap-2 sm:gap-4 bg-gray-50 border border-black/10 rounded-2xl px-6 py-3 text-xs font-bold text-navy flex-wrap justify-center">
+                                            <span>Plan: <strong className="text-primary">{planInfo.name}</strong></span>
+                                            <span>Base: <strong>${orderAmounts.baseAmount.toFixed(2)} USD</strong></span>
+                                            <span>IVA (15%): <strong>${orderAmounts.taxAmount.toFixed(2)} USD</strong></span>
+                                            {orderAmounts.gatewayFeeAmount > 0 && (
+                                                <span>Tarjeta PayPhone (5.6%): <strong>${orderAmounts.gatewayFeeAmount.toFixed(2)} USD</strong></span>
+                                            )}
+                                            <span>Total a pagar: <strong className="text-primary text-sm">${orderAmounts.totalAmount.toFixed(2)} USD</strong></span>
+                                            {(formData.sellerCode || formData.seller_id) && (
+                                                <span className="text-[10px] bg-primary/10 text-primary px-2.5 py-1 rounded-full font-black uppercase">
+                                                    Código: {formData.sellerCode || formData.seller_id}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <p className="text-[11px] font-bold text-navy/60 max-w-xl mx-auto">
+                                            {formData.paymentMethod === 'payphone'
+                                                ? `Valor base $${orderAmounts.baseAmount.toFixed(2)} USD + IVA 15% ($${orderAmounts.taxAmount.toFixed(2)} USD) = $${orderAmounts.subtotalWithTax.toFixed(2)} USD. Al pagar con tarjeta vía PayPhone se suma el 5.6% de procesamiento de tarjeta ($${orderAmounts.gatewayFeeAmount.toFixed(2)} USD), total $${orderAmounts.totalAmount.toFixed(2)} USD.`
+                                                : `El valor base del plan es $${orderAmounts.baseAmount.toFixed(2)} USD; el total de $${orderAmounts.subtotalWithTax.toFixed(2)} USD (con IVA 15%) aplica si solicitas factura.`}
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <p className="text-red-600 text-sm font-bold mt-2">El plan seleccionado no es válido. Regresa al paso 1 para elegir un plan.</p>
+                                )}
                             </div>
 
+                            {!isDirectCheckoutMode && (
                             <div className="flex bg-gray-100 p-2 rounded-3xl mb-10 max-w-lg mx-auto overflow-x-auto no-scrollbar border border-black/5">
                                 {[
                                     { id: 'payphone', label: 'PayPhone' },
@@ -2645,6 +2824,7 @@ return (
                                     </button>
                                 ))}
                             </div>
+                            )}
 
                             <AnimatePresence mode="wait">
                                 {formData.paymentMethod === 'transfer' ? (
@@ -2934,35 +3114,75 @@ return (
                         </div>
                     }
 
-                    {/* STEP 7: EN REVISIÓN (SUCCESS) */}
+                    {/* STEP 7: CONFIRMACIÓN / SOLICITUD RECIBIDA */}
                     {step === 7 &&
-                        <div className="max-w-2xl mx-auto text-center py-10">
+                        <div className="max-w-2xl mx-auto text-center pt-24 pb-10">
                                 <motion.div
                                     initial={{ scale: 0 }}
                                     animate={{ scale: 1 }}
-                                    className="w-24 h-24 bg-primary/10 text-primary rounded-full flex items-center justify-center mx-auto mb-10 shadow-inner"
+                                    className="w-24 h-24 bg-primary/10 text-primary rounded-full flex items-center justify-center mx-auto mb-8 shadow-inner"
                                 >
-                                    <CheckCircle size={56} strokeWidth={2.5} />
+                                    {orderConfirmation?.status === 'confirmed' ? (
+                                        <CheckCircle size={56} strokeWidth={2.5} />
+                                    ) : (
+                                        <Loader2 size={48} className="text-primary" />
+                                    )}
                                 </motion.div>
-                                <h2 className="text-3xl md:text-5xl font-black text-navy tracking-tighter uppercase italic leading-none mb-4">¡Registro Recibido!</h2>
-                                <p className="text-navy/60 font-bold uppercase tracking-widest text-sm mb-8">
-                                    Tu solicitud ha sido enviada con éxito.
-                                </p>
+
+                                {orderConfirmation?.status === 'confirmed' ? (
+                                    <>
+                                        <h2 className="text-3xl md:text-5xl font-black text-navy tracking-tighter uppercase italic leading-none mb-4">
+                                            Pago confirmado
+                                        </h2>
+                                        <div className="bg-green-50 border border-green-200 rounded-2xl p-5 mb-8 text-left text-sm text-navy space-y-1.5">
+                                            <p><strong>Plan:</strong> {orderConfirmation.planName}</p>
+                                            <p><strong>Total pagado:</strong> ${orderConfirmation.totalAmount.toFixed(2)} {orderConfirmation.currency} (Base ${orderConfirmation.baseAmount.toFixed(2)} + IVA ${orderConfirmation.taxAmount.toFixed(2)})</p>
+                                            <p><strong>Referencia:</strong> <span className="font-mono text-xs">{orderConfirmation.reference}</span></p>
+                                            <p><strong>Siguiente paso:</strong> Nuestro equipo validará tu información y te enviará tu Contacto Digital y Código QR.</p>
+                                        </div>
+                                    </>
+                                ) : (
+                                    <>
+                                        <h2 className="text-2xl md:text-4xl font-black text-navy tracking-tighter uppercase italic leading-tight mb-4">
+                                            Solicitud recibida. Tu pago está pendiente de confirmación
+                                        </h2>
+                                        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 mb-6 text-left text-sm text-navy space-y-2">
+                                            <p><strong>Plan:</strong> {orderConfirmation?.planName || planInfo?.name || formData.plan}</p>
+                                            <p><strong>Total del pedido:</strong> ${(orderConfirmation?.totalAmount ?? currentPlanPrice).toFixed(2)} USD</p>
+                                            <p><strong>Referencia:</strong> <span className="font-mono text-xs">{orderConfirmation?.reference || 'Pendiente de asignación'}</span></p>
+                                            {orderConfirmation?.errorDetail && (
+                                                <p className="text-xs text-amber-800">{orderConfirmation.errorDetail}</p>
+                                            )}
+                                        </div>
+                                        <div className="mb-8">
+                                            <button
+                                                type="button"
+                                                onClick={checkOrderStatus}
+                                                disabled={isCheckingOrderStatus}
+                                                className="inline-flex items-center gap-2 bg-navy text-white px-6 py-3 rounded-xl font-black text-xs uppercase tracking-widest hover:opacity-90 transition-all disabled:opacity-50"
+                                            >
+                                                {isCheckingOrderStatus ? <Loader2 size={16} className="animate-spin" /> : null}
+                                                {isCheckingOrderStatus ? 'Consultando estado...' : 'Consultar estado de mi pago'}
+                                            </button>
+                                        </div>
+                                    </>
+                                )}
+
                                 <div className="relative w-48 h-48 mx-auto mb-8 rounded-[2rem] overflow-hidden shadow-2xl border-4 border-white">
                                     <img
                                         src="/images/entrega_contacto.webp"
                                         className="w-full h-full object-cover"
-                                        alt="Entrega en 24 horas"
+                                        alt="Entrega en 24 horas hábiles"
                                     />
                                     <div className="absolute inset-x-0 bottom-0 bg-primary/90 backdrop-blur-sm py-2 flex items-center justify-center border-t border-white/20">
-                                        <span className="text-white font-black text-[8px] uppercase tracking-widest">Entrega en 24h hábiles</span>
+                                        <span className="text-white font-black text-[8px] uppercase tracking-widest">Entrega en 24 horas hábiles</span>
                                     </div>
                                 </div>
                                 <p className="text-2xl md:text-3xl font-black text-primary text-center mb-3 leading-tight uppercase italic tracking-tighter">
                                     Tu perfil estará listo muy pronto
                                 </p>
                                 <p className="text-navy font-bold uppercase tracking-widest text-xs mb-12 text-center">
-                                    Te enviaremos tu Contacto Digital (.vcf) y Código QR a tu correo y WhatsApp en un <span className="text-primary">máximo de 24 horas</span>.
+                                    Te enviaremos tu Contacto Digital (.vcf) y Código QR a tu correo y WhatsApp en un plazo de <span className="text-primary">24 horas hábiles</span> tras confirmar el pago.
                                 </p>
 
                                 <div className="bg-gray-50 rounded-[2.5rem] p-8 shadow-sm border border-black/5 relative overflow-hidden">
@@ -2987,7 +3207,7 @@ return (
                                             >
                                                 <p className="text-[10px] font-black text-navy uppercase tracking-widest mb-4 italic">¿Necesitas ayuda?</p>
                                                 <a
-                                                    href={`https://wa.me/593963410409?text=Hola!%20Acabo%20de%20pagar%20mi%20Plan%20${PRODUCT_PLANS.find(p => p.id === formData.plan)?.name}.%20Mi%20correo%20es%20${formData.email}.%20Necesito%20ayuda%20para%20configurar%20mi%20perfil.`}
+                                                    href={`https://wa.me/593963410409?text=Hola!%20Tengo%20una%20consulta%20sobre%20mi%20Plan%20${encodeURIComponent(planInfo?.name || formData.plan)}.%20Referencia:%20${encodeURIComponent(orderConfirmation?.reference || '')}.%20Mi%20correo%20es%20${encodeURIComponent(formData.email)}.`}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                     className="w-full bg-green-500 hover:bg-green-600 text-white font-black text-[10px] py-5 rounded-[2rem] flex items-center justify-center gap-3 shadow-xl shadow-green-500/20 hover:scale-[1.02] transition-all uppercase tracking-widest"
@@ -2998,35 +3218,12 @@ return (
                                     </div>
                                 </div>
 
-                                {/* RECOMPENSA POR RESEÑA */}
-                                <motion.div
-                                    initial={{ opacity: 0, y: 20 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: 0.5 }}
-                                    className="mt-10 bg-secondary/5 p-8 rounded-[3rem] text-navy border-2 border-secondary/20 shadow-xl relative overflow-hidden"
-                                >
-                                    <div className="absolute -top-10 -right-10 w-40 h-40 bg-secondary/10 rounded-full blur-3xl" />
-                                    <div className="relative z-10 flex flex-col md:flex-row items-center gap-8 text-left">
-                                        <div className="w-24 h-24 bg-white shadow-sm rounded-3xl flex flex-col items-center justify-center shrink-0 border border-black/5">
-                                            <span className="text-4xl font-black text-secondary">-50%</span>
-                                            <span className="text-[8px] font-black uppercase tracking-widest text-navy">Descuento</span>
-                                        </div>
-                                        <div>
-                                            <h3 className="text-2xl font-black uppercase tracking-tighter italic mb-2 text-navy">¡Gana un 50% de Descuento!</h3>
-                                            <p className="text-sm text-navy/60 mb-6 font-bold uppercase tracking-widest leading-relaxed">
-                                                Déjanos una reseña en Google y te regalamos la mitad de tu renovación. ¡Solo 15 segundos!
-                                            </p>
-                                            <a
-                                                href="https://g.page/r/CecvMNpTAC7lEBM/review"
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="inline-flex items-center gap-3 bg-secondary text-white px-8 py-4 rounded-full font-black text-sm uppercase tracking-widest shadow-lg shadow-secondary/20 hover:scale-105 transition-all"
-                                            >
-                                                <Star size={16} fill="currentColor" /> Dejar mi Reseña <ArrowRight size={16} />
-                                            </a>
-                                        </div>
-                                    </div>
-                                </motion.div>
+                                {/* OPINIÓN VOLUNTARIA TRAS ENTREGA (sin incentivos ni descuentos) */}
+                                <div className="mt-10 bg-gray-50 p-6 rounded-3xl text-navy border border-black/5">
+                                    <p className="text-xs font-bold text-navy/70">
+                                        Cuando recibas tu Contacto Digital, nos encantará conocer tu opinión voluntaria sobre el servicio.
+                                    </p>
+                                </div>
 
                                 {/* Botón Volver al Inicio */}
                                 <motion.div
@@ -3045,8 +3242,8 @@ return (
                             </div>
                         }
 
-                    {/* Navigation */}
-                    {step < 7 &&
+                    {/* Navigation (oculta en pago directo desde vendedor) */}
+                    {step < 7 && !isDirectCheckoutMode &&
                         <div className="mt-8 md:mt-12 flex flex-col items-center max-w-xl mx-auto gap-4 w-full">
                                 {formError && (
                                     <motion.div 

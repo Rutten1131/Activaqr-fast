@@ -60,10 +60,11 @@ export async function POST(req: NextRequest) {
             });
         }
 
-        // Nombre del producto según el plan (actualizado a $35 para digital)
-        let productName = '$35 Contacto Digital';
-        if (plan === 'business') productName = '$60 Contacto Business';
-        if (plan === 'catalogo') productName = '$120 Contacto Business + Catálogo';
+        const { resolvePlan } = await import('@/lib/plans');
+        const resolved = resolvePlan(plan);
+        const productName = resolved
+            ? `$${resolved.totalPrice.toFixed(2)} ${resolved.name}`
+            : '$35 Contacto Digital';
 
         // Sección Condicional según el Plan
         let extraLinkSection = '';

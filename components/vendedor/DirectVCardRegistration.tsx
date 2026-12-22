@@ -35,34 +35,23 @@ import { supabase } from "@/lib/supabase";
 import imageCompression from "browser-image-compression";
 import { cn, formatPhoneEcuador } from "@/lib/utils";
 import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
+import { SELLER_DIRECT_PLANS, resolvePlan, calculateOrderAmounts } from "@/lib/plans";
 
-const PRODUCT_PLANS = [
-    { 
-        id: 'digital', 
-        name: 'Contacto Digital', 
-        price: 20, 
-        features: ['vCard profesional', 'Redes sociales', 'Bio y servicios', 'Soporte 24/7'] 
-    },
-    { 
-        id: 'business', 
-        name: 'Contacto Business', 
-        price: 60, 
-        features: ['Todo lo anterior', 'Imágenes Hero (Desktop/Móvil)', 'Diseño premium', 'Google Ratings'] 
-    },
-    { 
-        id: 'catalog', 
-        name: 'Business + Catálogo', 
-        price: 120, 
-        features: ['Todo lo anterior', 'Catálogo interactivo', 'Gestión de productos', 'Gestión de categorías'] 
-    }
-];
+const PRODUCT_PLANS = SELLER_DIRECT_PLANS.map(p => ({
+    id: p.id,
+    name: p.name,
+    price: p.basePrice,
+    taxAmount: p.taxAmount,
+    totalPrice: p.totalPrice,
+    features: p.features
+}));
 
 const steps = [
     { id: 1, title: 'Plan', icon: Zap },
     { id: 2, title: 'Básico', icon: User },
     { id: 3, title: 'Contacto', icon: Briefcase },
     { id: 4, title: 'Visual', icon: Camera },
-    { id: 5, title: 'Hero & Catálogo', icon: Zap, conditional: (data: any) => data.plan === 'catalog' },
+    { id: 5, title: 'Hero & Catálogo', icon: Zap, conditional: (data: any) => resolvePlan(data.plan)?.id === 'catalogo' },
     { id: 6, title: 'Resumen', icon: Smartphone },
 ];
 
@@ -182,14 +171,22 @@ export default function DirectVCardRegistration({
                     const btnContainer = document.getElementById('pp-container-seller');
                     if (btnContainer) {
                         btnContainer.innerHTML = "";
-                        const amountInCents = 20 * 100;
+                        const resolved = resolvePlan(formData.plan);
+                        if (!resolved) {
+                            console.error("Plan inválido para PayPhone:", formData.plan);
+                            return;
+                        }
+                        const amountInCents = Math.round(resolved.totalPrice * 100);
+                        const amountWithoutTaxInCents = Math.round(resolved.basePrice * 100);
+                        const taxInCents = Math.round(resolved.taxAmount * 100);
                         const transactionId = `seller_${Date.now()}_${formData.company.replace(/\s+/g, '_')}`;
 
                         try {
                             const ppb = new PBox({
                                 token: process.env.NEXT_PUBLIC_PAYPHONE_TOKEN,
                                 amount: amountInCents,
-                                amountWithoutTax: amountInCents,
+                                amountWithoutTax: amountWithoutTaxInCents,
+                                tax: taxInCents,
                                 currency: "USD",
                                 clientTransactionId: transactionId,
                                 storeId: process.env.NEXT_PUBLIC_PAYPHONE_STORE_ID,
@@ -266,9 +263,18 @@ export default function DirectVCardRegistration({
     const handleExternalPaymentRedirect = async (method: 'payphone' | 'paypal') => {
         setIsSubmitting(true);
         try {
-            // Empaquetar datos para transferencia
+            const resolved = resolvePlan(formData.plan);
+            if (!resolved) {
+                alert("Plan inválido. Selecciona Contacto Digital, Contacto Business o Business + Catálogo.");
+                setIsSubmitting(false);
+                return;
+            }
+            // Empaquetar datos para transferencia con ID canónico y código de vendedor
             const dataToTransfer = {
                 ...formData,
+                plan: resolved.id,
+                seller_id: seller?.id,
+                sellerCode: seller?.codigo || seller?.code || '',
                 paymentMethod: method,
                 redirectedFromSeller: true
             };
@@ -1877,7 +1883,16 @@ export default function DirectVCardRegistration({
                                                         <p className="font-black text-lg text-primary">2901861882</p>
                                                     </div>
                                                     <div className="pt-2 border-t border-white/5">
-                                                        <p className="text-[10px] text-white/40 italic">Total a Transferir: <span className="text-primary font-black not-italic text-sm">${PRODUCT_PLANS.find(p => p.id === formData.plan)?.price || 20} USD</span></p>
+                                                        {(() => {
+                                                            const p = resolvePlan(formData.plan);
+                                                            return p ? (
+                                                                <p className="text-[10px] text-white/40 italic">
+                                                                    Base ${p.basePrice.toFixed(2)} + IVA ${p.taxAmount.toFixed(2)} = <span className="text-primary font-black not-italic text-sm">${p.totalPrice.toFixed(2)} USD</span>
+                                                                </p>
+                                                            ) : (
+                                                                <p className="text-[10px] text-red-400 font-bold">Plan no reconocido</p>
+                                                            );
+                                                        })()}
                                                     </div>
                                                 </div>
                                             </div>
@@ -1925,7 +1940,22 @@ export default function DirectVCardRegistration({
                                             </div>
                                             <h3 className="text-2xl font-black uppercase italic tracking-tighter text-white mb-2">Pago Seguro con PayPhone</h3>
                                             <p className="text-sm text-white/40 mb-2 italic">Para procesar el pago con tarjeta de forma segura en ActivaQR.</p>
-                                            <p className="text-lg font-black text-primary mb-8 tracking-tighter">${PRODUCT_PLANS.find(p => p.id === formData.plan)?.price || 20} USD</p>
+                                            <p className="text-lg font-black text-primary mb-2 tracking-tighter">
+                                                {(() => {
+                                                    const p = resolvePlan(formData.plan);
+                                                    if (!p) return 'Plan inválido';
+                                                    const amounts = calculateOrderAmounts(p, 'payphone');
+                                                    return `$${amounts.totalAmount.toFixed(2)} USD (incl. IVA 15% + 5.6% tarjeta)`;
+                                                })()}
+                                            </p>
+                                            <p className="text-[11px] text-white/60 mb-8 leading-relaxed">
+                                                {(() => {
+                                                    const p = resolvePlan(formData.plan);
+                                                    if (!p) return '';
+                                                    const amounts = calculateOrderAmounts(p, 'payphone');
+                                                    return `Base $${amounts.baseAmount.toFixed(2)} + IVA 15% ($${amounts.taxAmount.toFixed(2)}) = $${amounts.subtotalWithTax.toFixed(2)} USD (si solicitas factura). Al pagar con tarjeta vía PayPhone se suma el 5.6% ($${amounts.gatewayFeeAmount.toFixed(2)} USD), total $${amounts.totalAmount.toFixed(2)} USD.`;
+                                                })()}
+                                            </p>
 
                                             <button
                                                 onClick={() => handleExternalPaymentRedirect('payphone')}
@@ -1944,7 +1974,22 @@ export default function DirectVCardRegistration({
                                             </div>
                                             <h3 className="text-2xl font-black uppercase italic tracking-tighter text-white mb-2">Pago con PayPal</h3>
                                             <p className="text-sm text-white/40 mb-2 italic">Paga de forma segura con tu cuenta PayPal o tarjeta de crédito.</p>
-                                            <p className="text-lg font-black text-primary mb-8 tracking-tighter">${PRODUCT_PLANS.find(p => p.id === formData.plan)?.price || 20} USD</p>
+                                            <p className="text-lg font-black text-primary mb-2 tracking-tighter">
+                                                {(() => {
+                                                    const p = resolvePlan(formData.plan);
+                                                    if (!p) return 'Plan inválido';
+                                                    const amounts = calculateOrderAmounts(p, 'payphone');
+                                                    return `$${amounts.totalAmount.toFixed(2)} USD (incl. IVA 15% + 5.6% tarjeta)`;
+                                                })()}
+                                            </p>
+                                            <p className="text-[11px] text-white/60 mb-8 leading-relaxed">
+                                                {(() => {
+                                                    const p = resolvePlan(formData.plan);
+                                                    if (!p) return '';
+                                                    const amounts = calculateOrderAmounts(p, 'payphone');
+                                                    return `Base $${amounts.baseAmount.toFixed(2)} + IVA 15% ($${amounts.taxAmount.toFixed(2)}) = $${amounts.subtotalWithTax.toFixed(2)} USD (si solicitas factura). Al pagar con tarjeta vía PayPhone se suma el 5.6% ($${amounts.gatewayFeeAmount.toFixed(2)} USD), total $${amounts.totalAmount.toFixed(2)} USD.`;
+                                                })()}
+                                            </p>
 
                                             <button
                                                 onClick={() => handleExternalPaymentRedirect('paypal')}
@@ -1999,8 +2044,18 @@ export default function DirectVCardRegistration({
 
                     <div className="flex items-center gap-4">
                         <div className="hidden md:flex flex-col items-end mr-4">
-                            <span className="text-[8px] font-black uppercase tracking-widest text-white/30">Monto del Plan</span>
-                            <span className="text-lg font-black italic tracking-tighter text-primary">${PRODUCT_PLANS.find(p => p.id === formData.plan)?.price || 20} USD</span>
+                            <span className="text-[8px] font-black uppercase tracking-widest text-white/30">
+                                {(() => {
+                                    const p = resolvePlan(formData.plan);
+                                    return p ? `Base $${p.basePrice.toFixed(2)} • Con factura o PayPhone (+IVA 15%)` : 'Total con IVA (15%)';
+                                })()}
+                            </span>
+                            <span className="text-lg font-black italic tracking-tighter text-primary">
+                                {(() => {
+                                    const p = resolvePlan(formData.plan);
+                                    return p ? `$${p.totalPrice.toFixed(2)} USD` : 'Plan inválido';
+                                })()}
+                            </span>
                         </div>
 
                         {step < steps.length ? (

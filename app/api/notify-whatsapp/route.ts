@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { jsPDF } from 'jspdf';
 import path from 'path';
 import fs from 'fs';
+import { resolvePlan, getHistoricalPlanFallbackPrice } from '@/lib/plans';
 
 // Sanitize text for jsPDF
 function sanitizeText(text: string): string {
@@ -116,9 +117,8 @@ export async function POST(request: Request) {
         doc.text('DETALLE DEL PLAN', margin, y);
         y += 10;
 
-        let price = '20.00';
-        if (plan === 'business') price = '60.00';
-        if (plan === 'catalog') price = '120.00';
+        const resolved = resolvePlan(plan);
+        const price = resolved ? resolved.totalPrice.toFixed(2) : getHistoricalPlanFallbackPrice(plan).toFixed(2);
 
         doc.setFillColor(25, 35, 60);
         doc.rect(margin, y, pageW - (margin * 2), 10, 'F');
