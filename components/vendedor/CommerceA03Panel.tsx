@@ -19,7 +19,7 @@ export default function CommerceA03Panel({ seller, activeSection }: CommerceA03P
 
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://activaqr.com';
     const sellerCode = seller?.codigo || seller?.code || '';
-    const referralUrl = `${origin}/registro?ref=${encodeURIComponent(sellerCode)}&plan=digital`;
+    const referralUrl = `${origin}/mi-qr/${encodeURIComponent(sellerCode)}`;
     const businessCardUrl = seller?.business_slug ? `${origin}/card/${seller.business_slug}` : `${origin}/registro?plan=digital`;
     const supportUrl = `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hola ActivaQR, soy comercio asociado ${seller?.nombre || ''} (código ${sellerCode}) y necesito soporte.`)}`;
 

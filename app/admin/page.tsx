@@ -53,6 +53,7 @@ import {
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { calculateA03Commission, getHistoricalPlanFallbackPrice, resolvePlan } from "@/lib/plans";
+import { QRCodeSVG } from "qrcode.react";
 import Link from "next/link";
 import StatsModal from "@/components/admin/StatsModal";
 import VCardEditModal from "@/components/admin/VCardEditModal";
@@ -60,6 +61,28 @@ import { formatPhoneEcuador } from "@/lib/utils";
 
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
+}
+
+function getSellerMiQrUrl(codigo: string) {
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://activaqr.com';
+    return `${origin}/mi-qr/${encodeURIComponent(codigo || '')}`;
+}
+
+function downloadSellerMiQrSvg(containerId: string, codigo: string) {
+    const svg = document.querySelector(`#${containerId} svg`);
+    if (!svg) {
+        alert('No se pudo generar la descarga del QR.');
+        return;
+    }
+    const serializer = new XMLSerializer();
+    const svgString = serializer.serializeToString(svg);
+    const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `MiQR_ActivaQR_${codigo || 'vendedor'}.svg`;
+    a.click();
+    URL.revokeObjectURL(url);
 }
 
 import BroadcastPanel from "@/components/admin/BroadcastPanel";
@@ -660,7 +683,14 @@ export default function AdminDashboard() {
             });
             const result = await res.json();
             if (res.ok) {
-                setRegistros(prev => prev.map(r => r.id === id ? { ...r, status: newStatus } : r));
+                if (newStatus === 'pagado' && result?.auto_email_sent) {
+                    setRegistros(prev => prev.map(r => r.id === id ? { ...r, status: 'entregado', auto_email_sent: 1 } : r));
+                } else {
+                    setRegistros(prev => prev.map(r => r.id === id ? { ...r, status: newStatus } : r));
+                    if (newStatus === 'pagado') {
+                        alert('Pago marcado como pagado, pero no se pudo enviar el correo directo al cliente. Quedará para reintento automático.');
+                    }
+                }
             } else {
                 alert("Error al actualizar estado: " + (result.error || 'Error desconocido'));
             }
@@ -1951,6 +1981,9 @@ export default function AdminDashboard() {
                                                             <span className="text-[9px] font-black text-primary uppercase font-mono">#{s.codigo}</span>
                                                             <span className="text-[9px] font-bold text-white/40">{s.total_ventas} Ventas</span>
                                                         </div>
+                                                        <span className="text-[8px] font-mono text-primary/70 truncate block mt-1" title={getSellerMiQrUrl(s.codigo)}>
+                                                            {getSellerMiQrUrl(s.codigo).replace(/^https?:\/\//, '')}
+                                                        </span>
                                                     </button>
                                                     <div className="absolute right-2 top-1/2 -translate-y-1/2 flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
                                                         <button
@@ -2002,6 +2035,55 @@ export default function AdminDashboard() {
                                                 <CreditCard className="text-primary" size={24} />
                                                 <h3 className="text-xl font-black uppercase italic tracking-tighter">Datos Bancarios: {s.nombre}</h3>
                                             </div>
+
+                                            {/* Enlace Mi QR específico del vendedor */}
+                                            {s.codigo && (
+                                                <div className="mb-6 bg-primary/5 border border-primary/20 rounded-3xl p-5 flex flex-col lg:flex-row lg:items-center gap-5 justify-between">
+                                                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                                                        <div className="w-10 h-10 rounded-xl bg-primary/20 text-primary flex items-center justify-center shrink-0">
+                                                            <QrCode size={18} />
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-1">
+                                                                Enlace Mi QR de {s.nombre}
+                                                            </p>
+                                                            <p className="text-xs font-mono text-white/85 break-all">
+                                                                {getSellerMiQrUrl(s.codigo)}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                    <div id="admin-seller-mi-qr" className="bg-white p-3 rounded-2xl shrink-0 self-center">
+                                                        <QRCodeSVG value={getSellerMiQrUrl(s.codigo)} size={96} level="M" />
+                                                    </div>
+                                                    <div className="flex flex-wrap gap-2 shrink-0">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                navigator.clipboard.writeText(getSellerMiQrUrl(s.codigo));
+                                                                alert('Enlace Mi QR copiado: ' + getSellerMiQrUrl(s.codigo));
+                                                            }}
+                                                            className="px-4 py-2.5 rounded-xl bg-primary text-[#050B1C] text-[10px] font-black uppercase tracking-widest flex items-center gap-2 hover:brightness-110 transition-all"
+                                                        >
+                                                            <Copy size={14} /> Copiar enlace
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => downloadSellerMiQrSvg('admin-seller-mi-qr', s.codigo)}
+                                                            className="px-4 py-2.5 rounded-xl bg-green-500/20 text-green-400 border border-green-500/30 text-[10px] font-black uppercase tracking-widest flex items-center gap-2 hover:bg-green-500/30 transition-all"
+                                                        >
+                                                            <Download size={14} /> Descargar QR
+                                                        </button>
+                                                        <a
+                                                            href={getSellerMiQrUrl(s.codigo)}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="px-4 py-2.5 rounded-xl bg-white/10 text-white text-[10px] font-black uppercase tracking-widest flex items-center gap-2 hover:bg-white/20 transition-all"
+                                                        >
+                                                            <ExternalLink size={14} /> Abrir
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            )}
 
                                             {s.datos_bancarios_completados ? (
                                                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-6">
@@ -2856,6 +2938,44 @@ export default function AdminDashboard() {
                                             <option value="comercio_a03" className="bg-[#050B1C]">Comercio Asociado A03 (15% Contacto Digital)</option>
                                         </select>
                                     </div>
+                                    {editingSeller.codigo && (
+                                        <div className="bg-primary/5 border border-primary/20 rounded-2xl p-4 flex gap-4 items-center">
+                                            <div id="admin-edit-seller-mi-qr" className="bg-white p-2 rounded-xl shrink-0">
+                                                <QRCodeSVG value={getSellerMiQrUrl(editingSeller.codigo)} size={78} level="M" />
+                                            </div>
+                                            <div className="min-w-0 flex-1 space-y-2">
+                                                <p className="text-[10px] font-black uppercase tracking-widest text-primary">Enlace Mi QR del vendedor</p>
+                                                <p className="text-[10px] font-mono text-white/85 break-all">{getSellerMiQrUrl(editingSeller.codigo)}</p>
+                                                <div className="flex flex-wrap gap-2 pt-1">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            navigator.clipboard.writeText(getSellerMiQrUrl(editingSeller.codigo));
+                                                            alert('Enlace Mi QR copiado: ' + getSellerMiQrUrl(editingSeller.codigo));
+                                                        }}
+                                                        className="px-3 py-2 rounded-xl bg-primary text-[#050B1C] text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5"
+                                                    >
+                                                        <Copy size={12} /> Copiar
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => downloadSellerMiQrSvg('admin-edit-seller-mi-qr', editingSeller.codigo)}
+                                                        className="px-3 py-2 rounded-xl bg-green-500/20 text-green-400 border border-green-500/30 text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 hover:bg-green-500/30"
+                                                    >
+                                                        <Download size={12} /> Descargar QR
+                                                    </button>
+                                                    <a
+                                                        href={getSellerMiQrUrl(editingSeller.codigo)}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="px-3 py-2 rounded-xl bg-white/10 text-white text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 hover:bg-white/20"
+                                                    >
+                                                        <ExternalLink size={12} /> Abrir
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
                                     {newSeller.modalidad === 'comercio_a03' && (
                                         <div>
                                             <label className="text-[10px] font-black uppercase tracking-widest text-white/20 mb-2 block ml-1">Nombre del Negocio (para el acuerdo)</label>

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Script from "next/script";
 import { motion, AnimatePresence } from "framer-motion";
+import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 import {
     User,
     Briefcase,
@@ -27,8 +29,11 @@ import {
     Camera,
     ClipboardList,
     BadgeCheck,
+    Lock,
+    CreditCard,
 } from "lucide-react";
 import { formatPhoneEcuador } from "@/lib/utils";
+import { resolvePlan, calculateOrderAmounts } from "@/lib/plans";
 import { MenuScannerSection, MenuData } from "@/components/MenuScannerSection";
 import { MenuDisplay } from "@/components/MenuDisplay";
 
@@ -65,6 +70,7 @@ const STEPS = [
     { id: 2, label: "Perfil", icon: Briefcase },
     { id: 3, label: "Redes", icon: Globe },
     { id: 4, label: "Revisar", icon: ClipboardList },
+    { id: 5, label: "Pago", icon: CreditCard },
 ];
 
 // ─── Componente principal ───────────────────────────────────────────────────
@@ -74,6 +80,9 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
     const [isSuccess, setIsSuccess] = useState(false);
     const [generatedSlug, setGeneratedSlug] = useState("");
 
+    // Si el código viene en la URL (/mi-qr/CODIGO), queda bloqueado a ese vendedor.
+    const isLockedSellerCode = Boolean(refCode && refCode !== "general");
+
     // Estado para código de vendedor ingresado manualmente o vía URL
     const [sellerCodeInput, setSellerCodeInput] = useState<string>(
         refCode && refCode !== "general" ? refCode : ""
@@ -82,6 +91,13 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
     const [resolvedSellerId, setResolvedSellerId] = useState<number | null>(null);
     const [sellerName, setSellerName] = useState<string | null>(null);
     const [sellerResolved, setSellerResolved] = useState(false);
+
+    // Pago (mismo flujo que /admin/vendedor: transferencia, PayPhone y PayPal)
+    const [paymentMethod, setPaymentMethod] = useState<"transfer" | "payphone" | "paypal">("transfer");
+    const [receipt, setReceipt] = useState<File | null>(null);
+    const [payphoneInitialized, setPayphoneInitialized] = useState(false);
+    const [paymentError, setPaymentError] = useState<string | null>(null);
+    const [completionInfo, setCompletionInfo] = useState<{ status: "pending" | "confirmed"; method: string } | null>(null);
 
     // Form data
     const [formData, setFormData] = useState({
@@ -262,8 +278,17 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
 
     const nextStep = (e?: React.MouseEvent) => {
         if (e) e.preventDefault();
-        if (step === 1 && !validateStep1()) return;
-        setStep((prev) => Math.min(prev + 1, 4));
+        if (step === 1) {
+            if (!validateStep1()) return;
+            if (isLockedSellerCode) {
+                if (!sellerResolved || isValidatingSeller) return;
+                if (!resolvedSellerId) {
+                    setErrors((prev) => ({ ...prev, seller: "El código de asesor de este enlace no es válido." }));
+                    return;
+                }
+            }
+        }
+        setStep((prev) => Math.min(prev + 1, STEPS.length));
     };
 
     const prevStep = (e?: React.MouseEvent) => {
@@ -271,103 +296,297 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
         setStep((prev) => Math.max(prev - 1, 1));
     };
 
-    // ── Submit ───────────────────────────────────────────────────────────────
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
+    // ── Helpers de pago / registro ───────────────────────────────────────────
+    const uploadFile = async (file: File, slug: string): Promise<string | null> => {
+        try {
+            const uploadFormData = new FormData();
+            uploadFormData.append("file", file);
+            uploadFormData.append("slug", slug);
+            const res = await fetch("/api/upload", { method: "POST", body: uploadFormData });
+            if (!res.ok) return null;
+            const data = await res.json();
+            return data.url || null;
+        } catch {
+            return null;
+        }
+    };
+
+    const getFinalName = () =>
+        formData.tipo_perfil === "negocio"
+            ? formData.nombre_negocio
+            : `${formData.nombres} ${formData.apellidos}`;
+
+    const createSlug = (finalNombre: string) => {
+        const cleanName = finalNombre
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^a-z0-9]/g, "-")
+            .replace(/-+/g, "-")
+            .replace(/^-|-$/g, "");
+        return `${cleanName}-${Math.random().toString(36).substring(2, 6)}`;
+    };
+
+    const buildRegistrationPayload = (params: {
+        slug: string;
+        finalNombre: string;
+        photoUrl: string | null;
+        receiptUrl?: string | null;
+        status: string;
+        paymentMethod: string;
+        preRegister?: boolean;
+    }) => ({
+        tipo_perfil: formData.tipo_perfil,
+        nombres: formData.tipo_perfil === "persona" ? formData.nombres : null,
+        apellidos: formData.tipo_perfil === "persona" ? formData.apellidos : null,
+        nombre_negocio: formData.tipo_perfil === "negocio" ? formData.nombre_negocio : null,
+        contacto_nombre: formData.tipo_perfil === "negocio" ? formData.contacto_nombre : null,
+        contacto_apellido: formData.tipo_perfil === "negocio" ? formData.contacto_apellido : null,
+        nombre: params.finalNombre,
+        email: formData.email,
+        whatsapp: formatPhoneEcuador(formData.whatsapp),
+        profesion: formData.profession || null,
+        empresa: formData.company || null,
+        bio: formData.bio || null,
+        direccion: formData.address || null,
+        productos_servicios: formData.productos_servicios || null,
+        etiquetas: formData.etiquetas || null,
+        web: normalizeSocialLink(formData.web),
+        google_business: normalizeSocialLink(formData.google_business),
+        instagram: normalizeSocialLink(formData.instagram, "instagram.com"),
+        linkedin: normalizeSocialLink(formData.linkedin, "linkedin.com"),
+        facebook: normalizeSocialLink(formData.facebook, "facebook.com"),
+        tiktok: normalizeSocialLink(formData.tiktok, "tiktok.com"),
+        youtube: normalizeSocialLink(formData.youtube, "youtube.com"),
+        x: normalizeSocialLink(formData.x, "x.com"),
+        menu_digital: formData.menu_digital || null,
+        menu_data: menuData || null,
+        plan: "digital",
+        status: params.status,
+        payment_method: params.paymentMethod,
+        template_id: "classic",
+        foto_url: params.photoUrl,
+        comprobante_url: params.receiptUrl || null,
+        slug: params.slug,
+        seller_id: resolvedSellerId || null,
+        seller_code: sellerCodeInput.trim() || null,
+        from_seller_panel: true,
+        pre_register: params.preRegister === true,
+    });
+
+    const registerContact = async (payload: Record<string, any>) => {
+        const response = await fetch("/api/vcard/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(result.error || "Error al registrar el contacto");
+        }
+        return result;
+    };
+
+    // ── Submit: Transferencia ────────────────────────────────────────────────
+    const handleTransferSubmit = async (e?: React.FormEvent) => {
+        if (e) e.preventDefault();
         setIsSubmitting(true);
+        setPaymentError(null);
 
         try {
-            let photoUrl: string | null = null;
+            const finalNombre = getFinalName();
+            const slug = createSlug(finalNombre);
+            const photoUrl = formData.photo ? await uploadFile(formData.photo, slug) : null;
+            const receiptUrl = receipt ? await uploadFile(receipt, slug) : null;
 
-            // Subir foto si fue proporcionada (opcional)
-            if (formData.photo) {
-                const uploadFormData = new FormData();
-                uploadFormData.append("file", formData.photo);
-                const tempSlug = `pedir-${Date.now()}`;
-                uploadFormData.append("slug", tempSlug);
-
-                const uploadRes = await fetch("/api/upload", {
-                    method: "POST",
-                    body: uploadFormData,
-                });
-                if (uploadRes.ok) {
-                    const uploadData = await uploadRes.json();
-                    photoUrl = uploadData.url;
-                }
-            }
-
-            const finalNombre =
-                formData.tipo_perfil === "negocio"
-                    ? formData.nombre_negocio
-                    : `${formData.nombres} ${formData.apellidos}`;
-
-            const cleanName = finalNombre
-                .toLowerCase()
-                .normalize("NFD")
-                .replace(/[\u0300-\u036f]/g, "")
-                .replace(/[^a-z0-9]/g, "-")
-                .replace(/-+/g, "-")
-                .replace(/^-|-$/g, "");
-            const slug = `${cleanName}-${Math.random().toString(36).substring(2, 6)}`;
-
-            const payload = {
-                tipo_perfil: formData.tipo_perfil,
-                nombres: formData.tipo_perfil === "persona" ? formData.nombres : null,
-                apellidos: formData.tipo_perfil === "persona" ? formData.apellidos : null,
-                nombre_negocio: formData.tipo_perfil === "negocio" ? formData.nombre_negocio : null,
-                contacto_nombre: formData.tipo_perfil === "negocio" ? formData.contacto_nombre : null,
-                contacto_apellido: formData.tipo_perfil === "negocio" ? formData.contacto_apellido : null,
-                nombre: finalNombre,
-                email: formData.email,
-                whatsapp: formatPhoneEcuador(formData.whatsapp),
-                profesion: formData.profession || null,
-                empresa: formData.company || null,
-                bio: formData.bio || null,
-                direccion: formData.address || null,
-                productos_servicios: formData.productos_servicios || null,
-                etiquetas: formData.etiquetas || null,
-                web: normalizeSocialLink(formData.web),
-                google_business: normalizeSocialLink(formData.google_business),
-                instagram: normalizeSocialLink(formData.instagram, "instagram.com"),
-                linkedin: normalizeSocialLink(formData.linkedin, "linkedin.com"),
-                facebook: normalizeSocialLink(formData.facebook, "facebook.com"),
-                tiktok: normalizeSocialLink(formData.tiktok, "tiktok.com"),
-                youtube: normalizeSocialLink(formData.youtube, "youtube.com"),
-                x: normalizeSocialLink(formData.x, "x.com"),
-                menu_digital: formData.menu_digital || null,
-                menu_data: menuData || null,
-
-                // Campos forzados para este formulario
-                plan: "digital",
-                status: "pendiente",          // ← SIEMPRE pendiente hasta confirmar pago
-                payment_method: "por_confirmar",
-                template_id: "classic",
-                foto_url: photoUrl,
-                slug: slug,
-                seller_id: resolvedSellerId || null,  // ← del ref de la URL o input resuelto
-                seller_code: sellerCodeInput.trim() || null, // ← envía el código escrito explícito
-            };
-
-            const response = await fetch("/api/vcard/register", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload),
-            });
-
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.error || "Error al registrar el contacto");
-            }
+            await registerContact(
+                buildRegistrationPayload({
+                    slug,
+                    finalNombre,
+                    photoUrl,
+                    receiptUrl,
+                    status: "pendiente",
+                    paymentMethod: "transfer",
+                })
+            );
 
             setGeneratedSlug(slug);
+            setCompletionInfo({ status: "pending", method: "transfer" });
             setIsSuccess(true);
         } catch (err: any) {
-            alert(`Error: ${err.message || "Ocurrió un error inesperado"}`);
+            setPaymentError(err.message || "Ocurrió un error inesperado");
         } finally {
             setIsSubmitting(false);
         }
     };
+
+    // ── Submit: PayPal ───────────────────────────────────────────────────────
+    const handlePaypalApproved = async (orderId?: string) => {
+        setIsSubmitting(true);
+        setPaymentError(null);
+        try {
+            const finalNombre = getFinalName();
+            const slug = createSlug(finalNombre);
+            const photoUrl = formData.photo ? await uploadFile(formData.photo, slug) : null;
+
+            await registerContact(
+                buildRegistrationPayload({
+                    slug,
+                    finalNombre,
+                    photoUrl,
+                    receiptUrl: null,
+                    status: "pagado",
+                    paymentMethod: "paypal",
+                })
+            );
+
+            // Verificar la orden PayPal en servidor y enviar directo el Contacto Digital al cliente
+            let verified = false;
+            if (orderId) {
+                try {
+                    const verifyRes = await fetch("/api/paypal/verify", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ orderId, email: formData.email }),
+                    });
+                    const verifyData = await verifyRes.json();
+                    verified = Boolean(verifyRes.ok && verifyData.success && verifyData.delivered);
+                } catch (verifyErr) {
+                    console.warn("No se pudo verificar PayPal en servidor:", verifyErr);
+                }
+            }
+
+            setGeneratedSlug(slug);
+            setCompletionInfo({ status: verified ? "confirmed" : "pending", method: "paypal" });
+            setIsSuccess(true);
+        } catch (err: any) {
+            setPaymentError(err.message || "No se pudo registrar el pedido después del pago PayPal.");
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    // ── PayPhone Box v1.1 (mismo flujo que /registro?from=vendedor) ──────────
+    useEffect(() => {
+        if (step !== 5 || paymentMethod !== "payphone") return;
+
+        const initPayphone = async () => {
+            const PBox = (window as any).PPaymentButtonBox;
+            const container = document.getElementById("pp-button-miqr");
+            if (!PBox || !container) return;
+
+            setPaymentError(null);
+            try {
+                const finalNombre = getFinalName();
+                const slug = createSlug(finalNombre);
+                const photoUrl = formData.photo ? await uploadFile(formData.photo, slug) : null;
+
+                // 1. Pre-registro temporal (sin aviso interno todavía)
+                await registerContact(
+                    buildRegistrationPayload({
+                        slug,
+                        finalNombre,
+                        photoUrl,
+                        receiptUrl: null,
+                        status: "pendiente",
+                        paymentMethod: "payphone",
+                        preRegister: true,
+                    })
+                );
+
+                // 2. Preparar pedido en servidor
+                let prepared: any = null;
+                try {
+                    const prepRes = await fetch("/api/orders/prepare", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            plan: "digital",
+                            email: formData.email,
+                            seller_id: resolvedSellerId,
+                            seller_code: sellerCodeInput.trim() || null,
+                            payment_method: "payphone",
+                        }),
+                    });
+                    const prepData = await prepRes.json();
+                    if (prepRes.ok && prepData.success) prepared = prepData.order;
+                } catch (e) {
+                    console.warn("No se pudo preparar el pedido en servidor:", e);
+                }
+
+                const resolved = resolvePlan("digital");
+                if (!resolved) throw new Error("Plan inválido");
+
+                const amounts = calculateOrderAmounts(resolved, "payphone");
+                const amountInCents = prepared?.amountInCents ?? Math.round(amounts.totalAmount * 100);
+                const amountWithTaxInCents = prepared?.amountWithoutTaxInCents ?? Math.round(amounts.baseAmount * 100);
+                const taxInCents = prepared?.taxInCents ?? Math.round(amounts.taxAmount * 100);
+                const serviceInCents = prepared?.gatewayFeeInCents ?? Math.round(amounts.gatewayFeeAmount * 100);
+                const transactionId = String(prepared?.clientTransactionId ?? `miqr_${Date.now()}_${formData.email}`).slice(0, 50);
+                const currentUrl = typeof window !== "undefined"
+                    ? `${window.location.origin}/mi-qr/${encodeURIComponent(sellerCodeInput || "general")}`
+                    : "https://activaqr.com/mi-qr/general";
+
+                container.innerHTML = "";
+                const ppb = new PBox({
+                    token: process.env.NEXT_PUBLIC_PAYPHONE_TOKEN,
+                    // PayPhone exige: amount = amountWithoutTax + amountWithTax + tax + service + tip
+                    amount: amountInCents,
+                    amountWithoutTax: 0,
+                    amountWithTax: amountWithTaxInCents,
+                    tax: taxInCents,
+                    service: serviceInCents,
+                    tip: 0,
+                    currency: "USD",
+                    clientTransactionId: transactionId,
+                    storeId: process.env.NEXT_PUBLIC_PAYPHONE_STORE_ID,
+                    reference: `Contacto Digital - ${finalNombre}`,
+                    lang: "es",
+                    responseUrl: currentUrl,
+                    cancellationUrl: currentUrl,
+                    onComplete: async (model: any) => {
+                        setIsSubmitting(true);
+                        try {
+                            const verifyRes = await fetch("/api/payphone/verify", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                    id: model.id,
+                                    clientTransactionId: model.clientTransactionId || transactionId,
+                                    email: formData.email,
+                                }),
+                            });
+                            const verifyData = await verifyRes.json();
+                            if (verifyRes.ok && verifyData.success) {
+                                setCompletionInfo({ status: "confirmed", method: "payphone" });
+                            } else {
+                                setCompletionInfo({ status: "pending", method: "payphone" });
+                            }
+                            setGeneratedSlug(slug);
+                            setIsSuccess(true);
+                        } catch {
+                            setCompletionInfo({ status: "pending", method: "payphone" });
+                            setGeneratedSlug(slug);
+                            setIsSuccess(true);
+                        } finally {
+                            setIsSubmitting(false);
+                        }
+                    },
+                    onCancel: () => {
+                        console.log("Pago PayPhone cancelado por el usuario");
+                    },
+                });
+
+                ppb.render("pp-button-miqr");
+            } catch (err: any) {
+                setPaymentError(err.message || "Error preparando el pago con PayPhone.");
+            }
+        };
+
+        const timer = setTimeout(initPayphone, 500);
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [step, paymentMethod, payphoneInitialized]);
 
     // ── Pantalla de éxito ────────────────────────────────────────────────────
     if (isSuccess) {
@@ -383,11 +602,18 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
                         <BadgeCheck className="w-12 h-12 text-[#f66739]" />
                     </div>
                     <h1 className="text-3xl md:text-4xl font-black tracking-tight">
-                        ¡Pedido{" "}
-                        <span className="text-[#f66739]">Recibido!</span>
+                        {completionInfo?.status === "confirmed" ? (
+                            <>¡Pago <span className="text-[#f66739]">Confirmado!</span></>
+                        ) : (
+                            <>¡Pedido <span className="text-[#f66739]">Recibido!</span></>
+                        )}
                     </h1>
                     <p className="text-white/70 text-lg leading-relaxed max-w-md">
-                        Tu información ha sido registrada correctamente. En cuanto confirmemos tu pago, activaremos tu <strong className="text-white">Contacto Profesional Digital</strong> y te lo enviaremos por correo.
+                        {completionInfo?.status === "confirmed"
+                            ? <>Tu pago fue confirmado correctamente. Te enviaremos tu <strong className="text-white">Contacto Profesional Digital</strong> por correo.</>
+                            : completionInfo?.method === "paypal"
+                                ? <>Recibimos tu pago por PayPal y lo estamos verificando. En cuanto se confirme, activaremos tu <strong className="text-white">Contacto Profesional Digital</strong> y te lo enviaremos por correo.</>
+                                : <>Tu información ha sido registrada correctamente. En cuanto confirmemos tu pago, activaremos tu <strong className="text-white">Contacto Profesional Digital</strong> y te lo enviaremos por correo.</>}
                     </p>
 
                     <div className="w-full bg-white/5 border border-white/10 rounded-2xl p-6 text-left space-y-3">
@@ -396,13 +622,21 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
                             <div className="w-6 h-6 rounded-full bg-[#f66739]/20 flex items-center justify-center flex-shrink-0 mt-0.5">
                                 <span className="text-[#f66739] text-xs font-black">1</span>
                             </div>
-                            <p className="text-white/70 text-sm">Realiza el pago de <strong className="text-white">$35</strong> según las instrucciones de tu asesor ActivaQR.</p>
+                            <p className="text-white/70 text-sm">
+                                {completionInfo?.status === "confirmed"
+                                    ? "Pago confirmado. Tu pedido ya está en proceso."
+                                    : completionInfo?.method === "paypal"
+                                        ? "Pago enviado por PayPal. Estamos verificándolo."
+                                        : completionInfo?.method === "payphone"
+                                            ? "Pago recibido. Estamos verificando la confirmación de PayPhone."
+                                            : "Pedido y comprobante registrados. Estamos verificando tu transferencia."}
+                            </p>
                         </div>
                         <div className="flex items-start gap-3">
                             <div className="w-6 h-6 rounded-full bg-[#f66739]/20 flex items-center justify-center flex-shrink-0 mt-0.5">
                                 <span className="text-[#f66739] text-xs font-black">2</span>
                             </div>
-                            <p className="text-white/70 text-sm">Envianos el comprobante por WhatsApp para confirmar.</p>
+                            <p className="text-white/70 text-sm">Si necesitas ayuda, puedes escribirnos por WhatsApp indicando tu correo.</p>
                         </div>
                         <div className="flex items-start gap-3">
                             <div className="w-6 h-6 rounded-full bg-[#f66739]/20 flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -421,12 +655,15 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
                         <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
                         </svg>
-                        Enviar comprobante por WhatsApp
+                        Consultar por WhatsApp
                     </a>
                 </motion.div>
             </div>
         );
     }
+
+    const digitalPlan = resolvePlan("digital");
+    const digitalAmounts = digitalPlan ? calculateOrderAmounts(digitalPlan, paymentMethod) : null;
 
     // ── Render principal ────────────────────────────────────────────────────
     return (
@@ -502,7 +739,15 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
 
             {/* Card contenedor */}
             <div className="bg-white/[0.03] border border-white/10 rounded-3xl p-6 md:p-10">
-                <form onSubmit={handleSubmit}>
+                <form
+                    onSubmit={(e) => {
+                        if (step === 5 && paymentMethod === "transfer") {
+                            handleTransferSubmit(e);
+                        } else {
+                            e.preventDefault();
+                        }
+                    }}
+                >
                     <AnimatePresence mode="wait">
                         {/* ─── PASO 1: Datos de contacto ─────────────────── */}
                         {step === 1 && (
@@ -521,18 +766,26 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
 
                                 {/* ─── Campo Código de Asesor/Vendedor ─── */}
                                 <div>
-                                    <label className="block text-xs font-bold text-white/60 uppercase tracking-wider mb-1.5">
+                                    <label className="flex items-center gap-2 text-xs font-bold text-white/60 uppercase tracking-wider mb-1.5">
+                                        {isLockedSellerCode && <Lock className="w-3.5 h-3.5 text-[#f66739]" />}
                                         Código de Asesor / Vendedor
-                                        <span className="text-white/30 normal-case font-normal ml-1">(opcional)</span>
+                                        <span className="text-white/30 normal-case font-normal ml-1">
+                                            {isLockedSellerCode ? "(bloqueado al vendedor de este QR)" : "(opcional)"}
+                                        </span>
                                     </label>
                                     <div className="relative">
                                         <input
                                             type="text"
                                             value={sellerCodeInput}
-                                            onChange={(e) => setSellerCodeInput(e.target.value.toUpperCase())}
+                                            onChange={(e) => {
+                                                if (!isLockedSellerCode) setSellerCodeInput(e.target.value.toUpperCase());
+                                            }}
+                                            readOnly={isLockedSellerCode}
                                             placeholder="Ej: 007, 001, JUAN..."
                                             maxLength={20}
                                             className={`w-full bg-white/5 border rounded-xl px-4 py-3 pr-12 text-white placeholder-white/25 focus:outline-none transition-colors font-mono tracking-widest ${
+                                                isLockedSellerCode ? "cursor-not-allowed opacity-80" : ""
+                                            } ${
                                                 sellerCodeInput && sellerResolved
                                                     ? resolvedSellerId
                                                         ? "border-green-500/50 focus:border-green-500/70"
@@ -555,11 +808,16 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
                                     </div>
                                     {/* Feedback del vendedor */}
                                     {sellerCodeInput && sellerResolved && !isValidatingSeller && (
-                                        <p className={`text-xs mt-1.5 font-semibold ${resolvedSellerId ? "text-green-400" : "text-white/40"}`}>
+                                        <p className={`text-xs mt-1.5 font-semibold ${resolvedSellerId ? "text-green-400" : "text-red-400"}`}>
                                             {resolvedSellerId
                                                 ? `✓ Asesor confirmado: ${sellerName}`
-                                                : "Código no encontrado — se registrará como Venta Directa"}
+                                                : isLockedSellerCode
+                                                    ? "Código de asesor no encontrado. Este enlace no es válido."
+                                                    : "Código no encontrado — se registrará como Venta Directa"}
                                         </p>
+                                    )}
+                                    {errors.seller && (
+                                        <p className="text-red-400 text-xs mt-1">{errors.seller}</p>
                                     )}
                                     {!sellerCodeInput && (
                                         <p className="text-white/30 text-xs mt-1">
@@ -1023,9 +1281,236 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
                                 {/* Aviso de pago */}
                                 <div className="bg-[#f66739]/5 border border-[#f66739]/20 rounded-2xl p-5">
                                     <p className="text-sm text-white/70 leading-relaxed">
-                                        Al hacer clic en <strong className="text-white">Enviar Pedido</strong>, tu información quedará registrada y pendiente de activación. Tu asesor te indicará cómo realizar el pago de <strong className="text-[#f66739]">$35</strong>. Una vez confirmado, activaremos tu contacto digital.
+                                        Al continuar podrás pagar con <strong className="text-white">transferencia, PayPhone o PayPal</strong>. Una vez confirmado el pago, activaremos tu contacto digital.
                                     </p>
                                 </div>
+                            </motion.div>
+                        )}
+
+                        {/* ─── PASO 5: Pago ─────────────────────────────── */}
+                        {step === 5 && (
+                            <motion.div
+                                key="step5"
+                                initial={{ opacity: 0, x: 30 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                exit={{ opacity: 0, x: -30 }}
+                                transition={{ duration: 0.25 }}
+                                className="space-y-6"
+                            >
+                                <div>
+                                    <h2 className="text-xl font-black mb-1">Método de pago</h2>
+                                    <p className="text-white/50 text-sm">Elige cómo quieres pagar tu Contacto Digital.</p>
+                                </div>
+
+                                {digitalAmounts && (
+                                    <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5 text-xs text-white/70">
+                                        <div className="flex justify-between gap-4">
+                                            <span>Plan</span>
+                                            <span className="text-white font-bold">Contacto Digital</span>
+                                        </div>
+                                        <div className="flex justify-between gap-4">
+                                            <span>Base</span>
+                                            <span>${digitalAmounts.baseAmount.toFixed(2)} USD</span>
+                                        </div>
+                                        <div className="flex justify-between gap-4">
+                                            <span>IVA (15%)</span>
+                                            <span>${digitalAmounts.taxAmount.toFixed(2)} USD</span>
+                                        </div>
+                                        {paymentMethod === "payphone" && (
+                                            <div className="flex justify-between gap-4">
+                                                <span>Tarjeta PayPhone (5.6%)</span>
+                                                <span>${digitalAmounts.gatewayFeeAmount.toFixed(2)} USD</span>
+                                            </div>
+                                        )}
+                                        <div className="flex justify-between gap-4 border-t border-white/10 pt-2 mt-1 text-base font-black text-[#f66739]">
+                                            <span>Total a pagar</span>
+                                            <span>${digitalAmounts.totalAmount.toFixed(2)} USD</span>
+                                        </div>
+                                        {resolvedSellerId && (
+                                            <p className="text-[10px] text-white/30 uppercase tracking-widest pt-1">
+                                                Asesor: {sellerName} · {sellerCodeInput}
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
+
+                                <div className="flex bg-white/5 p-1 rounded-2xl border border-white/10">
+                                    {[
+                                        { id: "transfer", label: "Transferencia" },
+                                        { id: "payphone", label: "PayPhone" },
+                                        { id: "paypal", label: "PayPal" },
+                                    ].map((m) => (
+                                        <button
+                                            key={m.id}
+                                            type="button"
+                                            onClick={() => {
+                                                setPaymentError(null);
+                                                setPaymentMethod(m.id as "transfer" | "payphone" | "paypal");
+                                            }}
+                                            className={`flex-1 py-3 px-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all ${
+                                                paymentMethod === m.id
+                                                    ? "bg-[#f66739] text-white shadow-lg shadow-[#f66739]/20"
+                                                    : "text-white/50 hover:text-white hover:bg-white/5"
+                                            }`}
+                                        >
+                                            {m.label}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                {paymentError && (
+                                    <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-bold px-4 py-3 rounded-xl">
+                                        {paymentError}
+                                    </div>
+                                )}
+
+                                <AnimatePresence mode="wait">
+                                    {paymentMethod === "transfer" ? (
+                                        <motion.div
+                                            key="pay-transfer"
+                                            initial={{ opacity: 0, y: 10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, y: -10 }}
+                                            className="grid grid-cols-1 md:grid-cols-2 gap-6"
+                                        >
+                                            <div className="bg-white/5 border border-white/10 p-5 rounded-2xl space-y-3 text-sm">
+                                                <h3 className="text-[#f66739] font-black uppercase italic tracking-tight text-lg">Datos del Banco de Loja</h3>
+                                                <div>
+                                                    <p className="text-[9px] font-black text-white/30 uppercase tracking-widest">Titular</p>
+                                                    <p className="font-bold text-white">Cristhopher Abel Reyes Pardo</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-[9px] font-black text-white/30 uppercase tracking-widest">Cédula</p>
+                                                    <p className="font-bold text-white">1105106866</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-[9px] font-black text-white/30 uppercase tracking-widest">Número de Cuenta (Ahorros)</p>
+                                                    <p className="font-black text-lg text-[#f66739]">2901861882</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-[9px] font-black text-white/30 uppercase tracking-widest">Correo para notificación</p>
+                                                    <p className="text-xs font-bold text-white/80">cristhopheryeah113@gmail.com</p>
+                                                </div>
+                                            </div>
+
+                                            <div className="space-y-4">
+                                                <div className="bg-white/5 border border-white/10 p-4 rounded-2xl text-[11px] text-white/60 leading-relaxed">
+                                                    Realiza la transferencia por el total mostrado y sube el comprobante. Tu pedido quedará <strong className="text-white">pendiente hasta verificación</strong>.
+                                                </div>
+                                                <label className="relative min-h-[150px] rounded-2xl bg-white/5 border border-dashed border-white/20 flex flex-col items-center justify-center p-5 cursor-pointer hover:bg-white/10 transition-all overflow-hidden">
+                                                    <input
+                                                        type="file"
+                                                        accept="image/*,application/pdf"
+                                                        className="absolute inset-0 opacity-0 cursor-pointer"
+                                                        onChange={(e) => setReceipt(e.target.files?.[0] || null)}
+                                                    />
+                                                    {receipt ? (
+                                                        <div className="text-center space-y-2 relative z-10">
+                                                            <div className="w-10 h-10 rounded-full bg-[#f66739]/20 text-[#f66739] flex items-center justify-center mx-auto">
+                                                                <Check size={20} />
+                                                            </div>
+                                                            <p className="text-[10px] font-black uppercase text-white break-all">{receipt.name}</p>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="text-center space-y-2">
+                                                            <div className="w-10 h-10 rounded-full bg-white/10 text-white/40 flex items-center justify-center mx-auto">
+                                                                <Upload size={20} />
+                                                            </div>
+                                                            <p className="text-[10px] font-black uppercase text-white/40">Subir comprobante</p>
+                                                        </div>
+                                                    )}
+                                                </label>
+                                                {receipt && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setReceipt(null)}
+                                                        className="text-xs text-red-400 hover:text-red-300"
+                                                    >
+                                                        Quitar comprobante
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </motion.div>
+                                    ) : paymentMethod === "payphone" ? (
+                                        <motion.div
+                                            key="pay-payphone"
+                                            initial={{ opacity: 0, y: 10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, y: -10 }}
+                                            className="bg-white/5 border border-white/10 p-8 rounded-2xl text-center"
+                                        >
+                                            <div className="w-16 h-16 bg-[#ff6f00]/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                                                <Smartphone className="text-[#ff6f00]" size={32} />
+                                            </div>
+                                            <h3 className="text-xl font-black uppercase italic tracking-tighter mb-2 text-white">Pago Seguro con PayPhone</h3>
+                                            <p className="text-sm text-white/50 mb-6">Paga con cualquier tarjeta de crédito o débito de forma segura.</p>
+                                            <div id="pp-button-miqr" className="min-h-[50px] flex justify-center">
+                                                <div className="animate-pulse bg-white/5 h-12 w-full rounded-lg flex items-center justify-center text-white/40 font-bold uppercase text-[10px] tracking-widest">
+                                                    <Loader2 className="animate-spin mr-2" /> Cargando botón de pago...
+                                                </div>
+                                            </div>
+                                            <p className="text-[10px] text-white/50 mt-4 uppercase font-black tracking-widest">La transacción es procesada por PayPhone.</p>
+                                        </motion.div>
+                                    ) : (
+                                        <motion.div
+                                            key="pay-paypal"
+                                            initial={{ opacity: 0, y: 10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, y: -10 }}
+                                            className="bg-white/5 border border-white/10 p-8 rounded-2xl text-center"
+                                        >
+                                            <h3 className="text-xl font-black uppercase italic tracking-tighter mb-2 text-white">Pago con PayPal</h3>
+                                            <p className="text-sm text-white/50 mb-6">Paga de forma segura con tu cuenta PayPal o tarjeta de crédito.</p>
+                                            <div className="relative z-0 max-w-sm mx-auto">
+                                                <PayPalScriptProvider
+                                                    options={{
+                                                        clientId: process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || "test",
+                                                        currency: "USD",
+                                                        intent: "capture",
+                                                        "disable-funding": "paylater,venmo",
+                                                        locale: "es_EC",
+                                                    }}
+                                                >
+                                                    <PayPalButtons
+                                                        style={{ layout: "vertical", shape: "rect" }}
+                                                        createOrder={(data, actions) => {
+                                                            return actions.order.create({
+                                                                intent: "CAPTURE",
+                                                                purchase_units: [
+                                                                    {
+                                                                        amount: {
+                                                                            currency_code: "USD",
+                                                                            value: (digitalAmounts?.totalAmount || 40.25).toFixed(2),
+                                                                        },
+                                                                        description: "Contacto Digital - ActivaQR",
+                                                                        custom_id: formData.email,
+                                                                    },
+                                                                ],
+                                                                application_context: {
+                                                                    shipping_preference: "NO_SHIPPING",
+                                                                    user_action: "PAY_NOW",
+                                                                },
+                                                            } as any);
+                                                        }}
+                                                        onApprove={async (data, actions) => {
+                                                            if (actions.order) {
+                                                                return actions.order.capture().then(() => handlePaypalApproved(data.orderID));
+                                                            }
+                                                            return Promise.reject("Order action not available");
+                                                        }}
+                                                        onError={(err) => {
+                                                            console.error("PayPal error:", err);
+                                                            setPaymentError("No se pudo procesar el pago con PayPal. Intenta nuevamente.");
+                                                        }}
+                                                    />
+                                                </PayPalScriptProvider>
+                                            </div>
+                                            {isSubmitting && (
+                                                <p className="text-xs text-white/50 mt-3">Procesando pago...</p>
+                                            )}
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
                             </motion.div>
                         )}
                     </AnimatePresence>
@@ -1042,16 +1527,16 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
                             Anterior
                         </button>
 
-                        {step < 4 ? (
+                        {step < STEPS.length ? (
                             <button
                                 type="button"
                                 onClick={nextStep}
                                 className="flex items-center gap-2 px-7 py-3 rounded-xl bg-[#f66739] text-white font-black hover:bg-[#e85a2e] transition-all shadow-lg shadow-[#f66739]/25 active:scale-95"
                             >
-                                Siguiente
+                                {step === 4 ? "Ir al pago" : "Siguiente"}
                                 <ArrowRight className="w-4 h-4" />
                             </button>
-                        ) : (
+                        ) : paymentMethod === "transfer" ? (
                             <button
                                 type="submit"
                                 disabled={isSubmitting}
@@ -1069,6 +1554,10 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
                                     </>
                                 )}
                             </button>
+                        ) : (
+                            <p className="text-xs text-white/40 font-semibold text-right">
+                                Completa el pago con el botón de {paymentMethod === "payphone" ? "PayPhone" : "PayPal"}.
+                            </p>
                         )}
                     </div>
                 </form>
@@ -1079,6 +1568,18 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
                 ActivaQR · Contactos Profesionales Digitales · Ecuador{" "}
                 {refCode && refCode !== "general" && `· Referido: ${refCode}`}
             </p>
+
+            <Script
+                src="https://cdn.payphonetodoesposible.com/box/v1.1/payphone-payment-box.js"
+                type="module"
+                strategy="lazyOnload"
+                onLoad={() => setPayphoneInitialized(true)}
+                onError={() => console.error("Error cargando script de PayPhone")}
+            />
+            <link
+                rel="stylesheet"
+                href="https://cdn.payphonetodoesposible.com/box/v1.1/payphone-payment-box.css"
+            />
         </div>
     );
 }

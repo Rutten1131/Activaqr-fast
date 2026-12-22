@@ -3015,8 +3015,22 @@ return (
                                                     }}
                                                     onApprove={async (data, actions) => {
                                                         if (actions.order) {
-                                                            return actions.order.capture().then((details) => {
-                                                                handleFinalSubmit('pagado');
+                                                            return actions.order.capture().then(async () => {
+                                                                await handleFinalSubmit('pagado');
+                                                                if (data.orderID) {
+                                                                    try {
+                                                                        await fetch('/api/paypal/verify', {
+                                                                            method: 'POST',
+                                                                            headers: { 'Content-Type': 'application/json' },
+                                                                            body: JSON.stringify({
+                                                                                orderId: data.orderID,
+                                                                                email: formData.email,
+                                                                            }),
+                                                                        });
+                                                                    } catch (verifyErr) {
+                                                                        console.warn('No se pudo verificar PayPal en servidor:', verifyErr);
+                                                                    }
+                                                                }
                                                             });
                                                         }
                                                         return Promise.reject("Order action not available");

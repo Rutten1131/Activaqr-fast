@@ -2,6 +2,7 @@
 
 import RecorridoTab from "@/components/vendedor/RecorridoTab";
 import CommerceA03Panel from "@/components/vendedor/CommerceA03Panel";
+import SellerMiQrPanel from "@/components/vendedor/SellerMiQrPanel";
 import { resolveSellerModality, calculateA03Commission, getHistoricalPlanFallbackPrice } from "@/lib/plans";
 import { AGREEMENT_VERSIONS } from "@/lib/agreements";
 
@@ -996,6 +997,15 @@ export default function SellerDashboard() {
                             >
                                 <span className="sm:inline">⚡</span> <span className="whitespace-nowrap">Contacto Digital</span>
                             </button>
+                            <button
+                                onClick={() => setActiveTab("qr")}
+                                className={`flex-1 min-w-fit flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-black text-[10px] sm:text-xs uppercase tracking-widest transition-all ${activeTab === "qr"
+                                    ? "bg-primary text-[#050B1C] shadow-lg shadow-primary/30"
+                                    : "text-white/40 hover:text-white/70"
+                                    }`}
+                            >
+                                <span className="sm:inline">📱</span> <span className="whitespace-nowrap">Mi QR</span>
+                            </button>
                         </>
                     )}
                 </div>
@@ -1003,6 +1013,11 @@ export default function SellerDashboard() {
                 {/* ── CONTENIDO COMERCIO A03: MI QR / MI ACUERDO ── */}
                 {isCommerceA03 && (activeTab === "qr" || activeTab === "acuerdo") && (
                     <CommerceA03Panel seller={seller} activeSection={activeTab} />
+                )}
+
+                {/* ── CONTENIDO MI QR PARA VENDEDORES / LÍDERES / ASESORES ── */}
+                {!isCommerceA03 && activeTab === "qr" && (
+                    <SellerMiQrPanel seller={seller} />
                 )}
 
                 {/* ── CONTENIDO DEL TAB GENERAR (Solo modalidades autorizadas) ── */}

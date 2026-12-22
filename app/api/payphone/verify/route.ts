@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { resolvePlan, resolveSellerModality, calculateA03Commission } from '@/lib/plans';
 import { notifyPurchaseReview } from '@/lib/purchase-notifications';
+import { sendVcardToClientNow } from '@/lib/vcard-delivery';
 
 export const dynamic = 'force-dynamic';
 
@@ -212,6 +213,23 @@ export async function POST(req: NextRequest) {
                 });
             } catch (notifyErr) {
                 console.error('[PayPhone Verify] Error al notificar WhatsApp:', notifyErr);
+            }
+
+            // Enviar directamente al cliente su Contacto Digital verificado (sin esperar cron)
+            try {
+                const origin = req.headers.get('origin') || 'https://activaqr.com';
+                const delivery = await sendVcardToClientNow({
+                    reqUrl: req.url,
+                    origin,
+                    registro: orderRow,
+                });
+                if (delivery.success) {
+                    console.log(`[PayPhone Verify] ✅ Contacto Digital enviado directamente a ${orderRow.email}`);
+                } else {
+                    console.warn('[PayPhone Verify] No se pudo enviar directo; queda para reintento:', delivery.error);
+                }
+            } catch (deliveryErr) {
+                console.error('[PayPhone Verify] Error en envío directo al cliente:', deliveryErr);
             }
         }
 

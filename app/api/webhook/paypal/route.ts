@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { notifyCrmPaymentSucceeded } from '@/lib/crm-webhook';
+import { sendVcardToClientNow } from '@/lib/vcard-delivery';
 
 
 export const dynamic = 'force-dynamic';
@@ -31,7 +32,7 @@ export async function POST(req: NextRequest) {
 
                     // Fetch updated user info
                     const [rows] = await pool.execute(
-                        'SELECT nombre, whatsapp FROM registraya_vcard_registros WHERE email = ?',
+                        'SELECT * FROM registraya_vcard_registros WHERE email = ? ORDER BY created_at DESC LIMIT 1',
                         [email]
                     );
                     const users = rows as any[];
@@ -56,6 +57,23 @@ export async function POST(req: NextRequest) {
                             });
                         } catch (notifyErr) {
                             console.error('[PayPal Webhook] Error al notificar WhatsApp:', notifyErr);
+                        }
+
+                        // Enviar directamente al cliente su Contacto Digital verificado (sin esperar cron)
+                        try {
+                            const origin = req.headers.get('origin') || 'https://activaqr.com';
+                            const delivery = await sendVcardToClientNow({
+                                reqUrl: req.url,
+                                origin,
+                                registro: users[0],
+                            });
+                            if (delivery.success) {
+                                console.log(`[PayPal Webhook] ✅ Contacto Digital enviado directamente a ${email}`);
+                            } else {
+                                console.warn('[PayPal Webhook] No se pudo enviar directo; queda para reintento:', delivery.error);
+                            }
+                        } catch (deliveryErr) {
+                            console.error('[PayPal Webhook] Error en envío directo al cliente:', deliveryErr);
                         }
                     } else {
                         console.warn(`[PayPal Webhook] No se encontró ningún registro pendiente para el email: ${email}`);

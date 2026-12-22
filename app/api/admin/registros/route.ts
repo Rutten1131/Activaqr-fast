@@ -3,6 +3,7 @@ import pool from '@/lib/db';
 import { requireAdmin } from '@/lib/auth';
 import { v4 as uuidv4 } from 'uuid';
 import { syncMenuDigitalToRelational } from '@/lib/menuSync';
+import { sendVcardToClientNow } from '@/lib/vcard-delivery';
 
 export const dynamic = 'force-dynamic';
 
@@ -175,8 +176,33 @@ export async function PATCH(req: NextRequest) {
         }
 
         // Fetch updated record
-        const [rows] = await pool.execute('SELECT * FROM registraya_vcard_registros WHERE id = ?', [id]);
-        return NextResponse.json({ data: rows });
+        const [rows]: any = await pool.execute('SELECT * FROM registraya_vcard_registros WHERE id = ?', [id]);
+
+        // Cuando el admin verifica manualmente el pago y lo marca como "pagado",
+        // enviar DIRECTAMENTE el Contacto Digital al cliente (sin esperar cron).
+        if (isAdmin && updateFields.status === 'pagado' && rows.length > 0 && !rows[0].auto_email_sent) {
+            try {
+                const origin = req.headers.get('origin') || 'https://activaqr.com';
+                const delivery = await sendVcardToClientNow({
+                    reqUrl: req.url,
+                    origin,
+                    registro: rows[0],
+                });
+                if (delivery.success) {
+                    const [refreshed]: any = await pool.execute('SELECT * FROM registraya_vcard_registros WHERE id = ?', [id]);
+                    return NextResponse.json({ data: refreshed, auto_email_sent: 1, status: 'entregado' });
+                }
+                console.warn('[Admin PATCH] No se pudo enviar directo al cliente; queda para reintento:', delivery.error);
+            } catch (deliveryErr) {
+                console.error('[Admin PATCH] Error en envío directo al cliente:', deliveryErr);
+            }
+        }
+
+        return NextResponse.json({
+            data: rows,
+            auto_email_sent: rows[0]?.auto_email_sent || 0,
+            status: rows[0]?.status || updateFields.status,
+        });
 
     } catch (err: any) {
         console.error('Error updating registro:', err);
