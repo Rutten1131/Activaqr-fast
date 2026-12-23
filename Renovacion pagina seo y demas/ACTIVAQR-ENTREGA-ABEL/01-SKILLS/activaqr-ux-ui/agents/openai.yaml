@@ -1,0 +1,4 @@
+interface:
+  display_name: "ActivaQR · UX, UI y movimiento"
+  short_description: "Revisar diseño móvil, movimiento y accesibilidad"
+  default_prompt: "Usa $activaqr-ux-ui para revisar diseño móvil, movimiento y accesibilidad."

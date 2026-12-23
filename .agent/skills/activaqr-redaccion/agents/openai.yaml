@@ -1,0 +1,6 @@
+interface:
+  display_name: ActivaQR · Redacción y localización
+  short_description: Escribir textos comerciales en español local
+  default_prompt: Usa $activaqr-redaccion para escribir textos comerciales en español
+    local. Usar para páginas, guías, anuncios, FAQ, guiones y revisión de expresiones
+    artificiales.

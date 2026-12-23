@@ -1,0 +1,6 @@
+interface:
+  display_name: ActivaQR · Analítica y conversiones
+  short_description: Medir ventas confirmadas y atribución en el CRM
+  default_prompt: Usa $activaqr-analitica para medir ventas confirmadas y atribución
+    en el CRM. Usar al instrumentar embudos, integrar Zernio, evaluar SEO o investigar
+    caídas.

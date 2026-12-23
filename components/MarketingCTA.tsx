@@ -1,35 +1,48 @@
 "use client";
 
-import { ArrowRight, Star } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
 interface MarketingCTAProps {
-    title?: string;
-    description?: string;
+  title?: string;
+  description?: string;
+  href?: string;
+  ctaLabel?: string;
+  planLabel?: string;
 }
 
-export default function MarketingCTA({ title, description }: MarketingCTAProps) {
-    return (
-        <div className="my-14 relative bg-navy/5 border border-primary/20 rounded-[2.5rem] p-10 md:p-14 overflow-hidden group shadow-lg text-center">
-            <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none transform rotate-12 group-hover:rotate-45 transition-transform duration-700">
-                <Star size={120} fill="currentColor" className="text-primary" />
-            </div>
-
-            <div className="flex flex-col items-center justify-center gap-6 relative z-10 max-w-2xl mx-auto">
-                <h3 className="text-3xl md:text-4xl font-black text-navy leading-tight tracking-tight">
-                    {title || "¿Listo para destacar?"}
-                </h3>
-
-                <p className="text-navy/80 text-lg font-medium leading-relaxed">
-                    {description || "Deja de perder oportunidades de venta. Convierte cada interacción en un contacto real guardado con tu foto en el celular de tu cliente."}
-                </p>
-
-                <div className="mt-4 w-full sm:w-auto">
-                    <Link href="/registro" className="inline-flex flex-col sm:flex-row items-center justify-center gap-3 bg-primary text-white px-10 py-5 rounded-full font-black uppercase tracking-widest shadow-primary hover:scale-105 transition-transform w-full">
-                        <span>Crear Mi Contacto</span> <ArrowRight size={20} className="hidden sm:inline-block" />
-                    </Link>
-                </div>
-            </div>
+export default function MarketingCTA({
+  title,
+  description,
+  href = "/contacto-digital",
+  ctaLabel = "Ver solución recomendada",
+  planLabel = "Siguiente paso",
+}: MarketingCTAProps) {
+  return (
+    <aside className="my-12 rounded-[26px] bg-[#001549] text-[#fffef8] p-8 md:p-11 border border-[#001549]/15 shadow-[0_18px_48px_rgba(0,21,73,0.16)]">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="max-w-xl">
+          <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[#ff835b] mb-3">
+            <span className="w-2 h-2 rounded-full bg-[#f66739]" />
+            {planLabel}
+          </span>
+          <h3 className="text-2xl md:text-3xl font-bold tracking-[-0.04em] leading-tight text-[#fffef8]">
+            {title || "¿Quieres que tus clientes guarden tu contacto?"}
+          </h3>
+          <p className="mt-3 text-[#c9d5eb] text-base leading-relaxed">
+            {description ||
+              "Pasa de la teoría a una ficha real con QR, WhatsApp y catálogo listo para compartir."}
+          </p>
         </div>
-    );
+
+        <Link
+          href={href}
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-[#cc4219] hover:bg-[#b93913] text-white px-7 py-4 font-semibold text-sm sm:text-base transition-transform hover:-translate-y-0.5 shrink-0"
+        >
+          <span>{ctaLabel}</span>
+          <ArrowUpRight size={18} />
+        </Link>
+      </div>
+    </aside>
+  );
 }

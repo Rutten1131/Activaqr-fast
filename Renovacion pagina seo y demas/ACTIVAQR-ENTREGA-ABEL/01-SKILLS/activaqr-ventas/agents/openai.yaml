@@ -1,0 +1,4 @@
+interface:
+  display_name: "ActivaQR · Páginas de venta"
+  short_description: "Diseñar una página de venta con cierre verificable"
+  default_prompt: "Usa $activaqr-ventas para diseñar una página de venta con cierre verificable."

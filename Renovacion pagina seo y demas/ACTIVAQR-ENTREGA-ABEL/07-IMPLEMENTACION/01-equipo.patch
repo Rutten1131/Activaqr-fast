@@ -1,0 +1,1211 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index 5bd15fd..fb1ca79 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -6,19 +6,19 @@ Este proyecto utiliza una arquitectura de agentes coordinados por **Antigravity*
+ 
+ La **Skill Madre** contiene la visión estratégica, terminología oficial y el "Córtex" del negocio. **NIVEL 2 obligatorio** para modificaciones de negocio.
+ 
+-*   **[Master Cortex (Skill Madre)](file:///c:/Users/Cesar/Documents/GRUPO%20EMPRESARIAL%20REYES/PROYECTOS/Contacto-QR/.agent/skills/master-cortex/SKILL.md)**
++*   **[Master Cortex (Skill Madre)](.agent/skills/master-cortex/SKILL.md)**
+ 
+ ## 🛠️ Skills de Identidad y Técnica (Local)
+ 
+ | Habilidad | Ubicación | Función |
+ | :--- | :--- | :--- |
+-| **Fable Protocol** | [.agent/skills/fable-protocol/](file:///d:/Abel%20paginas/Generador%20QR%20contacto/Mayo/Contacto-QR-main/.agent/skills/fable-protocol/) | Método de trabajo. Punto 0 obligatorio para tareas no-trivial. |
+-| **ADN ActivaQR** | [.agent/skills/dna/](file:///c:/Users/Cesar/Documents/GRUPO%20EMPRESARIAL%20REYES/PROYECTOS/Contacto-QR/.agent/skills/dna/) | Precios, escalera de valor y psicología v3. |
+-| **Branding & UI** | [.agent/skills/branding/](file:///c:/Users/Cesar/Documents/GRUPO%20EMPRESARIAL%20REYES/PROYECTOS/Contacto-QR/.agent/skills/branding/) | Paleta Tomato/Navy y reglas de estilo. |
+-| **Hero Standard** | [.agent/skills/hero-ui-standard/](file:///c:/Users/Cesar/Documents/GRUPO%20EMPRESARIAL%20REYES/PROYECTOS/Contacto-QR/.agent/skills/hero-ui-standard/) | Estándar de proporciones UX para cabeceras. |
+-| **Frontend Lux** | [.agent/skills/frontend-lux/](file:///c:/Users/Cesar/Documents/GRUPO%20EMPRESARIAL%20REYES/PROYECTOS/Contacto-QR/.agent/skills/frontend-lux/) | Guía de diseño de lujo y legibilidad premium. |
+-| **The Architect** | [.agent/skills/the-architect/](file:///c:/Users/Cesar/Documents/GRUPO%20EMPRESARIAL%20REYES/PROYECTOS/Contacto-QR/.agent/skills/the-architect/) | Generador de Blueprints con ADN ActivaQR. |
+-| **Contrato Onboarding** | [.agent/skills/contrato-onboarding/](file:///c:/Users/Cesar/Documents/GRUPO%20EMPRESARIAL%20REYES/PROYECTOS/Contacto-QR/.agent/skills/contrato-onboarding/) | Módulo de Contrato y Onboarding. Firma digital, subida de materiales, metadatos forenses. |
++| **Fable Protocol** | [.agent/skills/fable-protocol/](.agent/skills/fable-protocol/SKILL.md) | Método de trabajo. Punto 0 obligatorio para tareas no-trivial. |
++| **ADN ActivaQR** | [.agent/skills/dna/](.agent/skills/dna/SKILL.md) | Precios, escalera de valor y psicología v3. |
++| **Branding & UI** | [.agent/skills/branding/](.agent/skills/branding/SKILL.md) | Paleta Tomato/Navy y reglas de estilo. |
++| **Hero Standard** | [.agent/skills/hero-ui-standard/](.agent/skills/hero-ui-standard/SKILL.md) | Estándar de proporciones UX para cabeceras. |
++| **Frontend Lux** | [.agent/skills/frontend-lux/](.agent/skills/frontend-lux/SKILL.md) | Guía de diseño de lujo y legibilidad premium. |
++| **The Architect** | [.agent/skills/the-architect/](.agent/skills/the-architect/SKILL.md) | Generador de Blueprints con ADN ActivaQR. |
++| **Contrato Onboarding** | [.agent/skills/contrato-onboarding/](.agent/skills/contrato-onboarding/SKILL.md) | Módulo de Contrato y Onboarding. Firma digital, subida de materiales, metadatos forenses. |
+ 
+ ## 🚀 Protocolo de Ejecución ActivaQR
+ 
+@@ -28,3 +28,26 @@ La **Skill Madre** contiene la visión estratégica, terminología oficial y el
+ 3.  **No Contaminación:** Prohibido usar terminología de otros proyectos (ej: Aquatech) en este repositorio.
+ 4.  **Prioridad Local:** Las skills en `.agent/skills/` sobrescriben cualquier comportamiento global equivalente.
+ 
++## Reforma de ActivaQR · Guía para Abel
++
++Aplicar el protocolo local anterior. Si el encargo combina áreas, es una auditoría integral o prepara una entrega, abrir primero [activaqr-coordinador](.agent/skills/activaqr-coordinador/SKILL.md). Para consultas aisladas usar el módulo pertinente. La [ficha vigente de portada](.agent/skills/activaqr-home/references/portada.json) documenta la versión multisectorial, que sustituye el boceto clásico en la portada principal.
++
++ Las rutas de esta sección son relativas al repositorio. Si una skill no aparece en el selector del asistente, abrir su SKILL.md directamente. Seleccionar solo los módulos pertinentes al encargo. En planificación, entregar la propuesta sin cambiar el frontend. Una solicitud de redacción no autoriza publicación ni mensajes.
++
++| Cuando el pedido trate de… | Consultar | Resultado esperado |
++|---|---|---|
++| Demanda, consultas y país | [activaqr-mercado](.agent/skills/activaqr-mercado/SKILL.md) | Evidencia e intención |
++| Textos, lenguaje regional y FAQ | [activaqr-redaccion](.agent/skills/activaqr-redaccion/SKILL.md) | Mensaje natural y acción comprobable |
++| CRM, Search Console, Zernio y compras | [activaqr-analitica](.agent/skills/activaqr-analitica/SKILL.md) | Embudo y ventas conciliadas |
++| Arquitectura de portada, productos, sectores y guías | [activaqr-home](.agent/skills/activaqr-home/SKILL.md) | Bloques, mensajes, ejemplos y destinos |
++| Producto, precio, contratación o piloto | [activaqr-ventas](.agent/skills/activaqr-ventas/SKILL.md) | Promesa comprobable y cierre correcto |
++| Interfaz, comportamiento móvil o animación | [activaqr-ux-ui](.agent/skills/activaqr-ux-ui/SKILL.md) | Estados visuales, accesibilidad y pruebas |
++| Intención, URL, metadatos, Schema y rastreo | [activaqr-seo](.agent/skills/activaqr-seo/SKILL.md) | Ficha de búsqueda y diagnóstico técnico |
++| Artículos, enlaces internos o fusiones | [activaqr-interlinking](.agent/skills/activaqr-interlinking/SKILL.md) | Enlaces con contexto y regreso a la oferta |
++| Redes, guiones, UTM y medición comercial | [activaqr-redes](.agent/skills/activaqr-redes/SKILL.md) | Borrador, URL de campaña y resultado medible |
++
++**Ejemplo para empezar sin historial.** «Planifica una pieza sobre el segundo pedido de un restaurante. Traza los enlaces de la guía 09, prepara su ficha SEO y comprueba que conduce al plan correcto. No publiques». Combinar redes, interlinking, SEO y ventas. Entregar la secuencia con enlaces, evidencia y pendientes. Si se cambia la interfaz, añadir UX/UI. Para rediseñar la portada iniciar el recorrido de la coordinadora.
++
++**Fuentes compartidas.** El [mapa de ofertas](.agent/skills/activaqr-home/references/rutas.json) y las [decisiones editoriales](.agent/skills/activaqr-interlinking/references/articulos.json) son propuestas mantenibles. Los IDs editoriales son estables. Verificar rutas, precios y funciones contra la versión local y la publicación correspondiente. Ejecutar desde la raíz `node .agent/skills/activaqr-interlinking/scripts/revisar.cjs 9` para inspeccionar un recorrido, o sin número para revisar el inventario completo. Requiere TypeScript del proyecto.
++
++Para el contexto de la reforma consultar el [mapa visual](docs/mapa-intenciones-activaqr.html), el [plan visual y editorial](docs/plan-visual-y-blog.pdf) y la [estrategia](docs/plan-posicionamiento-seo-y-ventas-activaqr.md) si están disponibles. Para transferir las instrucciones a otra copia incluir este AGENTS.md y las carpetas .agent/skills/activaqr-* junto a las skills locales existentes.
+diff --git a/.agent/skills/activaqr-analitica/agents/openai.yaml b/.agent/skills/activaqr-analitica/agents/openai.yaml
+new file mode 100644
+index 0000000..92b71e6
+--- /dev/null
++++ b/.agent/skills/activaqr-analitica/agents/openai.yaml
+@@ -0,0 +1,6 @@
++interface:
++  display_name: ActivaQR · Analítica y conversiones
++  short_description: Medir ventas confirmadas y atribución en el CRM
++  default_prompt: Usa $activaqr-analitica para medir ventas confirmadas y atribución
++    en el CRM. Usar al instrumentar embudos, integrar Zernio, evaluar SEO o investigar
++    caídas.
+diff --git a/.agent/skills/activaqr-analitica/SKILL.md b/.agent/skills/activaqr-analitica/SKILL.md
+new file mode 100644
+index 0000000..4816bb4
+--- /dev/null
++++ b/.agent/skills/activaqr-analitica/SKILL.md
+@@ -0,0 +1,16 @@
++---
++name: activaqr-analitica
++description: "Medir ventas confirmadas y atribución en el CRM. Usar al instrumentar embudos, integrar Zernio, evaluar SEO o investigar caídas."
++---
++
++# Analítica y conversiones
++
++Empieza por la pregunta comercial, el plan y el periodo. Para Contacto Digital la conversión final es una compra confirmada en el CRM. Cuenta una vez por pedido verificado. Excluye pruebas, pendientes, rechazos y callbacks repetidos. Distingue altas de renovaciones, pagos parciales de liquidaciones y reembolsos de ventas brutas. Para servicios consultivos separa reunión, contrato y cobro.
++
++Comprueba el vínculo pedido, plan, importe, moneda y confirmación del proveedor o comprobante validado. Un estado por correo, una pantalla de éxito y una activación no prueban una transacción única. Si solo hay registros pagados, rotula el indicador provisional y concilia contra pagos antes de publicar ingresos.
++
++Usa Search Console para impresiones, clics y consultas agregadas. Usa analítica web consentida para sesiones y pasos. Usa Zernio para publicaciones, conversaciones e interacciones compatibles. Une campaña y pedido en el CRM con identificadores opacos permitidos. Nunca atribuyas una consulta individual de Google a una compra. Sin origen verificable conserva «sin atribuir». No envíes datos personales ni mensajes a analítica.
++
++Entrega tabla de fuente, evento, disparador, clave única, fecha, dimensión, numerador y denominador. Calcula sesiones con compra confirmada vinculada / sesiones elegibles del mismo grupo. Desglosa cobertura de atribución. Informa sin datos cuando falte base. Compara cohortes maduras con igual ventana. Una compra asistida no suma otra venta.
++
++Prueba dos pedidos con igual correo, un segundo aviso del mismo pago, rechazo, devolución y venta sin campaña. Espera dos pedidos independientes, cero duplicados y reembolso separado. Señala en qué paso cae la tasa y propone cambiar una variable. Consulta docs/medicion-activaqr.md para implementación y pruebas.
+diff --git a/.agent/skills/activaqr-coordinador/agents/openai.yaml b/.agent/skills/activaqr-coordinador/agents/openai.yaml
+new file mode 100644
+index 0000000..06a8404
+--- /dev/null
++++ b/.agent/skills/activaqr-coordinador/agents/openai.yaml
+@@ -0,0 +1,4 @@
++interface:
++  display_name: "ActivaQR · Coordinación"
++  short_description: "Coordinar las skills y contrastar el resultado con el plan"
++  default_prompt: "Usa $activaqr-coordinador para auditar un recorrido comercial de ActivaQR sin publicar cambios."
+diff --git a/.agent/skills/activaqr-coordinador/SKILL.md b/.agent/skills/activaqr-coordinador/SKILL.md
+new file mode 100644
+index 0000000..1a90a1d
+--- /dev/null
++++ b/.agent/skills/activaqr-coordinador/SKILL.md
+@@ -0,0 +1,38 @@
++---
++name: activaqr-coordinador
++description: Coordinar el trabajo comercial de ActivaQR cuando cruza estrategia, UX/UI, SEO, enlazado, redes o ventas. Usar para auditorías integrales, nuevas páginas y entregas a Abel.
++---
++
++# Coordinación de ActivaQR
++
++Aplica el protocolo de AGENTS.md y las instrucciones más recientes del responsable. Esta skill organiza decisiones en un solo encargo. No requiere delegar ni ejecutar todos los módulos.
++
++## Decisiones comunes
++
++Antes de crear una URL consulta [Mercado](../activaqr-mercado/SKILL.md) y el plan de posicionamiento. Asigna intención y destino con Arquitectura y SEO. Para cualquier texto pasa el alcance confirmado por Ventas a [Redacción](../activaqr-redaccion/SKILL.md) antes del diseño. Cierra cada recorrido con [Analítica](../activaqr-analitica/SKILL.md). Para una consulta puntual usa solo los pasos necesarios. Entrega un único resultado con evidencia, decisión, archivos, pruebas y límites.
++
++## Qué consultar y cuándo
++
++Empieza con una frase que identifique comprador, intención, página, acción y modo de trabajo (planificación, auditoría, implementación local o publicación autorizada). Consulta las skills en este orden según el caso. Cada paso usa el resultado del anterior.
++
++| Pedido | Recorrido de trabajo |
++|---|---|
++| Home o reforma integral | [Arquitectura](../activaqr-home/SKILL.md) define rutas → [SEO](../activaqr-seo/SKILL.md) asigna consultas → [Ventas](../activaqr-ventas/SKILL.md) verifica promesa y plan → [UX/UI](../activaqr-ux-ui/SKILL.md) diseña estados → [Interlinking](../activaqr-interlinking/SKILL.md) revisa ida y vuelta → SEO comprueba HTML |
++| Producto o sector | Ventas define compra o reunión → SEO comprueba si ya existe la página → UX/UI si hay interfaz → Interlinking conecta guías y oferta. Para software consultar la plantilla sectorial indicada en Ventas |
++| Guía o fusión | SEO contrasta intención y señales históricas → Interlinking busca solapamientos y entradas → Ventas valida la siguiente acción. Una consulta específica puede entrar directamente al producto |
++| Campaña | [Redes](../activaqr-redes/SKILL.md) identifica público y origen → Interlinking escoge guía o página directa → Ventas verifica producto final → Redes conserva atribución y define la medición. Añadir SEO si cambia contenido indexable |
++| Cambio aislado | Abrir solo el módulo específico. Si el cambio altera un destino, promesa o superficie pública, comprobar también esa dependencia |
++
++## Cruzar el plan con la realidad
++
++- Para la portada, empezar por [la ficha vigente](../activaqr-home/references/portada.json). Contrastar [rutas](../activaqr-home/references/rutas.json), [artículos por ID](../activaqr-interlinking/references/articulos.json), docs/plan-posicionamiento-seo-y-ventas-activaqr.md y el HTML servido. El prototipo es /nueva-home. La raíz y los dominios de clientes tienen funciones distintas.
++- Ante diferencias, separar lo pedido, lo implementado y lo comprobado. Una decisión posterior aprobada actualiza la ficha, la skill y el plan. Una divergencia accidental se registra o corrige según alcance. No mover objetivos para hacer pasar una prueba. El precio y el plan deben coincidir con el cobro vigente.
++- Resolver tensiones explícitamente. El titular emocional puede convivir con la categoría visible y el título de búsqueda. Los nombres de oficios animados aportan identificación visual. No justifican páginas repetidas por oficio. Si una animación impide leer, navegar o elegir, ofrecer el recorrido estático. Mantener la ficha directa y el chat de WhatsApp como recorridos distintos.
++- No convertir una auditoría en un despliegue. Si no se dispone de Search Console, analítica o dispositivos, avanzar con el código, el HTML y las pruebas posibles. Señalar qué afirmaciones quedan pendientes.
++
++## Cierre de la tarea
++
++1. Desde la raíz, contrastar el mapa mediante `node .agent/skills/activaqr-interlinking/scripts/revisar.cjs`. Para la portada ejecutar la comprobación descrita en la skill SEO. Si falta un recurso, indicar exactamente qué parte no se pudo verificar.
++2. Probar al menos una entrada y una salida relevantes. Ejemplo, guía 09 → Catálogo → registro con plan catalogo. Verificar también el enlace de retorno si lo exige el encargo. Distinguir una ruta propuesta de un enlace visible. Nunca cobrar ni enviar un mensaje de prueba a un tercero sin autorización.
++3. Para cierre comercial revisar aprobación, rechazo, cancelación, error de red y retorno repetido con datos de prueba. Una pantalla final no confirma un cobro. Comprobar la transacción única en servidor y el origen de campaña sin duplicar ventas.
++4. Reportar lo que coincide, lo que difiere, el riesgo, la evidencia, lo cambiado y la siguiente condición para lanzar. Separar “aprobado visualmente”, “verificado en local”, “publicado” e “indexado”. Incluir rutas, comprobaciones reproducibles y archivos requeridos por Abel. El parche de skills no instala el frontend.
+diff --git a/.agent/skills/activaqr-home/agents/openai.yaml b/.agent/skills/activaqr-home/agents/openai.yaml
+new file mode 100644
+index 0000000..a5f32e6
+--- /dev/null
++++ b/.agent/skills/activaqr-home/agents/openai.yaml
+@@ -0,0 +1,4 @@
++interface:
++  display_name: "ActivaQR · Arquitectura de páginas"
++  short_description: "Diseñar la arquitectura de páginas de ActivaQR"
++  default_prompt: "Usa $activaqr-home para diseñar la arquitectura de páginas de ActivaQR."
+diff --git a/.agent/skills/activaqr-home/references/portada.json b/.agent/skills/activaqr-home/references/portada.json
+new file mode 100644
+index 0000000..7bd6693
+--- /dev/null
++++ b/.agent/skills/activaqr-home/references/portada.json
+@@ -0,0 +1,36 @@
++{
++  "title": "Contacto digital con QR y WhatsApp para negocios | ActivaQR",
++  "description": "Descubre cómo tus clientes pueden escanear un QR, recibir tu tarjeta digital por WhatsApp y guardar tu negocio en su agenda. Compara los cuatro planes.",
++  "h1": "Que te recuerden.",
++  "apoyo": "Que tus clientes te encuentren aunque olviden tu nombre.",
++  "canonical": "https://www.activaqr.com",
++  "preview": "/nueva-home",
++  "accion": "Probar cómo me guardarían",
++  "destino": "#demo",
++  "ofertas": [
++    "digital",
++    "business",
++    "catalogo",
++    "web"
++  ],
++  "guias": [
++    23,
++    14,
++    9
++  ],
++  "preguntas": 6,
++  "pasos": [
++    "Escanea el código QR",
++    "Envía el mensaje tal como aparece",
++    "Recibe tu respuesta y tu contacto",
++    "Guarda el contacto"
++  ],
++  "eventosPropuestos": [
++    "demo_start",
++    "demo_complete",
++    "select_solution",
++    "begin_checkout",
++    "purchase"
++  ],
++  "metrica": "Pagos únicos por sesión de entrada. Medir aparte reuniones calificadas de venta consultiva."
++}
+diff --git a/.agent/skills/activaqr-home/references/rutas.json b/.agent/skills/activaqr-home/references/rutas.json
+new file mode 100644
+index 0000000..1515318
+--- /dev/null
++++ b/.agent/skills/activaqr-home/references/rutas.json
+@@ -0,0 +1,38 @@
++{
++  "home": {
++    "ruta": "/",
++    "intencion": "contacto digital para negocios",
++    "accion": "Probar cómo me guardarían",
++    "plan": null
++  },
++  "digital": {
++    "ruta": "/contacto-digital",
++    "intencion": "tarjeta de presentación digital con QR",
++    "accion": "Activar mi contacto",
++    "plan": "digital"
++  },
++  "business": {
++    "ruta": "/contacto-business",
++    "intencion": "perfil digital para mostrar servicios",
++    "accion": "Activar Business",
++    "plan": "business"
++  },
++  "catalogo": {
++    "ruta": "/contacto-business-catalogo",
++    "intencion": "catálogo digital para pedidos por WhatsApp",
++    "accion": "Contratar mi catálogo",
++    "plan": "catalogo"
++  },
++  "web": {
++    "ruta": "/sitio-web-completo",
++    "intencion": "página web con dominio propio",
++    "accion": "Solicitar propuesta web",
++    "plan": "completo"
++  },
++  "educacion": {
++    "ruta": "/sistema-gestion-educativa",
++    "intencion": "seguimiento de compromisos docentes",
++    "accion": "Solicitar una presentación",
++    "plan": null
++  }
++}
+diff --git a/.agent/skills/activaqr-home/SKILL.md b/.agent/skills/activaqr-home/SKILL.md
+new file mode 100644
+index 0000000..0d7f09e
+--- /dev/null
++++ b/.agent/skills/activaqr-home/SKILL.md
+@@ -0,0 +1,34 @@
++---
++name: activaqr-home
++description: Diseñar la arquitectura de páginas de ActivaQR para portada, productos, sectores, campañas y artículos según la intención.
++---
++
++# Arquitectura de páginas
++
++El identificador histórico activaqr-home conserva las referencias compartidas. Define primero quién llega, qué quiere resolver, URL existente, decisión principal, prueba y siguiente destino. Para cada bloque declara pregunta, contenido, CTA y señal de éxito. Usa solo los bloques útiles al caso.
++
++| Entrada | Secuencia recomendada | Resultado |
++|---|---|---|
++| Portada | Identificación → prueba de guardado → elección entre cuatro soluciones → dudas | Elegir producto y seguir hasta compra |
++| Producto | Beneficio → demostración → alcance y precio → objeciones → contratación | Compra confirmada para Contacto Digital |
++| Sector | Problema concreto → ejemplo del flujo → condiciones → presentación o plan | Reunión realizada o compra según oferta |
++| Campaña | Promesa del anuncio → prueba → misma oferta y acción | Pedido atribuido |
++| Guía | Respuesta útil → límites → cuándo contratar → ejemplo enlazado | Paso al producto y venta asistida |
++
++En búsquedas de compra lleva directamente a la oferta. Un tutorial solo corresponde al blog cuando puede ayudar a decidir. Coordina [Redacción](../activaqr-redaccion/SKILL.md) y [Analítica](../activaqr-analitica/SKILL.md) antes de cerrar.
++
++## Aplicación específica a la portada
++
++Consulta [la ficha de portada](references/portada.json). Lee [el mapa de rutas](references/rutas.json) y contrástalo con app/HomeClient.tsx, constants/planes.tsx y el menú real. Las rutas son propuestas de planificación. El HTML local permite comprobar cuáles están enlazadas. En app/page.tsx conserva la selección por dominio que también entrega fichas y catálogos de clientes.
++
++## La decisión que debe facilitar
++
++El dueño pregunta «¿Cómo hago para que mis clientes no se olviden de mí?». Su cliente piensa «¿Quién hizo esa torta?». La home convierte esa escena en una prueba de recuperación y orienta a cuatro destinos. La guía 23 responde la pregunta amplia. Una búsqueda de compra entra directamente al producto.
++
++1. Para la portada animada seguir app/nueva-home/studio.tsx. H1 «Que te recuerden.» y apoyo «Que tus clientes te encuentren aunque olviden tu nombre». Mostrar distintos oficios desde el primer vistazo. Antes de la primera tarjeta, desplazar de fondo nombres concretos que un cliente reconocería en su agenda, como médicos, carpinteros, mecánicos y restaurantes. Incluir también negocios y fábricas. Los ejemplos de pastelería se reservan para campañas específicas y la vista clásica.
++2. Para el recorrido de WhatsApp seguir app/nueva-home/experience.tsx. Escanear QR → enviar el mensaje preparado sin modificarlo → recibir saludo personalizado y ficha de contacto, con vídeo opcional → abrir la ficha y confirmar Guardar. La simulación de Taller Rivera no envía mensajes ni guarda datos. Diferenciar una vCard directa del QR de WhatsApp. No sugerir que el escaneo envía el mensaje ni que el teléfono guarda automáticamente. Mantener la prueba sin registro y el atajo a precios.
++3. Preguntar «¿Qué quieres que pueda hacer tu cliente?». Mostrar simultáneamente guardar, consultar servicios, pedir y descubrir la web. Las cuatro soluciones comparten ficha. Mostrar las cuatro ofertas en la lista interactiva. Web tiene hoy registro completo en el código. Tratar la propuesta consultiva como decisión pendiente hasta que se acuerde y pruebe. No rotar la selección. Separar soluciones sectoriales, vendedores y soporte.
++4. Usar las seis preguntas y vídeos de app/nueva-home/questions.ts. Conservar respuestas visibles en HTML y FAQPage coherente con ellas, reproductor activo solo al abrir, CTA pertinente y lectura sin vídeo. Seguir con un caso autorizado o ejemplo identificado, las guías de recuerdo, guardado y segundo pedido, dudas sobre actualización y renovación, y el selector final. Si el usuario ya eligió, respetar esa elección.
++5. Ejecutar las comprobaciones de UX, SEO y enlaces de AGENTS.md cuando correspondan. Probar dos entradas diferentes, una desde marca y otra directa a producto. Medir prueba terminada, selección y pago o reunión por sesión de entrada. Si hay selecciones sin ventas, investigar el paso donde cambia o se abandona la oferta.
++
++Para un encargo de planificación entregar el orden de bloques, texto visible, destino, interacción móvil y evento de cada uno. Para implementación, conservar atribución, anclas, modales y accesos de clientes y registrar las pruebas. La revisión multisectorial y el chat de WhatsApp sustituyen el recorrido del boceto inicial de docs/plan-visual-y-blog.pdf.
+diff --git a/.agent/skills/activaqr-interlinking/agents/openai.yaml b/.agent/skills/activaqr-interlinking/agents/openai.yaml
+new file mode 100644
+index 0000000..dbb0189
+--- /dev/null
++++ b/.agent/skills/activaqr-interlinking/agents/openai.yaml
+@@ -0,0 +1,4 @@
++interface:
++  display_name: "ActivaQR · Interlinking y blog"
++  short_description: "Trazar enlaces editoriales desde una guía a la venta"
++  default_prompt: "Usa $activaqr-interlinking para trazar enlaces editoriales desde una guía a la venta."
+diff --git a/.agent/skills/activaqr-interlinking/references/articulos.json b/.agent/skills/activaqr-interlinking/references/articulos.json
+new file mode 100644
+index 0000000..93dc4cf
+--- /dev/null
++++ b/.agent/skills/activaqr-interlinking/references/articulos.json
+@@ -0,0 +1,323 @@
++[
++  {
++    "id": 1,
++    "slug": "propuesta-colaboracion-feria-loja-197",
++    "accion": "Evento",
++    "tema": "Feria de Loja",
++    "tarea": "Conservar la redirección. Sacar la propuesta del listado editorial, artículos relacionados y sitemap del blog.",
++    "destino": null,
++    "relacionados": []
++  },
++  {
++    "id": 2,
++    "slug": "vivimos-enganados-tarjeta-presentacion-digital-no-vende",
++    "accion": "Editar",
++    "tema": "Por qué no basta con entregar una tarjeta",
++    "tarea": "Cambiar la acusación por una prueba de recuperación. Enlazar al caso del mecánico.",
++    "destino": "digital",
++    "relacionados": [
++      23,
++      12
++    ]
++  },
++  {
++    "id": 3,
++    "slug": "error-escribeme-al-whatsapp-script-prohibido",
++    "accion": "Urgente",
++    "tema": "Cómo pedir que guarden tu WhatsApp",
++    "tarea": "Quitar los $20 y el «script prohibido». Probar dos frases en una conversación de mostrador.",
++    "destino": "digital",
++    "relacionados": [
++      14,
++      18
++    ]
++  },
++  {
++    "id": 4,
++    "slug": "buscador-invisible-truco-encontrar-primero-celular",
++    "accion": "Fusión",
++    "tema": "El buscador invisible",
++    "tarea": "Comparar con 21. Integrar el caso de dos profesionales del mismo oficio en la guía ganadora.",
++    "destino": "digital",
++    "relacionados": [
++      21,
++      22
++    ]
++  },
++  {
++    "id": 5,
++    "slug": "linktree-cementerio-ventas-solucion-definitiva",
++    "accion": "Fusión",
++    "tema": "Linktree y ventas",
++    "tarea": "Comparar con 07. Conservar el ejemplo de redes y sustituir las descalificaciones por criterios de elección.",
++    "destino": "business",
++    "relacionados": [
++      7,
++      12
++    ]
++  },
++  {
++    "id": 6,
++    "slug": "inversion-vs-gasto-20-dolares-regalo-negocio",
++    "accion": "Urgente",
++    "tema": "Cuánto cuesta una tarjeta digital",
++    "tarea": "Retirar el precio histórico del texto. Contrastar renovación e impuestos. Evaluar la URL con $20 antes de migrarla.",
++    "destino": "digital",
++    "relacionados": [
++      13,
++      11
++    ]
++  },
++  {
++    "id": 7,
++    "slug": "contacto-digital-vs-linktree-vs-tarjeta-digital",
++    "accion": "Editar",
++    "tema": "Perfil de enlaces, contacto o tarjeta",
++    "tarea": "Página candidata para 05. Probar los tres recorridos con la misma empresa y decir cuándo conviene cada uno.",
++    "destino": "business",
++    "relacionados": [
++      12,
++      11
++    ]
++  },
++  {
++    "id": 8,
++    "slug": "guia-codigo-qr-negocios",
++    "accion": "Editar",
++    "tema": "Guía de QR para negocios",
++    "tarea": "Convertir en índice práctico de usos. Actualizar referencias anuales y enlazar a 14, 15, 17 y 19.",
++    "destino": "home",
++    "relacionados": [
++      14,
++      17
++    ]
++  },
++  {
++    "id": 9,
++    "slug": "contacto-qr-restaurantes",
++    "accion": "Primero",
++    "tema": "Cómo facilitar el siguiente pedido",
++    "tarea": "Mostrar la bolsa del restaurante, la búsqueda y el segundo pedido. Separar carta de consulta y catálogo.",
++    "destino": "catalogo",
++    "relacionados": [
++      18,
++      19
++    ]
++  },
++  {
++    "id": 10,
++    "slug": "contacto-qr-abogados-notarios",
++    "accion": "Mantener",
++    "tema": "Contacto para abogados",
++    "tarea": "Ejemplo de recomendación entre personas sin mostrar datos de expedientes. Validar el oficio del título.",
++    "destino": "business",
++    "relacionados": [
++      22,
++      25
++    ]
++  },
++  {
++    "id": 11,
++    "slug": "tarjeta-digital-vs-nfc",
++    "accion": "Editar",
++    "tema": "Tarjeta QR frente a NFC",
++    "tarea": "Sustituir absolutos por pruebas de compatibilidad y costes comparables. Explicar que pueden coexistir.",
++    "destino": "digital",
++    "relacionados": [
++      13,
++      6
++    ]
++  },
++  {
++    "id": 12,
++    "slug": "que-es-un-contacto-digital",
++    "accion": "Editar",
++    "tema": "Qué es un contacto digital",
++    "tarea": "Distinguir la ficha guardada de la web. Incluir un ejemplo de negocio con ambas y enlazar a Web.",
++    "destino": "digital",
++    "relacionados": [
++      14,
++      5
++    ]
++  },
++  {
++    "id": 13,
++    "slug": "5-razones-dejar-tarjetas-de-papel",
++    "accion": "Mantener",
++    "tema": "Tarjetas de papel",
++    "tarea": "Comparar papel, QR impreso y contacto guardado con un presupuesto real. Enlazar a 17.",
++    "destino": "digital",
++    "relacionados": [
++      11,
++      2
++    ]
++  },
++  {
++    "id": 14,
++    "slug": "como-funciona-qr-contacto",
++    "accion": "Primero",
++    "tema": "Cómo guardar un contacto con QR",
++    "tarea": "Incluir capturas de iPhone y Android, confirmación, errores y búsqueda. Comprobar los cuatro planes.",
++    "destino": "digital",
++    "relacionados": [
++      18,
++      21
++    ]
++  },
++  {
++    "id": 15,
++    "slug": "qr-dinamico-vs-estatico",
++    "accion": "Mantener",
++    "tema": "QR dinámico o estático",
++    "tarea": "Mostrar qué puede cambiar tras imprimir y qué conserva el teléfono. Enlazar a 17.",
++    "destino": "business",
++    "relacionados": [
++      17,
++      8
++    ]
++  },
++  {
++    "id": 16,
++    "slug": "10-usos-codigo-qr-negocios",
++    "accion": "Fusión",
++    "tema": "Diez usos de un QR",
++    "tarea": "Contrastar con 08. Si solo enumera los mismos usos, trasladar los ejemplos útiles al índice.",
++    "destino": "home",
++    "relacionados": [
++      8,
++      19
++    ]
++  },
++  {
++    "id": 17,
++    "slug": "como-imprimir-codigo-qr",
++    "accion": "Mantener",
++    "tema": "Cómo imprimir un QR",
++    "tarea": "Probar distancia, iluminación y material en una caja real. Añadir comprobación antes de imprimir.",
++    "destino": "digital",
++    "relacionados": [
++      15,
++      16
++    ]
++  },
++  {
++    "id": 18,
++    "slug": "codigo-qr-whatsapp-business",
++    "accion": "Editar",
++    "tema": "QR para WhatsApp Business",
++    "tarea": "Distinguir abrir el chat, guardar y pedir. Si solo se busca chat, explicar la opción nativa.",
++    "destino": "catalogo",
++    "relacionados": [
++      14,
++      3
++    ]
++  },
++  {
++    "id": 19,
++    "slug": "qr-pago-vs-qr-contacto",
++    "accion": "Mantener",
++    "tema": "QR de pago o de contacto",
++    "tarea": "Mostrar dos señales de caja claramente rotuladas y explicar el propósito de cada escaneo.",
++    "destino": "digital",
++    "relacionados": [
++      8,
++      9
++    ]
++  },
++  {
++    "id": 20,
++    "slug": "errores-networking-profesional",
++    "accion": "Editar",
++    "tema": "Errores de networking",
++    "tarea": "Eliminar promesas de primera posición. Enseñar qué hacer tras conocer a alguien en una feria.",
++    "destino": "digital",
++    "relacionados": [
++      22,
++      27
++    ]
++  },
++  {
++    "id": 21,
++    "slug": "aparecer-primero-contactos-celular",
++    "accion": "Urgente",
++    "tema": "Cómo encontrar un negocio en contactos",
++    "tarea": "Cambiar la promesa de aparecer primero. Ensayar nombre, oficio y localidad. Candidata para 04.",
++    "destino": "digital",
++    "relacionados": [
++      22,
++      26
++    ]
++  },
++  {
++    "id": 22,
++    "slug": "foto-profesional-agenda-cliente",
++    "accion": "Primero",
++    "tema": "Cómo facilitar una recomendación",
++    "tarea": "Conservar el tema de la fotografía. Pedir a alguien que identifique y comparta la ficha correcta.",
++    "destino": "business",
++    "relacionados": [
++      23,
++      10
++    ]
++  },
++  {
++    "id": 23,
++    "slug": "por-que-los-negocios-exitosos-pierden-clientes",
++    "accion": "Primero",
++    "tema": "Cómo hacer que mis clientes me recuerden",
++    "tarea": "Responder la pregunta central con tres acciones, el caso de la torta y una prueba sin registro.",
++    "destino": "home",
++    "relacionados": [
++      14,
++      9
++    ]
++  },
++  {
++    "id": 24,
++    "slug": "marca-personal-profesionales-independientes",
++    "accion": "Editar",
++    "tema": "Marca personal para independientes",
++    "tarea": "Eliminar el año si no aporta evidencia. Explicar coherencia entre perfil, agenda y dominio propio.",
++    "destino": "web",
++    "relacionados": [
++      22,
++      12
++    ]
++  },
++  {
++    "id": 25,
++    "slug": "contacto-qr-doctores",
++    "accion": "Mantener",
++    "tema": "Contacto del consultorio",
++    "tarea": "Simular una nueva cita con datos ficticios y diferenciar contacto del sistema de turnos.",
++    "destino": "business",
++    "relacionados": [
++      14,
++      22
++    ]
++  },
++  {
++    "id": 26,
++    "slug": "contacto-qr-tecnicos",
++    "accion": "Mantener",
++    "tema": "Contacto para técnicos",
++    "tarea": "Caso del taller. Recuperar al mecánico por una referencia reconocible y pedir otro servicio.",
++    "destino": "digital",
++    "relacionados": [
++      21,
++      4
++    ]
++  },
++  {
++    "id": 27,
++    "slug": "contacto-qr-vendedores",
++    "accion": "Mantener",
++    "tema": "Contacto para vendedores",
++    "tarea": "Ensayar compartir el contacto después de una visita. Medir solicitudes, sin prometer cierres.",
++    "destino": "business",
++    "relacionados": [
++      20,
++      24
++    ]
++  }
++]
+diff --git a/.agent/skills/activaqr-interlinking/scripts/revisar.cjs b/.agent/skills/activaqr-interlinking/scripts/revisar.cjs
+new file mode 100644
+index 0000000..7778cbe
+--- /dev/null
++++ b/.agent/skills/activaqr-interlinking/scripts/revisar.cjs
+@@ -0,0 +1,71 @@
++// Comprueba la propuesta editorial local sin ejecutar código del sitio ni usar la red.
++const fs = require('node:fs')
++const path = require('node:path')
++const ts = require('typescript')
++const root = path.resolve(__dirname, '../../../..')
++const posts = require('../references/articulos.json')
++const targets = require('../../activaqr-home/references/rutas.json')
++
++function inventory(file) {
++  const source = ts.createSourceFile(file, fs.readFileSync(path.join(root, file), 'utf8'), ts.ScriptTarget.Latest, true)
++  const items = source.statements.flatMap(s => ts.isVariableStatement(s) ? [...s.declarationList.declarations] : [])
++    .find(d => d.name.getText(source) === 'BLOG_POSTS')?.initializer
++  if (!items || !ts.isArrayLiteralExpression(items)) throw Error('Revisar el formato de BLOG_POSTS en ' + file)
++  return items.elements.map(item => {
++    const slug = item.properties?.find(p => p.name?.getText(source) === 'slug')?.initializer
++    if (!slug || !ts.isStringLiteralLike(slug)) throw Error('Slug no literal en ' + file)
++    return slug.text
++  })
++}
++
++function audit(rows, routes, slugs, exists) {
++  const errors = []
++  const ids = new Map(rows.map(p => [p.id,p]))
++  const names = new Set(rows.map(p => p.slug))
++  if (names.size !== rows.length || ids.size !== rows.length || new Set(slugs).size !== slugs.length)
++    errors.push('ID o slug duplicado')
++  for (const s of slugs) if (!names.has(s)) errors.push('Falta plan para ' + s)
++  for (const [key,t] of Object.entries(routes)) {
++    if (!/^\/(?:[a-z0-9-]+\/)*[a-z0-9-]*$/.test(t.ruta) || !exists(t.ruta)) errors.push('Verificar ruta de ' + key)
++  }
++  const incoming = new Set()
++  for (const p of rows) {
++    if (!Number.isInteger(p.id) || p.id < 1 || !slugs.includes(p.slug)) errors.push('ID o ruta sin artículo ' + p.slug)
++    if (p.accion === 'Evento') {
++      if (p.destino !== null || p.relacionados.length) errors.push('Evento dentro del circuito ' + p.id)
++      continue
++    }
++    if (!Object.hasOwn(routes,p.destino)) errors.push('Destino desconocido en ' + p.id)
++    if (new Set(p.relacionados).size !== p.relacionados.length) errors.push('Enlace repetido en ' + p.id)
++    for (const id of p.relacionados) {
++      if (id === p.id || !ids.has(id) || ids.get(id).accion === 'Evento') errors.push('Relación inválida ' + p.id + ' → ' + id)
++      else incoming.add(id)
++    }
++  }
++  for (const p of rows) if (p.accion !== 'Evento' && !incoming.has(p.id)) errors.push('Sin enlace editorial entrante ' + p.slug)
++  return errors
++}
++
++if (require.main === module) {
++  const errors = audit(posts, targets, inventory('lib/blog-data.ts'), url => fs.existsSync(path.join(root,'app',url,'page.tsx')))
++  const arg = process.argv[2]
++  const selected = arg ? posts.filter(p => p.id === Number(arg) || p.slug === arg) : posts
++  if (!selected.length) errors.push('ID o slug desconocido')
++  for (const e of errors) console.error(e)
++  if (errors.length) process.exitCode = 1
++  else {
++    console.log('Plan local validado frente al inventario. No comprueba producción ni enlaces renderizados.')
++    for (const p of selected) {
++      const offer = targets[p.destino]
++      console.log(p.id, '/blog/' + p.slug, '→', offer?.ruta ?? 'Fuera del circuito', '·', p.accion)
++      if (arg) {
++        console.log(p.tarea)
++        if (offer) console.log(offer.accion, '·', offer.plan ?? 'Sin plan de registro')
++        for (const id of p.relacionados) console.log('  → /blog/' + posts.find(x => x.id === id).slug)
++        console.log('Entradas desde',posts.filter(x=>x.relacionados.includes(p.id)).map(x=>x.id))
++      }
++    }
++    console.log(posts.length, 'registros,',posts.reduce((s,p)=>s+p.relacionados.length,0),'relaciones propuestas')
++  }
++}
++module.exports = {audit}
+diff --git a/.agent/skills/activaqr-interlinking/SKILL.md b/.agent/skills/activaqr-interlinking/SKILL.md
+new file mode 100644
+index 0000000..86c31dc
+--- /dev/null
++++ b/.agent/skills/activaqr-interlinking/SKILL.md
+@@ -0,0 +1,22 @@
++---
++name: activaqr-interlinking
++description: "Relacionar guías de ActivaQR por intención, detectar artículos huérfanos, decidir actualizaciones o fusiones y conducir al producto apropiado."
++---
++
++# Interlinking y blog
++
++Usar [articulos.json](references/articulos.json) como propuesta editorial con identificadores estables y [rutas.json](../activaqr-home/references/rutas.json) para destinos. El estado real sale de lib/blog-data.ts, app/blog/page.tsx, app/blog/[slug]/page.tsx, componentes y HTML. Ejecutar desde la raíz con Node y las dependencias instaladas:
++
++```sh
++node .agent/skills/activaqr-interlinking/scripts/revisar.cjs
++node .agent/skills/activaqr-interlinking/scripts/revisar.cjs 9
++```
++
++El script revisa el plan frente al código local, no demuestra qué enlaces están publicados. Con cada alta, añadir ID nuevo, slug, decisión, asunto, intervención, destino y enlaces. No reutilizar IDs. Para cambiar una ruta revisar las entradas que recibe. Actualizar los ejemplos si se retira una guía.
++
++## Cómo construir los enlaces
++
++- El índice conecta con cada guía. Las páginas de venta enlazan a la guía que resuelve su objeción y ofrecen retorno directo al producto. La home destaca 23, 14 y 09. Conservar enlaces que ya sean útiles. En artículos, elegir un siguiente paso comercial claro y dos lecturas que respondan preguntas distintas cuando proceda. Sustituir la selección por orden de publicación de relatedPosts por afinidad editorial. Cuidar que la navegación primaria no dependa de JS.
++- Entregar origen, pregunta, texto de enlace natural, ubicación, URL final, enlace de vuelta y evento. Para 09, después del ejemplo de la bolsa, «ver cómo llega un pedido por WhatsApp» conduce a Catálogo. Relacionar 18 para el chat y 19 para diferenciar el pago. En Catálogo, junto a «¿cómo vuelven a pedir?», devolver a 09. Evitar enlaces «aquí», UTM internos, enlaces a sí misma y cadenas de redirecciones.
++- Priorizar la precisión de 03, 06 y 21 y la reescritura de 23, 14, 22 y 09. La propuesta de Feria 01 redirige y queda fuera del circuito editorial. Revisar 04/21, 05/07 y 16/08 con consultas, enlaces y conversiones antes de fusionar. Conservar ambas si sirven necesidades distintas. Si se autoriza consolidar, integrar lo útil, redirigir permanentemente, actualizar índice, relacionados y mapa, preservar parámetros válidos y probar la URL antigua.
++- Verificar enlaces reales en HTML servido, canonical y respuesta final, enlaces rotos, páginas sin entradas útiles y ruta hacia conversión. En informes separar sugerencias del JSON de implementación efectiva. Medir clics hacia producto y compras o reuniones asistidas. Los clics de redes se etiquetan en origen según ../activaqr-redes/SKILL.md.
+diff --git a/.agent/skills/activaqr-mercado/agents/openai.yaml b/.agent/skills/activaqr-mercado/agents/openai.yaml
+new file mode 100644
+index 0000000..e9242d6
+--- /dev/null
++++ b/.agent/skills/activaqr-mercado/agents/openai.yaml
+@@ -0,0 +1,6 @@
++interface:
++  display_name: ActivaQR · Investigación de mercado
++  short_description: Investigar demanda y lenguaje por mercado
++  default_prompt: Usa $activaqr-mercado para investigar demanda y lenguaje por mercado.
++    Usar antes de elegir consultas, abrir un país o diagnosticar una página con pocas
++    ventas.
+diff --git a/.agent/skills/activaqr-mercado/SKILL.md b/.agent/skills/activaqr-mercado/SKILL.md
+new file mode 100644
+index 0000000..f4e5a24
+--- /dev/null
++++ b/.agent/skills/activaqr-mercado/SKILL.md
+@@ -0,0 +1,14 @@
++---
++name: activaqr-mercado
++description: "Investigar demanda y lenguaje por mercado. Usar antes de elegir consultas, abrir un país o diagnosticar una página con pocas ventas."
++---
++
++# Investigación de mercado
++
++Define oferta, situación de compra, país, ciudad si se conoce, segmento y periodo comparable. Revisa primero el mapa de rutas, páginas existentes y el plan de posicionamiento. Exporta consultas y páginas por país y dispositivo de Search Console. Completa con objeciones anonimizadas del CRM, entrevistas y comentarios autorizados. No atribuyas una ciudad a una consulta nacional. Distingue marcas de búsquedas genéricas.
++
++Agrupa por tarea (contratar, comparar, resolver una duda, aprender a hacerlo solo). Examina los resultados locales de cada consulta candidata y registra fecha, lugar, tipo de resultado y URL. Evita inferir demanda con autocompletado. Prioriza encaje con una venta y evidencia de intención antes que volumen. Si faltan datos, marca hipótesis y describe cómo refutarla.
++
++Entrega una fila por grupo con frase literal anonimizada, procedencia, fecha, región, intención, objeción, URL dueña, decisión y medida de éxito. Si varias rutas compiten, compara clics, enlaces y compras antes de fusionar. Si buscan una guía gratuita sin relación comercial, descarta. Para Catálogo contrasta «catálogo con pedidos por WhatsApp» con «quién me hace un catálogo digital». Ambas son hipótesis hasta verificarlas.
++
++En Ecuador contrasta muestras de Loja, Quito, Guayaquil y Cuenca cuando existan. Para Perú y Chile recoge evidencia independiente con la misma ficha. Sin diferencias útiles, conserva una página común. Entrega las frases comprobadas a [Redacción](../activaqr-redaccion/SKILL.md).
+diff --git a/.agent/skills/activaqr-redaccion/agents/openai.yaml b/.agent/skills/activaqr-redaccion/agents/openai.yaml
+new file mode 100644
+index 0000000..b89062c
+--- /dev/null
++++ b/.agent/skills/activaqr-redaccion/agents/openai.yaml
+@@ -0,0 +1,6 @@
++interface:
++  display_name: ActivaQR · Redacción y localización
++  short_description: Escribir textos comerciales en español local
++  default_prompt: Usa $activaqr-redaccion para escribir textos comerciales en español
++    local. Usar para páginas, guías, anuncios, FAQ, guiones y revisión de expresiones
++    artificiales.
+diff --git a/.agent/skills/activaqr-redaccion/SKILL.md b/.agent/skills/activaqr-redaccion/SKILL.md
+new file mode 100644
+index 0000000..1f2f106
+--- /dev/null
++++ b/.agent/skills/activaqr-redaccion/SKILL.md
+@@ -0,0 +1,23 @@
++---
++name: activaqr-redaccion
++description: "Escribir textos comerciales en español local. Usar para páginas, guías, anuncios, FAQ, guiones y revisión de expresiones artificiales."
++---
++
++# Redacción y localización
++
++Lee el encargo de Mercado y el destino comercial. Pregunta qué diría el cliente al pedir el servicio y qué recibe al pagar. Escribe una escena reconocible, un resultado demostrable y una acción que describa la pantalla siguiente. Comprueba funciones, precios, entrega y excepciones con Ventas.
++
++## Decide por intención
++
++- Venta. Quien quiere contratar ve el servicio, un ejemplo real o identificado como demostración, qué debe entregar, alcance, precio comprobado y acción. Título «Catálogo digital con pedidos por WhatsApp | ActivaQR». H1 «Recibe pedidos por WhatsApp desde tu catálogo digital». Apertura «Tu cliente elige los productos y te envía el pedido en un solo mensaje». Si el siguiente paso es el registro, usa «Contratar mi catálogo». Reserva «Ver un ejemplo» para un ejemplo funcional.
++- Comparación. Explica cuándo basta con compartir servicios y cuándo conviene mostrar productos y recibir pedidos. Presenta las diferencias verificadas entre Business y Catálogo y enlaza cada plan.
++- Blog. «Cómo crear un catálogo digital» solo merece espacio si existe demanda útil. Responde brevemente y con sustancia. «Reúne una foto, un precio y una descripción por producto. Agrúpalos por categoría y prueba un pedido desde otro celular. Si prefieres que preparemos el catálogo de tu negocio, mira cómo llegan los pedidos por WhatsApp». Enlaza la oferta. Evita tutoriales extensos de herramientas ajenas y páginas de venta que compitan con la guía.
++- FAQ. Abre con la respuesta concreta. Por ejemplo, «¿Se guarda solo el contacto?» → «Recibes la ficha en WhatsApp y tocas Guardar para añadirla a tu agenda». Añade el vídeo correspondiente y una acción si resuelve una objeción.
++
++## Revisión de voz
++
++Lee en voz alta. Sustituye «Catálogo Humano», «ecosistema digital», «potencia» y «desbloquea» por el objeto, el verbo y el resultado que el comprador reconoce. Elimina promesas absolutas y juegos que retrasan ver el producto. Un juego sirve si permite experimentar un paso real y se puede omitir.
++
++Usa español comprensible sin imitar acentos. Contrasta «celular/teléfono», «cotización/presupuesto» y «pedido/orden» con conversaciones anonimizadas del segmento. Mantén el trato coherente. Cambia moneda, modalidades o plazos únicamente si la oferta local lo confirma. Si la muestra es pequeña, conserva una versión común y registra la prueba pendiente.
++
++Entrega título, descripción, H1, primer párrafo, prueba, CTA con URL, FAQ y frase descartada con motivo. Para redes adapta la extensión y conserva la promesa. Comprueba con un lector qué entiende que compra, cuánto paga y qué hace después. Devuelve dudas a Mercado.
+diff --git a/.agent/skills/activaqr-redes/agents/openai.yaml b/.agent/skills/activaqr-redes/agents/openai.yaml
+new file mode 100644
+index 0000000..33e8679
+--- /dev/null
++++ b/.agent/skills/activaqr-redes/agents/openai.yaml
+@@ -0,0 +1,4 @@
++interface:
++  display_name: "ActivaQR · Redes y atribución"
++  short_description: "Conectar una publicación con su página y conversión"
++  default_prompt: "Usa $activaqr-redes para conectar una publicación con su página y conversión."
+diff --git a/.agent/skills/activaqr-redes/SKILL.md b/.agent/skills/activaqr-redes/SKILL.md
+new file mode 100644
+index 0000000..d2c8c6c
+--- /dev/null
++++ b/.agent/skills/activaqr-redes/SKILL.md
+@@ -0,0 +1,34 @@
++---
++name: activaqr-redes
++description: "Preparar publicaciones, campañas y atribución para canales sociales de ActivaQR, desde la intención hasta pago, reunión o recompra."
++---
++
++# Redes y atribución
++
++Confirmar qué cuentas existen antes de mencionar perfiles. Mientras estén pendientes, preparar borradores con canal propuesto, sin inventar usuarios, botones activos, seguidores, reseñas, enlaces sameAs o resultados. No crear cuentas, enviar mensajes, programar ni publicar por el hecho de preparar una campaña.
++
++## Del contenido al destino
++
++1. Elegir una escena, una audiencia y una acción. Usar [artículos](../activaqr-interlinking/references/articulos.json) y [ofertas](../activaqr-home/references/rutas.json). Para descubrimiento resolver una pregunta en una guía. Para intención de compra enlazar al ejemplo o plan directamente. Usar home cuando aún necesite comparar. Confirmar URL publicada, canónica, vista móvil y objetivo antes de distribuir.
++2. Entregar guion visual, gancho, demostración, texto final, subtítulos o alt, CTA, ubicación del enlace disponible en el canal, URL etiquetada, página de llegada, acción siguiente y señal de éxito. No depender de que el pie de un vídeo sea clicable. Si se usa la biografía, comprobar que su destino corresponda a la pieza. Usar casos autorizados o ficticios identificados.
++3. Proponer minúsculas y guiones sin datos personales. utm_source identifica plataforma, utm_medium distingue social y paid_social, utm_campaign identifica objetivo y utm_content diferencia creatividad. Construir con URL y searchParams.set preservando parámetros de producto, referencias válidas y fragmentos. Nunca sobrescribir un código de vendedor. La canónica permanece limpia. No añadir UTM a los enlaces internos.
++
++## Ejemplo de borrador
++
++Vídeo corto para dueños de restaurantes. La bolsa del pedido de ayer. «Me acuerdo del plato, ¿quién tiene el número?» Mostrar guardar el contacto, buscarlo por nombre y preparar el pedido. Cerrar con «Mira cómo facilitar el próximo pedido». Destino propuesto de Instagram orgánico:
++
++```text
++https://www.activaqr.com/blog/contacto-qr-restaurantes?utm_source=instagram&utm_medium=social&utm_campaign=segundo-pedido&utm_content=bolsa-a
++```
++
++Guía 09 → ejemplo de Catálogo → registro catalogo → pago confirmado → primera publicación. Para comparar una segunda pieza, cambiar solo el gancho y utm_content a bolsa-b. Para intención de compra iniciar una campaña distinta hacia Catálogo.
++
++## Cerrar el ciclo
++
++Registrar de forma permitida la entrada y campaña, distinguir primer origen y última interacción, sin enviar nombres, teléfonos, correos ni contenido de mensajes a analítica. Respetar consentimiento y separar ventas de ActivaQR de pedidos de locales. Deducir conversiones de pagos confirmados únicos o reuniones realizadas en CRM. Distinguir visitas, clics de salida, inicio de registro, venta y activación. No sumar la misma venta como directa y asistida. Verificar en pruebas que la referencia persiste tras navegación y retorno sin disparar envíos reales.
++
++Proponer informe por campaña con periodo, sesiones de llegada, clics al producto, ventas únicas o reuniones calificadas y tasa por sesión. Si no hay base, marcar sin datos. Si se pierde tráfico antes de llegar, revisar enlace y formato. Si abandona al elegir, revisar promesa, plan y coste. Usar dudas recurrentes anonimizadas para mejorar la guía y probar otra pieza. Una recompra requiere evidencia de otra transacción.
++
++## Operación en el CRM
++
++Usar Zernio con dos cuentas autorizadas como piloto. Verificar por cuenta publicación, métricas, comentarios y mensajes. Guardar el ID de publicación y utm_content antes de distribuir. Vincular al informe de [Analítica](../activaqr-analitica/SKILL.md). Si falta una métrica registrar «no disponible». Preparar borradores y respuestas sin enviarlos hasta autorización.
+diff --git a/.agent/skills/activaqr-seo/agents/openai.yaml b/.agent/skills/activaqr-seo/agents/openai.yaml
+new file mode 100644
+index 0000000..e0e43e6
+--- /dev/null
++++ b/.agent/skills/activaqr-seo/agents/openai.yaml
+@@ -0,0 +1,4 @@
++interface:
++  display_name: "ActivaQR · SEO por intención"
++  short_description: "Preparar la ficha SEO de una página de ActivaQR"
++  default_prompt: "Usa $activaqr-seo para preparar la ficha SEO de una página de ActivaQR."
+diff --git a/.agent/skills/activaqr-seo/scripts/portada.py b/.agent/skills/activaqr-seo/scripts/portada.py
+new file mode 100644
+index 0000000..0bcae74
+--- /dev/null
++++ b/.agent/skills/activaqr-seo/scripts/portada.py
+@@ -0,0 +1,131 @@
++"""Audita una copia del HTML de ActivaQR. Sin red ni dependencias externas."""
++import argparse
++import json
++import re
++from html.parser import HTMLParser
++from pathlib import Path
++from urllib.parse import urlsplit
++
++SKILLS = Path(__file__).resolve().parents[2]
++
++def read(relative):
++    return json.loads((SKILLS / relative).read_text("utf-8-sig"))
++
++def clean(value):
++    return " ".join(value.split())
++
++class Page(HTMLParser):
++    def __init__(self):
++        super().__init__()
++        self.tags, self.text, self.ld = [], [], []
++        self.inside = None
++
++    def handle_starttag(self, tag, attrs):
++        a = dict(attrs)
++        self.tags.append((tag, a))
++        if tag in ("script", "style", "title", "h1", "a", "summary"):
++            self.inside = (tag, a, [])
++
++    def handle_data(self, data):
++        if self.inside:
++            self.inside[2].append(data)
++        if not self.inside or self.inside[0] not in ("script", "style", "title"):
++            self.text.append(data)
++
++    def handle_endtag(self, tag):
++        if self.inside and self.inside[0] == tag:
++            _, attrs, parts = self.inside
++            value = "".join(parts)
++            if tag == "script" and attrs.get("type") == "application/ld+json":
++                self.ld.append(value)
++            elif tag not in ("script", "style"):
++                attrs["_text"] = clean(value)
++            self.inside = None
++
++    def select(self, name):
++        return [attrs for tag, attrs in self.tags if tag == name]
++
++def check(html, public=False):
++    plan = read("activaqr-home/references/portada.json")
++    routes = read("activaqr-home/references/rutas.json")
++    blog = {a["id"]:a for a in read("activaqr-interlinking/references/articulos.json")}
++    page = Page()
++    page.feed(html)
++    problems, pending = [], []
++    def expect(ok, msg):
++        if not ok:
++            problems.append(msg)
++    def meta(name):
++        return [a.get("content","") for a in page.select("meta")
++                if a.get("name",a.get("property")) == name]
++    for tag in ("title","h1"):
++        expect([a.get("_text") for a in page.select(tag)] == [plan[tag]], tag + " único según ficha")
++    expect(meta("description") == [plan["description"]], "Metadescripción de la ficha")
++    expect([a.get("href","").rstrip("/") for a in page.select("link")
++            if a.get("rel") == "canonical"] == [plan["canonical"]], "Canónica única de la raíz")
++    robots = ",".join(meta("robots")+meta("googlebot")).lower()
++    blocked = bool(re.search(r"\b(noindex|none)\b",robots))
++    expect(not (blocked or "nofollow" in robots) if public else blocked, "Revisar robots para el entorno")
++    for network in ("og","twitter"):
++        for key in ("title","description"):
++            expect(meta(network+":"+key)==[plan[key]], network+" "+key)
++        urls = meta(network+":image")
++        expect(bool(urls) and all(urlsplit(u).scheme == "https" for u in urls),network+" imagen HTTPS")
++    expect(meta("og:url")==[plan["canonical"]],"og:url")
++    expect(any(meta("og:image:alt")),"Texto alternativo social")
++    body = clean(" ".join(page.text))
++    expect(plan["apoyo"] in body, "Promesa visible en el HTML")
++    ids = {a.get("id") for _,a in page.tags}
++    paths = {a.get("href") for a in page.select("a")}
++    expect(any(a.get("href")==plan["destino"] and a.get("_text")==plan["accion"]
++               for a in page.select("a")), "Acción de prueba y destino")
++    for fragment in ("demo","planes","preguntas","guias"):
++        expect(fragment in ids and "#"+fragment in paths, "Sección y enlace #"+fragment)
++    offers = [routes[k]["ruta"] for k in plan["ofertas"]]
++    for path in offers + ["/blog/"+blog[i]["slug"] for i in plan["guias"]]:
++        expect(path in paths, "Falta enlace a "+path)
++    for label in plan["pasos"]:
++        expect(any(a.get("aria-label")==label for a in page.select("button")), "Falta paso "+label)
++    graph = []
++    for raw in page.ld:
++        try:
++            obj=json.loads(raw)
++            graph.extend(obj if isinstance(obj,list) else obj.get("@graph",[obj]))
++        except (ValueError,AttributeError,TypeError):
++            problems.append("JSON-LD ilegible")
++    for kind in ("WebPage","Organization","WebSite","FAQPage"):
++        expect(sum(o.get("@type")==kind for o in graph)==1, "Entidad única "+kind)
++    for obj in graph:
++        if obj.get("@type")=="SoftwareApplication":
++            pending.append("El layout añade SoftwareApplication. Comprobar oferta y descripción heredadas.")
++            if "siempre aparece primero" in str(obj).lower():
++                pending.append("Eliminar la garantía de primera posición antes de lanzar.")
++        if obj.get("@type")=="WebPage":
++            expect(obj.get("name")==plan["title"] and obj.get("description")==plan["description"],"WebPage y metadatos coherentes")
++            items = obj.get("mainEntity",{}).get("itemListElement",[])
++            expect([it.get("url") for it in items]==[plan["canonical"]+p for p in offers],"ItemList y rutas")
++        if obj.get("@type")=="FAQPage":
++            faq=obj.get("mainEntity",[])
++            expect(len(faq)==plan["preguntas"],"Cantidad de preguntas")
++            for q in faq:
++                name=q.get("name","")
++                answer=clean(q.get("acceptedAnswer",{}).get("text",""))
++                expect(name and any(name in a.get("_text","") for a in page.select("summary")), "Pregunta ausente: "+name)
++                expect(answer and answer in body, "Respuesta desigual: "+name)
++    if public:
++        problems.extend(pending)
++    return problems,pending
++
++if __name__=="__main__":
++    parser=argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("html",type=Path)
++    parser.add_argument("--publica",action="store_true",help="Comprobar una copia de la raíz apta para publicar")
++    args=parser.parse_args()
++    errors,notes=check(args.html.read_text("utf-8-sig"),args.publica)
++    for message in errors:
++        print("REVISAR:",message)
++    if not args.publica:
++        for message in notes:
++            print("ANTES DE PUBLICAR:",message)
++    print("HTML de portada:",len(errors),"diferencias. No verifica interacción, respuestas HTTP ni indexación.")
++    raise SystemExit(bool(errors))
+diff --git a/.agent/skills/activaqr-seo/scripts/revisar-rutas.py b/.agent/skills/activaqr-seo/scripts/revisar-rutas.py
+new file mode 100644
+index 0000000..aa90251
+--- /dev/null
++++ b/.agent/skills/activaqr-seo/scripts/revisar-rutas.py
+@@ -0,0 +1,63 @@
++"""Verifica HTML público de la portada, ofertas y blog. Ejecutar desde el repositorio."""
++import argparse,json,runpy,urllib.request as web
++from pathlib import Path
++from xml.etree import ElementTree as ET
++from html.parser import HTMLParser
++from urllib.parse import urlsplit
++base=Path(__file__).resolve().parents[2]
++def data(p): return json.loads((base/p).read_text('utf8'))
++origin='https://www.activaqr.com'
++offers=data('activaqr-home/references/rutas.json')
++posts=data('activaqr-interlinking/references/articulos.json')
++paths=['/','/blog']+[offers[k]['ruta'] for k in ['digital','business','catalogo','web']]+['/blog/'+p['slug'] for p in posts if p['accion']!='Evento']
++class Tags(HTMLParser):
++    def __init__(self):
++        super().__init__()
++        self.c=[]; self.block=False; self.desc=[]; self.title=''; self.in_title=False
++    def handle_starttag(self,t,a):
++        a=dict(a)
++        if t=='link' and a.get('rel')=='canonical': self.c.append(a.get('href','').rstrip('/'))
++        if t=='title': self.in_title=True
++        if t=='meta':
++            name=a.get('name','').lower()
++            val=a.get('content','').lower()
++            if name in ('robots','googlebot') and ('noindex' in val or 'none' in val): self.block=True
++            if name=='description' and val.strip(): self.desc.append(val)
++    def handle_endtag(self,t):
++        if t=='title': self.in_title=False
++    def handle_data(self,d):
++        if self.in_title:self.title+=d
++def fetch(url):
++    with web.urlopen(web.Request(url,headers={'User-Agent':'ActivaQR-QA/1.0'}),timeout=20) as r:
++        if r.geturl()!=url or r.status!=200: raise ValueError('respuesta o redirección '+r.geturl())
++        if 'noindex' in str(r.headers.get_all('X-Robots-Tag')).lower(): raise ValueError('noindex HTTP')
++        return r.read().decode('utf8')
++def main():
++    ap=argparse.ArgumentParser(description=__doc__)
++    ap.add_argument('servidor',help='Ej. http://localhost:3000 o https://www.activaqr.com')
++    host=ap.parse_args().servidor.rstrip('/')
++    errors=[]; seen={}
++    for path in paths:
++        try:
++            h=fetch(host+path)
++            t=Tags();t.feed(h)
++            if t.c!=[(origin+path).rstrip('/')]:errors.append((path,'canónica',t.c))
++            if t.block or not t.title.strip() or len(t.desc)!=1:errors.append((path,'robots, título o descripción'))
++            if t.title in seen:errors.append((path,'título repetido',seen[t.title]))
++            seen[t.title]=path
++            if 'Siempre aparece primero en el teléfono' in h:errors.append((path,'promesa global'))
++            if path=='/':
++                problems,_=runpy.run_path(str(Path(__file__).with_name('portada.py')))['check'](h,True)
++                errors.extend((path,p) for p in problems)
++        except Exception as e:errors.append((path,str(e)))
++    try:
++        urls=[e.text.rstrip('/') for e in ET.fromstring(fetch(host+'/sitemap.xml')).iterfind('.//{*}loc') if e.text]
++        for path in paths:
++            if urls.count((origin+path).rstrip('/'))!=1: errors.append((path,'sitemap'))
++        for u in urls:
++            if urlsplit(u).path in ('/nueva-home','/blog/propuesta-colaboracion-feria-loja-197'):errors.append((u,'retirar de sitemap'))
++    except Exception as e:errors.append(('sitemap',str(e)))
++    for error in errors: print(*error)
++    print(len(paths),'rutas revisadas.',len(errors),'incidencias.')
++    raise SystemExit(bool(errors))
++if __name__=='__main__':main()
+diff --git a/.agent/skills/activaqr-seo/SKILL.md b/.agent/skills/activaqr-seo/SKILL.md
+new file mode 100644
+index 0000000..b0e715f
+--- /dev/null
++++ b/.agent/skills/activaqr-seo/SKILL.md
+@@ -0,0 +1,46 @@
++---
++name: activaqr-seo
++description: "Planificar y auditar búsquedas, metadatos, canónicas, sitemap y Schema.org de páginas comerciales y artículos de ActivaQR."
++---
++
++# SEO por intención
++
++Distinguir a quien busca una solución para su negocio de quien desea contratar al negocio de un cliente. Revisar [rutas](../activaqr-home/references/rutas.json), [inventario](../activaqr-interlinking/references/articulos.json) y, si existe, docs/mapa-intenciones-activaqr.html. Separar términos propuestos de evidencia. Iniciar en Ecuador con español comprensible en otros países.
++
++## Asignar una intención a una URL
++
++1. Clasificar consulta, comprador y acción. «Cómo hacer que mis clientes me recuerden» corresponde a la guía 23. La home orienta sobre marca y contacto digital. «Catálogo con pedidos por WhatsApp» entra al producto. «Menú de un restaurante» puede ser del comensal, no del dueño.
++2. Examinar resultados actuales para la consulta y el país cuando se investigue demanda. Anotar fecha y tipos de páginas, sin inferir volúmenes. Si hay Search Console, contrastar consultas por página, país, marca y dispositivo durante periodos equivalentes, y cruzar con sesiones y resultados comerciales agregados. Sin datos, dejar hipótesis y criterio de revisión.
++3. Inventariar variantes -v2, -producto, grafías antiguas, enlaces, QR impresos y conversiones antes de elegir la ruta. Evitar duplicar una guía o clonar por ciudad. Regionalizar solo con oferta, soporte o ejemplos locales y hreflang recíproco entre versiones equivalentes.
++
++## Ficha de publicación
++
++Entregar URL actual y preferida, consulta principal y variantes, intención, evidencia, título único, metadescripción útil, H1, demo, CTA, enlaces entrantes y salientes, estado de indexación, imagen social y alt, Open Graph y tarjeta de X, JSON-LD y métrica. Usar idioma del contenido. Ejemplo de título «Catálogo digital con pedidos por WhatsApp | ActivaQR». Descripción «Muestra productos y precios, prepara un pedido de ejemplo y descubre cómo tus clientes pueden volver a pedirte por WhatsApp».
++
++- Verificar app/layout.tsx y generateMetadata de cada ruta. Una página independiente necesita su canónica absoluta, limpia de UTM y coherente con su host. En el inventario inicial 26 artículos heredaban la raíz. Comprobar también /blog, páginas comerciales, app/sitemap.ts y app/robots.ts. Evitar forzar www.activaqr.com en dominios de terceros. Mantener fuera del sitemap redirecciones, borradores y rutas privadas. Usar fechas de modificación reales.
++- Vincular Organization y WebSite con identificadores estables, WebPage y, cuando resulte visible, ItemList en portada, Service para solución, BlogPosting para guía y BreadcrumbList para migas reales. Comprobar duplicación en layouts. Usar datos públicos comprobables, con autor, fechas e imágenes reales. Omitir ofertas sin importe y condiciones confirmados. No prometer resultados enriquecidos.
++- Inspeccionar HTML inicial, estado HTTP, redirecciones y etiquetas únicas. Verificar concordancia con la vista móvil, validar JSON-LD en [Schema.org](https://validator.schema.org/) y los tipos admitidos en [Google](https://search.google.com/test/rich-results). Para material aún privado validar localmente o usar ejemplos públicos. Después de publicar comparar canónica declarada y elegida en Search Console. Distinguir comprobación local, producción e indexación. Revisar [criterios de consolidación](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls) antes de migrar.
++
++## Control de la portada y paso a producción
++
++Comparar la [ficha acordada](../activaqr-home/references/portada.json) con el plan de posicionamiento, la ficha 0 del mapa interactivo y el HTML de la portada principal. Para una consulta genérica sobre cómo lograr que te recuerden, revisar la guía 23. La portada presenta la categoría, demuestra WhatsApp y distribuye hacia las ofertas. Mantener el H1 emocional y el término descriptivo en texto visible cercano. Las palabras decorativas en movimiento no son una estrategia de posicionamiento por sí solas.
++
++Guardar el HTML recibido desde el servidor, sin ejecutar JavaScript, y ejecutar desde la raíz con Python 3. Ejemplo para PowerShell:
++
++```powershell
++$archivo = Join-Path $env:TEMP 'activaqr-portada.html'
++Invoke-WebRequest 'http://127.0.0.1:3036/nueva-home' -UseBasicParsing -OutFile $archivo
++python .agent/skills/activaqr-seo/scripts/portada.py $archivo
++```
++
++Para evaluar la versión de lanzamiento, guardar el HTML de la raíz candidata y repetir con `--publica`. El script es de solo lectura. Cero indica coincidencia en las comprobaciones automáticas, no aprobación total. La vista de desarrollo usa noindex intencionalmente. Mantenerla fuera del sitemap. Solo una raíz elegida y autorizada para publicación podrá ser indexable. No trasladar el bloqueo de la vista previa a la raíz ni abrir la ruta experimental al rastreo.
++
++- Inspeccionar HTML final, incluidas etiquetas de app/layout.tsx, y cabeceras HTTP como X-Robots-Tag. Revisar identidades duplicadas, ofertas heredadas y promesas en cualquier JSON-LD, incluso cuando el módulo local esté bien. En la raíz sustituir el H1 oculto anterior, evitando que conviva con el nuevo.
++- Verificar códigos de respuesta, imágenes sociales accesibles de la versión publicada, CTA de cada oferta hasta el producto correcto, retornos desde guías y menú. Revisar sitemap y canónicas de cada guía y variante por separado. Una prueba correcta en la portada no certifica el blog.
++- FAQ. Cada pregunta debe mostrar su respuesta útil sin exigir reproducir el vídeo. Comprobar manualmente la correspondencia pregunta, respuesta, enlace y vídeo, y que al cerrar se detenga. Si se usa FAQPage, mantener paridad exacta. Google retiró los resultados enriquecidos de FAQ en mayo de 2026 según su [registro oficial](https://developers.google.com/search/updates). Valorar utilidad, búsquedas, clics y conversiones, sin prometer visibilidad adicional por ese marcado.
++- Vídeo. Documentar qué reproductor pertenece a cada pregunta. Incorporar VideoObject solo con datos verificables y propósito claro. Comprobar nombre, miniatura rastreable, fecha real de publicación y URL de inserción. Para búsquedas de vídeo evaluar una página donde verlo sea la tarea principal, según la [guía de Google](https://developers.google.com/search/docs/appearance/structured-data/video). No crear seis páginas casi vacías ni inventar fechas.
++- Medición. Separar visita, inicio y fin de la simulación, selección de producto, registro, pago y activación. Auditar eventos y persistencia de campaña con datos de prueba. La mera existencia de gtag no demuestra esos eventos. Tras publicación, revisar la URL elegida por Google, consultas sin marca y pagos o reuniones por entrada. Registrar ausencias como pendientes.
++
++## Control por intención
++
++Cruza el plan de posicionamiento con [Mercado](../activaqr-mercado/SKILL.md). La venta de Catálogo responde a quien quiere contratar. Las dudas sobre cómo hacerlo se reservan al blog si justifican una guía útil. Comprueba canónica propia, metadatos y grafo global en cada plantilla, incluidos dominios de clientes. Ejecuta scripts/revisar-rutas.py contra pruebas y producción según su ayuda. Para evaluar resultados usa [Analítica](../activaqr-analitica/SKILL.md).
+diff --git a/.agent/skills/activaqr-ux-ui/agents/openai.yaml b/.agent/skills/activaqr-ux-ui/agents/openai.yaml
+new file mode 100644
+index 0000000..7f1913f
+--- /dev/null
++++ b/.agent/skills/activaqr-ux-ui/agents/openai.yaml
+@@ -0,0 +1,4 @@
++interface:
++  display_name: "ActivaQR · UX, UI y movimiento"
++  short_description: "Revisar diseño móvil, movimiento y accesibilidad"
++  default_prompt: "Usa $activaqr-ux-ui para revisar diseño móvil, movimiento y accesibilidad."
+diff --git a/.agent/skills/activaqr-ux-ui/SKILL.md b/.agent/skills/activaqr-ux-ui/SKILL.md
+new file mode 100644
+index 0000000..d8cb4ad
+--- /dev/null
++++ b/.agent/skills/activaqr-ux-ui/SKILL.md
+@@ -0,0 +1,33 @@
++---
++name: activaqr-ux-ui
++description: "Diseñar, construir o revisar la interfaz pública de ActivaQR en Next.js, incluidas animaciones, accesibilidad y adaptación móvil."
++---
++
++# UX, UI y movimiento
++
++Consultar ../branding/SKILL.md, ../hero-ui-standard/SKILL.md y ../frontend-lux/SKILL.md. Para animación consultar ../animated-web-objetivo/SKILL.md. En el diseño comercial, la composición de Plinth Home 1 y Home 4 orienta el ritmo. Crear recursos propios y conservar la identidad de ActivaQR.
++
++## Del boceto al componente
++
++- Inspeccionar el layout, componentes reutilizados y estilos globales. Aislar los estilos para no alterar perfiles, paneles, registro o dominios propios. Preservar un H1 semántico visible, enlaces HTML y contenido principal renderizado en servidor. Reservar cliente para los controles interactivos.
++- Usar crema #FCF9F5, navy #001549 y tomate #f66739. Si se utiliza panel translúcido, verificar el contraste sobre el fondo real. Usar min-height con espacio para la cabecera y dejar crecer el texto. Mantener tipografía de los estándares locales. Verificar contraste del blanco sobre tomate. Si falla, proponer un tono accesible documentado para ese estado, sin cambiar la paleta global por cuenta propia.
++- Especificar para cada escena qué entiende el usuario, disparador, elementos que cambian y estado final. Mantener lectura continua para lectores de pantalla. Conservar el foco y ofrecer salto al selector.
++- Usar CSS para transiciones sencillas, Framer Motion para estados y el cargador components/software-landing/motion.ts para secuencias GSAP con ScrollTrigger. Un solo controlador por propiedad. Limpiar listeners, contextos y triggers al desmontar o cambiar de tamaño. Evitar scroll forzado, desplazamiento lateral involuntario, precios que giran solos y botones dependientes del hover.
++- En móvil preferir escenas consecutivas y enlaces directos. Para prefers-reduced-motion mostrar el estado legible sin esperas, pin ni parallax. Con JS desactivado mantener lectura y navegación básica. Dimensionar imágenes, cargar contenido pesado fuera de pantalla bajo demanda y comparar LCP, CLS e INP con la línea base cuando sea medible.
++
++## Dirección visual aprobada para la portada
++
++El diseño de referencia para la home está en app/nueva-home/studio.tsx y studio.module.css. Consultar [la ficha vigente](../activaqr-home/references/portada.json). La vista ?vista=clasica conserva el boceto anterior para comparación. En esta portada manda la variante multisectorial aprobada por César. El panel de cristal del estándar inicial corresponde a la alternativa clásica. Para otras páginas elegir la jerarquía según la intención y respetar los estándares locales. No imponer el efecto de portada a formularios ni a artículos.
++
++| Momento | Qué preservar | Prueba de aceptación |
++|---|---|---|
++| Primer vistazo | Fondo navy animado con acento tomate, opción clara, H1 grande inferior en dos líneas y texto de categoría arriba. Mostrar varios oficios desde el primer fotograma, con acceso a la prueba y los planes | El titular, el punto final y los botones caben sin solaparse. Menú y contraste funcionan en ambos fondos y con teclado |
++| Al bajar | Filas grandes de oficios antes de que entre la primera foto. Retratos inclinados que se apilan y se abren en una composición horizontal. Usar recursos propios | Volver hacia arriba revierte la escena sin saltos. «Ir a la prueba» permite saltar la secuencia. Sin movimiento, mostrar retratos y texto estáticos |
++| Prueba | Simular el chat de Taller Rivera con pasos manuales, mensaje de salida, respuesta personalizada, contacto y guardado confirmado. Vídeo de bienvenida opcional | Probar avance, retroceso, repetición y salida al selector. Sin enviar mensajes ni guardar contactos en el dispositivo. No confundir con una descarga real |
++| Decisión | Lista de cuatro ofertas con nombre, objetivo, periodo y destino estable. FAQ con texto, CTA y vídeo vertical junto a la respuesta o debajo en móvil | Validar cada enlace, foco visible y lectura sin vídeo. El acordeón cierra el reproductor anterior. Evitar que el vídeo se reproduzca sin interacción |
++
++Preservar fotos de perfiles diversos sin presentarlas como clientes reales. Mantener el texto decorativo repetido fuera del árbol accesible y conservar una explicación legible. Verificar que al desactivar JS aún se puede leer y llegar a las ofertas. Comprobar que el botón de salto y las anclas llegan al bloque deseado incluso si falla GSAP. Al revisar la referencia, observar composición y movimiento en varios puntos del scroll, además del primer pantallazo.
++
++## Prueba de salida
++
++Recorrer a 320, 390, 768 y 1440 px, zoom al 200 %, teclado, foco al abrir y cerrar diálogos, movimiento reducido, conexión lenta y navegación atrás. Revisar recortes, superposición de cabecera, objetivos táctiles, contraste, orden de lectura, errores de consola y correspondencia entre selector y destino. Registrar qué se probó en navegador, qué fue simulación y qué requiere teléfono físico. En planificación entregar pantallas clave y comportamiento alternativo sin implementar.
+diff --git a/.agent/skills/activaqr-ventas/agents/openai.yaml b/.agent/skills/activaqr-ventas/agents/openai.yaml
+new file mode 100644
+index 0000000..15cbbdc
+--- /dev/null
++++ b/.agent/skills/activaqr-ventas/agents/openai.yaml
+@@ -0,0 +1,4 @@
++interface:
++  display_name: "ActivaQR · Páginas de venta"
++  short_description: "Diseñar una página de venta con cierre verificable"
++  default_prompt: "Usa $activaqr-ventas para diseñar una página de venta con cierre verificable."
+diff --git a/.agent/skills/activaqr-ventas/SKILL.md b/.agent/skills/activaqr-ventas/SKILL.md
+new file mode 100644
+index 0000000..2509114
+--- /dev/null
++++ b/.agent/skills/activaqr-ventas/SKILL.md
+@@ -0,0 +1,28 @@
++---
++name: activaqr-ventas
++description: "Crear o evaluar textos, demostraciones, ofertas y conversiones de productos y páginas sectoriales de ActivaQR."
++---
++
++# Páginas de venta
++
++Consultar [rutas](../activaqr-home/references/rutas.json), ADN y Commercial Steerer en ../sales-strategy/SKILL.md. Para cambios de negocio aplicar Master Cortex. Revisar el contenido y la contratación actuales de la oferta. Resolver diferencias entre históricos y cobro vigente antes de afirmar precio, impuestos, renovación, disponibilidad o plazo. Si faltan datos, dejar explícita la verificación pendiente en el informe interno.
++
++## Elegir el recorrido
++
++- Digital, Business o Catálogo. Mostrar el resultado, dejar probar, aclarar límites y renovación, resolver objeciones y abrir registro con el plan elegido. Repetir la misma acción en el cierre. Si el cliente ya usa WhatsApp, conservar su rutina y mostrar cómo recuperar el contacto. Ofrecer un nivel superior solo ante la necesidad que resuelve.
++- Web. Enseñar un dominio de muestra, alcance, contenido, mantenimiento y condiciones. Proponer una solicitud de presupuesto con necesidad concreta. El registro existente usa completo. No cambiar una ruta de pago existente por cotización sin acordar el cambio de negocio.
++- Software sectorial. Usar la plantilla de ../software-landing-template/SKILL.md cuando aplique. Un proceso realista con datos ficticios, demostración y alcance del piloto. En educación, junta → compromiso → responsable → seguimiento. Solicitar una presentación con institución, rol, necesidad y canal. Evitar datos de alumnos. Medir reunión realizada y piloto aceptado por separado.
++
++## Comprobar la promesa
++
++Contrastar app/api/vcard/[slug]/route.ts, app/card/[slug]/VCardClient.tsx y la plantilla usada. La entrega del archivo, la confirmación de guardado y la recuperación son pasos distintos. Probar en Android e iPhone, con QR y WhatsApp. Comprobar campos importados, edición posterior y búsqueda. Si faltan dispositivos, indicar qué sigue sin comprobar. Evitar prometer posición en la agenda, sincronización universal, ventas, testimonios o estadísticas sin evidencia.
++
++Comparar constants/planes.tsx, components/PricingSection/PricingSection.tsx, CTA final, components/RegisterWizard.tsx y resumen del cobro. Revisar especialmente Business → Digital y Catálogo → Web, desvíos observados en el inventario inicial. Probar clic, recarga y regreso desde la oferta en entorno de pruebas. Verificar nombre, identificador, importe y periodo sin efectuar pagos reales. Para captación consultiva comprobar el destino de la solicitud sin contactar a terceros.
++
++Entregar para cada página comprador, promesa, demostración, objeción principal, CTA, URL y señal final. Un clic en WhatsApp solo acredita intención.
++
++## Verificar el cierre
++
++Comprobar que el registro conserva plan y atribución tras volver de la pasarela. En pruebas separadas de aprobación, rechazo, cancelación, error de verificación y reintento, contrastar el mensaje mostrado, estado persistido y evento purchase por identificador único. En el inventario inicial RegisterWizard avanzaba de paso aun al fallar la verificación. Un avance de pantalla no es prueba de cobro. Si el encargo solo es editorial, registrar el riesgo sin modificar la lógica de pagos.
++
++En Contacto Digital cerrar el informe con compras únicas confirmadas en CRM, separando registros y activaciones. Para Catálogo priorizar el encargo profesional y mostrar un pedido realista. Consultar [Redacción](../activaqr-redaccion/SKILL.md).

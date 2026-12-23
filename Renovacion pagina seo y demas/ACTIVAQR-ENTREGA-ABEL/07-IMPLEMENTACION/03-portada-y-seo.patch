@@ -1,0 +1,461 @@
+diff --git a/app/blog/[slug]/page.tsx b/app/blog/[slug]/page.tsx
+index 3d04c7b..6417069 100644
+--- a/app/blog/[slug]/page.tsx
++++ b/app/blog/[slug]/page.tsx
+@@ -8,3 +8,3 @@ import MarketingCTA from '@/components/MarketingCTA';
+ 
+-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
++export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+     const slug = (await params).slug;
+@@ -15,2 +15,3 @@ export async function generateMetadata({ params }: { params: { slug: string } })
+     return {
++        alternates: { canonical: `/blog/${post.slug}` },
+         title: `${post.title} | Blog ActivaQR`,
+@@ -59,3 +60,3 @@ function renderInline(text: string): React.ReactNode[] {
+ 
+-export default async function BlogPostPage({ params }: { params: { slug: string } }) {
++export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
+     const slug = (await params).slug;
+@@ -70,3 +71,3 @@ export default async function BlogPostPage({ params }: { params: { slug: string
+     // Get related posts for "read more" section
+-    const relatedPosts = BLOG_POSTS.filter(p => p.slug !== slug).slice(0, 2);
++    const relatedPosts = BLOG_POSTS.filter(p => p.slug !== slug && p.slug !== 'propuesta-colaboracion-feria-loja-197').slice(0, 2);
+ 
+diff --git a/app/blog/page.tsx b/app/blog/page.tsx
+index 822e53c..061ba66 100644
+--- a/app/blog/page.tsx
++++ b/app/blog/page.tsx
+@@ -5,2 +5,3 @@ import { BLOG_POSTS } from '@/lib/blog-data';
+ export const metadata: Metadata = {
++    alternates: { canonical: '/blog' },
+     title: "Blog ActivaQR — Estrategias de Visibilidad y Networking",
+@@ -36,3 +37,3 @@ export default function BlogListing() {
+                     <ul>
+-                        {BLOG_POSTS.map(post => (
++                        {BLOG_POSTS.filter(p => p.slug !== 'propuesta-colaboracion-feria-loja-197').map(post => (
+                             <li key={post.slug}>
+diff --git a/app/contacto-business-catalogo/layout.tsx b/app/contacto-business-catalogo/layout.tsx
+new file mode 100644
+index 0000000..1662086
+--- /dev/null
++++ b/app/contacto-business-catalogo/layout.tsx
+@@ -0,0 +1,25 @@
++import type { Metadata } from "next";
++export const metadata: Metadata = {
++  "title": "Catálogo digital con pedidos por WhatsApp | ActivaQR",
++  "description": "Presenta productos con fotos y precios y recibe el pedido por WhatsApp. Conoce el catálogo que preparamos para tu negocio.",
++  "alternates": {
++    "canonical": "/contacto-business-catalogo"
++  },
++  "openGraph": {
++    "title": "Catálogo digital con pedidos por WhatsApp",
++    "description": "Presenta productos con fotos y precios y recibe el pedido por WhatsApp. Conoce el catálogo que preparamos para tu negocio.",
++    "url": "/contacto-business-catalogo",
++    "images": [
++      "/images/og-preview.jpg"
++    ]
++  },
++  "twitter": {
++    "card": "summary_large_image",
++    "title": "Catálogo digital con pedidos por WhatsApp",
++    "description": "Presenta productos con fotos y precios y recibe el pedido por WhatsApp. Conoce el catálogo que preparamos para tu negocio.",
++    "images": [
++      "/images/og-preview.jpg"
++    ]
++  }
++};
++export default function Layout({children}: {children: React.ReactNode}) { return <>{children}</>; }
+diff --git a/app/contacto-business/layout.tsx b/app/contacto-business/layout.tsx
+new file mode 100644
+index 0000000..19f8dad
+--- /dev/null
++++ b/app/contacto-business/layout.tsx
+@@ -0,0 +1,25 @@
++import type { Metadata } from "next";
++export const metadata: Metadata = {
++  "title": "Perfil digital para presentar tus servicios | ActivaQR",
++  "description": "Muestra tus servicios y comparte tus datos de contacto con un QR. Conoce Contacto Business y elige tu plan.",
++  "alternates": {
++    "canonical": "/contacto-business"
++  },
++  "openGraph": {
++    "title": "Perfil digital para presentar tus servicios",
++    "description": "Muestra tus servicios y comparte tus datos de contacto con un QR. Conoce Contacto Business y elige tu plan.",
++    "url": "/contacto-business",
++    "images": [
++      "/images/og-preview.jpg"
++    ]
++  },
++  "twitter": {
++    "card": "summary_large_image",
++    "title": "Perfil digital para presentar tus servicios",
++    "description": "Muestra tus servicios y comparte tus datos de contacto con un QR. Conoce Contacto Business y elige tu plan.",
++    "images": [
++      "/images/og-preview.jpg"
++    ]
++  }
++};
++export default function Layout({children}: {children: React.ReactNode}) { return <>{children}</>; }
+diff --git a/app/contacto-digital/layout.tsx b/app/contacto-digital/layout.tsx
+new file mode 100644
+index 0000000..4180cdd
+--- /dev/null
++++ b/app/contacto-digital/layout.tsx
+@@ -0,0 +1,25 @@
++import type { Metadata } from "next";
++export const metadata: Metadata = {
++  "title": "Tarjeta de presentación digital con QR | ActivaQR",
++  "description": "Comparte tu ficha por WhatsApp para que tus clientes guarden tu contacto. Conoce el plan Contacto Digital.",
++  "alternates": {
++    "canonical": "/contacto-digital"
++  },
++  "openGraph": {
++    "title": "Tarjeta de presentación digital con QR",
++    "description": "Comparte tu ficha por WhatsApp para que tus clientes guarden tu contacto. Conoce el plan Contacto Digital.",
++    "url": "/contacto-digital",
++    "images": [
++      "/images/og-preview.jpg"
++    ]
++  },
++  "twitter": {
++    "card": "summary_large_image",
++    "title": "Tarjeta de presentación digital con QR",
++    "description": "Comparte tu ficha por WhatsApp para que tus clientes guarden tu contacto. Conoce el plan Contacto Digital.",
++    "images": [
++      "/images/og-preview.jpg"
++    ]
++  }
++};
++export default function Layout({children}: {children: React.ReactNode}) { return <>{children}</>; }
+diff --git a/app/layout.tsx b/app/layout.tsx
+index cbe6683..6b79b72 100644
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -30,7 +30,6 @@ export const metadata: Metadata = {
+   title: "ActivaQR - Tu Contacto Profesional en 1 Clic",
+-  description: "Deja de perder trabajos porque olviden cómo te registraron. Configuramos tu contacto estratégico para que siempre aparezcas primero.",
++  description: "Comparte tu contacto digital con QR y WhatsApp para que tus clientes puedan guardar los datos de tu negocio.",
+   openGraph: {
+     title: "ActivaQR - Tu Contacto Profesional en 1 Clic",
+-    description: "Deja de ser un número anónimo. Asegura que tus clientes siempre te encuentren con tu foto y profesión.",
+-    url: "https://www.activaqr.com",
++    description: "Comparte tu contacto digital con QR y WhatsApp para que tus clientes puedan guardar los datos de tu negocio.",
+     siteName: "ActivaQR",
+@@ -50,3 +49,3 @@ export const metadata: Metadata = {
+     title: "ActivaQR - Tu Contacto Profesional en 1 Clic",
+-    description: "Deja de perder trabajos porque olviden cómo te registraron.",
++    description: "Comparte tu contacto digital con QR y WhatsApp para que tus clientes puedan guardar los datos de tu negocio.",
+     images: ['/images/og-preview.jpg'],
+@@ -66,5 +65,2 @@ export const metadata: Metadata = {
+   },
+-  alternates: {
+-    canonical: 'https://www.activaqr.com',
+-  },
+   verification: {
+@@ -89,25 +85,2 @@ export default async function RootLayout({
+       >
+-        <script
+-          type="application/ld+json"
+-          dangerouslySetInnerHTML={{
+-            __html: JSON.stringify({
+-              "@context": "https://schema.org",
+-              "@type": "SoftwareApplication",
+-              "name": "ActivaQR",
+-              "url": "https://www.activaqr.com",
+-              "applicationCategory": "BusinessApplication",
+-              "offers": {
+-                "@type": "Offer",
+-                "price": "35",
+-                "priceCurrency": "USD"
+-              },
+-              "description": "Tu contacto profesional en 1 clic. Siempre aparece primero en el teléfono de tus clientes.",
+-              "operatingSystem": "Web",
+-              "brand": {
+-                "@type": "Brand",
+-                "name": "ActivaQR"
+-              }
+-            })
+-          }}
+-        />
+         <script
+diff --git a/app/nueva-home/acceso.tsx b/app/nueva-home/acceso.tsx
+new file mode 100644
+index 0000000..d493b7b
+--- /dev/null
++++ b/app/nueva-home/acceso.tsx
+@@ -0,0 +1,29 @@
++"use client";
++import { useEffect, useState } from "react";
++import EditPortalModal from "@/components/EditPortalModal";
++
++export default function Acceso() {
++  const [open, setOpen] = useState(false);
++  useEffect(() => {
++    const sync = () => setOpen(location.hash === "#editar");
++    const click = (e: MouseEvent) => {
++      if (e.button || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
++      if (e.target instanceof Element && e.target.closest('a[href="/#editar"]')) {
++        e.preventDefault();
++        if (location.hash !== "#editar") location.hash = "editar";
++        setOpen(true);
++      }
++    };
++    sync();
++    window.addEventListener("hashchange", sync);
++    document.addEventListener("click", click, true);
++    return () => {
++      window.removeEventListener("hashchange", sync);
++      document.removeEventListener("click", click, true);
++    };
++  }, []);
++  return <EditPortalModal isOpen={open} onClose={() => {
++    setOpen(false);
++    if (location.hash === "#editar") history.replaceState(history.state, "", location.pathname + location.search);
++  }} />;
++}
+diff --git a/app/nueva-home/portada.tsx b/app/nueva-home/portada.tsx
+new file mode 100644
+index 0000000..e71fbd6
+--- /dev/null
++++ b/app/nueva-home/portada.tsx
+@@ -0,0 +1,82 @@
++import Acceso from "./acceso";
++import type { Metadata } from "next";
++import Link from "next/link";
++import { ArrowRight, ArrowUpRight, Contact, Store, ShoppingBag, Globe, Plus } from "lucide-react";
++import { PLANES_DATA } from "@/constants/planes";
++import { Studio } from "./studio";
++import { faqSchema } from "./questions";
++import sectors from "./oficios.webp";
++import { Demo, Motion, VideoFAQs } from "./experience";
++import s from "./home.module.css";
++
++const title = "Contacto digital con QR y WhatsApp para negocios | ActivaQR";
++const description = "Descubre cómo tus clientes pueden escanear un QR, recibir tu tarjeta digital por WhatsApp y guardar tu negocio en su agenda. Compara los cuatro planes.";
++const origin = "https://www.activaqr.com";
++export const portadaMetadata: Metadata = {
++  title, description, robots: { index: true, follow: true },
++  alternates: { canonical: origin },
++  openGraph: { title, description, type: "website", locale: "es_EC", url: origin, images: [{url: sectors.src, alt:"Medicina, carpintería, restaurantes y mecánica"}] },
++  twitter: { card:"summary_large_image", title, description, images:[sectors.src] }
++};
++
++const offers = [
++  {id:"digital", icon:Contact, path:"/contacto-digital", goal:"Que guarde mi número", copy:"Comparte tu nombre, foto, oficio y teléfono en una ficha que tu cliente puede guardar."},
++  {id:"business", icon:Store, path:"/contacto-business", goal:"Que vea mis servicios", copy:"Muestra tus servicios, fotos y promociones. Actualiza tu perfil sin reimprimir el QR."},
++  {id:"catalogo", icon:ShoppingBag, path:"/contacto-business-catalogo", goal:"Que vuelva a pedirme", copy:"Presenta productos con fotos y precios. Recibe el pedido organizado por WhatsApp."},
++  {id:"web", icon:Globe, path:"/sitio-web-completo", goal:"Que me encuentre en la web", copy:"Presenta tu negocio con dominio propio, páginas de servicios y un contacto para guardar."}
++].map(offer => ({...offer, plan: PLANES_DATA.find(p => p.id === offer.id)!}));
++
++const guides = [
++  ["Fidelización","¿Cómo hago para que mis clientes no se olviden de mí?","por-que-los-negocios-exitosos-pierden-clientes"],
++  ["Paso a paso","Cómo guardar un contacto con QR en el teléfono","como-funciona-qr-contacto"],
++  ["Restaurantes","¿Cómo facilitar el próximo pedido de un cliente?","contacto-qr-restaurantes"]
++];
++
++const org = origin + "/#organizacion";
++const site = origin + "/#sitio";
++const schema = {"@context":"https://schema.org","@graph":[faqSchema,
++  {"@type":"Organization","@id":org,name:"ActivaQR",url:origin},
++  {"@type":"WebSite","@id":site,url:origin,name:"ActivaQR",publisher:{"@id":org}},
++  {"@type":"WebPage",url:origin,name:title,description,inLanguage:"es",isPartOf:{"@id":site},
++    mainEntity:{"@type":"ItemList",itemListElement:offers.map(({plan,path},i)=>({"@type":"ListItem",position:i+1,name:plan.name,url:origin+path}))}}
++]};
++
++export default function Portada() {
++  return <main id="inicio" className={s.page} data-studio={true}>
++    <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema)}} />
++    <Motion />
++    <a className={s.skip} href="#contenido">Saltar al contenido</a>
++    <Studio />
++    <Acceso />
++    <Demo />
++    <section className={s.block} id="planes">
++      <div className={s.label}>Soluciones y precios</div>
++      <h2 data-reveal>¿Qué quieres que pueda<br/> hacer tu cliente?</h2>
++      <p>Los cuatro planes incluyen una ficha de contacto para guardar en el teléfono.</p>
++      <div className={s.plans}>{offers.map(({id,icon:Icon,goal,path,copy,plan})=>
++        <a key={id} data-reveal className={s.plan} href={path}>
++          <Icon size={34} strokeWidth={1.6}/><h3>{goal}</h3><p>{copy}</p>
++          <b>{plan.name}</b><div><strong>${plan.price}</strong> USD / año</div>
++          <span>Ver solución <ArrowUpRight size={19}/></span>
++        </a>)}</div>
++      <details className={s.sectors}><summary>¿Buscas software para tu empresa o institución? <Plus /></summary>
++        <div>{[["Educación","sistema-gestion-educativa"],["Menú digital","menu-digital"],["Comandas","comandas-restaurantes"],["Reservas de hotel","motor-reservas-hotel"],["Auditoría operativa","auditoria-operativa"],["Gestión de servicios","software-gestion-servicios"]].map(([label,path])=><a href={"/"+path} key={path}>{label} ↗</a>)}</div>
++      </details>
++    </section>
++    <section id="guias" className={s.guides}>
++      <div className={s.block}>
++        <div className={s.label}>Guías para tu negocio</div>
++        <h2 data-reveal>Después del primer contacto.</h2>
++        {guides.map(([category,heading,slug],i)=><a key={slug} href={"/blog/"+slug} data-reveal>
++          <small>0{i+1} &nbsp; / &nbsp; {category}</small><h3>{heading}</h3><ArrowUpRight /></a>)}
++        <Link prefetch={false} className={s.textlink} href="/blog">Todas las guías <ArrowRight size={18}/></Link>
++      </div>
++    </section>
++    <VideoFAQs />
++    <footer className={s.footer}><div className={s.block}>
++      <h2 data-reveal>Que vuelvan a <em>encontrarte.</em></h2>
++      <a className={s.primary} href="#planes">Elegir mi solución <ArrowUpRight/></a>
++      <nav aria-label="Pie de página"><a href="#inicio">ActivaQR ↑</a><Link prefetch={false} href="/#editar">Acceso de clientes</Link><a href="/ventas">Ser vendedor</a><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a></nav>
++    </div></footer>
++  </main>;
++}
+diff --git a/app/page.tsx b/app/page.tsx
+index 4f08c58..f78fac3 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -3,3 +3,3 @@ import { headers } from 'next/headers';
+ import pool from '@/lib/db';
+-import HomeClient from './HomeClient';
++import Portada, { portadaMetadata } from './nueva-home/portada';
+ import CatalogPage, { generateMetadata as generateCatalogMetadata } from './catalog/[slug]/page';
+@@ -49,12 +49,3 @@ export async function generateMetadata(): Promise<Metadata> {
+ 
+-    return {
+-        title: 'ActivaQR | Tu negocio instalado en la agenda de tu cliente, hoy mismo',
+-        description: 'Convierte tu contacto en una herramienta de ventas. Digitaliza tu tarjeta de presentación, crea catálogos y automatiza tu atención por WhatsApp.',
+-        keywords: 'tarjetas digitales, qr dinamico, vcard, contacto digital, catálogo whatsapp, activaqr',
+-        openGraph: {
+-            title: 'ActivaQR | Tu Negocio en su Teléfono',
+-            description: 'La forma más rápida y profesional de compartir tu contacto y vender por WhatsApp.',
+-            images: ['/images/ActivaQR_hero.webp'],
+-        }
+-    };
++    return portadaMetadata;
+ }
+@@ -75,24 +66,3 @@ export default async function Home() {
+ 
+-    return (
+-        <div className="relative">
+-            <HomeClient />
+-            
+-            {/* SEO Hidden Text for Search Engines */}
+-            <div className="sr-only">
+-                <h1>ActivaQR - El Poder del Contacto Digital</h1>
+-                <p>
+-                    Deja de usar tarjetas de papel. Con ActivaQR puedes tener una tarjeta de presentación digital 
+-                    profesional con QR dinámico por solo $35 al año. Ideal para profesionales, negocios y empresas 
+-                    que buscan modernizar su atención al cliente y aumentar sus ventas por WhatsApp.
+-                </p>
+-                <h2>Nuestros Planes</h2>
+-                <ul>
+-                    <li>Contacto Digital: $35/año - Lo esencial para profesionales.</li>
+-                    <li>Contacto Business: $100/año - Identidad corporativa y enlaces de venta.</li>
+-                    <li>Business + Catálogo: $200/año - Tu vitrina de ventas interactiva.</li>
+-                    <li>Sitio Web Completo: $1,000 - Tu ecosistema digital profesional a medida.</li>
+-                </ul>
+-            </div>
+-        </div>
+-    );
++    return <Portada />;
+ }
+diff --git a/app/sitemap.ts b/app/sitemap.ts
+index 4c77158..9018650 100644
+--- a/app/sitemap.ts
++++ b/app/sitemap.ts
+@@ -14,3 +14,3 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+ 
+-    const isActivaQr = cleanHost.includes('activaqr.com') || cleanHost.includes('localhost');
++    const isActivaQr = cleanHost.includes('activaqr.com') || cleanHost.includes('localhost') || cleanHost === '127.0.0.1';
+ 
+@@ -52,3 +52,3 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+     // ─── CASO B: DOMINIO PRINCIPAL ACTIVAQR (SITEMAP COMPLETO) ──────────────────
+-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.activaqr.com';
++    const baseUrl = 'https://www.activaqr.com';
+ 
+@@ -58,3 +58,2 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+             url: baseUrl,
+-            lastModified: new Date(),
+             changeFrequency: 'weekly',
+@@ -64,3 +63,2 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+             url: `${baseUrl}/contacto-digital`,
+-            lastModified: new Date(),
+             changeFrequency: 'monthly',
+@@ -70,3 +68,2 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+             url: `${baseUrl}/contacto-business`,
+-            lastModified: new Date(),
+             changeFrequency: 'monthly',
+@@ -76,3 +73,2 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+             url: `${baseUrl}/sitio-web-completo`,
+-            lastModified: new Date(),
+             changeFrequency: 'monthly',
+@@ -82,3 +78,2 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+             url: `${baseUrl}/blog`,
+-            lastModified: new Date(),
+             changeFrequency: 'weekly',
+@@ -88,3 +83,2 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+             url: `${baseUrl}/registro`,
+-            lastModified: new Date(),
+             changeFrequency: 'monthly',
+@@ -94,3 +88,2 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+             url: `${baseUrl}/diagnostico`,
+-            lastModified: new Date(),
+             changeFrequency: 'monthly',
+@@ -100,3 +93,2 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+             url: `${baseUrl}/encuesta`,
+-            lastModified: new Date(),
+             changeFrequency: 'monthly',
+@@ -106,3 +98,2 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+             url: `${baseUrl}/letrero-locales`,
+-            lastModified: new Date(),
+             changeFrequency: 'monthly',
+@@ -112,3 +103,2 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+             url: `${baseUrl}/para-taxis-y-camionetas`,
+-            lastModified: new Date(),
+             changeFrequency: 'monthly',
+@@ -117,2 +107,3 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+         ...[
++            'contacto-business-catalogo',
+             'sistema-gestion-voz',
+@@ -129,3 +120,2 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+             url: `${baseUrl}/${slug}`,
+-            lastModified: new Date(),
+             changeFrequency: 'monthly' as const,
+@@ -136,5 +126,4 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+     // 2. Artículos de Blog
+-    const blogPages: MetadataRoute.Sitemap = BLOG_POSTS.map((post) => ({
++    const blogPages: MetadataRoute.Sitemap = BLOG_POSTS.filter(p => p.slug !== 'propuesta-colaboracion-feria-loja-197').map((post) => ({
+         url: `${baseUrl}/blog/${post.slug}`,
+-        lastModified: new Date(),
+         changeFrequency: 'monthly' as const,
+diff --git a/app/sitio-web-completo/layout.tsx b/app/sitio-web-completo/layout.tsx
+new file mode 100644
+index 0000000..9f91e5f
+--- /dev/null
++++ b/app/sitio-web-completo/layout.tsx
+@@ -0,0 +1,25 @@
++import type { Metadata } from "next";
++export const metadata: Metadata = {
++  "title": "Página web con dominio propio para tu negocio | ActivaQR",
++  "description": "Presenta tu negocio y tus servicios en una página web con dominio propio. Consulta qué incluye el servicio de ActivaQR.",
++  "alternates": {
++    "canonical": "/sitio-web-completo"
++  },
++  "openGraph": {
++    "title": "Página web con dominio propio para tu negocio",
++    "description": "Presenta tu negocio y tus servicios en una página web con dominio propio. Consulta qué incluye el servicio de ActivaQR.",
++    "url": "/sitio-web-completo",
++    "images": [
++      "/images/og-preview.jpg"
++    ]
++  },
++  "twitter": {
++    "card": "summary_large_image",
++    "title": "Página web con dominio propio para tu negocio",
++    "description": "Presenta tu negocio y tus servicios en una página web con dominio propio. Consulta qué incluye el servicio de ActivaQR.",
++    "images": [
++      "/images/og-preview.jpg"
++    ]
++  }
++};
++export default function Layout({children}: {children: React.ReactNode}) { return <>{children}</>; }
+diff --git a/components/LayoutWrapper.tsx b/components/LayoutWrapper.tsx
+index 8c508e0..43bdf87 100644
+--- a/components/LayoutWrapper.tsx
++++ b/components/LayoutWrapper.tsx
+@@ -40,3 +40,3 @@ const HIDDEN_LAYOUT_ROUTES = [
+ function isHiddenRoute(pathname: string | null): boolean {
+-    if (pathname === '/nueva-home') return true;
++    if (pathname === '/' || pathname === '/nueva-home') return true;
+     return HIDDEN_LAYOUT_ROUTES.some(r => pathname?.startsWith(r));

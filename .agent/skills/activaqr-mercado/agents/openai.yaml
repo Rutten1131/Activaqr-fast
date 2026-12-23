@@ -1,0 +1,6 @@
+interface:
+  display_name: ActivaQR · Investigación de mercado
+  short_description: Investigar demanda y lenguaje por mercado
+  default_prompt: Usa $activaqr-mercado para investigar demanda y lenguaje por mercado.
+    Usar antes de elegir consultas, abrir un país o diagnosticar una página con pocas
+    ventas.

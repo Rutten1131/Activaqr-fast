@@ -220,6 +220,7 @@ export async function POST(req: NextRequest) {
                     hero_action || null, hero_button_text || null, hero_file_url || null, hero_external_link || null, heroWifiStepsStr,
                     hero_section_title || null, hero_step1_title || null, hero_step1_text || null, hero_step2_title || null, hero_step2_text || null, hero_step3_title || null, hero_step3_text || null,
                     heroSlidesJsonStr, template_id || 'classic',
+                    email, // WHERE email = ?
                 ]);
 
                 try {

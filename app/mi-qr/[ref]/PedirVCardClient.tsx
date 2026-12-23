@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Script from "next/script";
 import { motion, AnimatePresence } from "framer-motion";
 import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 import {
@@ -34,8 +33,6 @@ import {
 } from "lucide-react";
 import { formatPhoneEcuador } from "@/lib/utils";
 import { resolvePlan, calculateOrderAmounts } from "@/lib/plans";
-import { MenuScannerSection, MenuData } from "@/components/MenuScannerSection";
-import { MenuDisplay } from "@/components/MenuDisplay";
 
 // ─── Tipos ─────────────────────────────────────────────────────────────────
 interface PedirVCardClientProps {
@@ -95,7 +92,6 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
     // Pago (mismo flujo que /admin/vendedor: transferencia, PayPhone y PayPal)
     const [paymentMethod, setPaymentMethod] = useState<"transfer" | "payphone" | "paypal">("transfer");
     const [receipt, setReceipt] = useState<File | null>(null);
-    const [payphoneInitialized, setPayphoneInitialized] = useState(false);
     const [paymentError, setPaymentError] = useState<string | null>(null);
     const [completionInfo, setCompletionInfo] = useState<{ status: "pending" | "confirmed"; method: string } | null>(null);
 
@@ -128,7 +124,6 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
     });
 
     const [photoPreview, setPhotoPreview] = useState<string | null>(null);
-    const [menuData, setMenuData] = useState<MenuData | null>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [isGeneratingTags, setIsGeneratingTags] = useState(false);
     const [hasManualTags, setHasManualTags] = useState(false);
@@ -360,7 +355,7 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
         youtube: normalizeSocialLink(formData.youtube, "youtube.com"),
         x: normalizeSocialLink(formData.x, "x.com"),
         menu_digital: formData.menu_digital || null,
-        menu_data: menuData || null,
+        menu_data: null,
         plan: "digital",
         status: params.status,
         payment_method: params.paymentMethod,
@@ -466,127 +461,43 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
         }
     };
 
-    // ── PayPhone Box v1.1 (mismo flujo que /registro?from=vendedor) ──────────
-    useEffect(() => {
-        if (step !== 5 || paymentMethod !== "payphone") return;
+    // ── PayPhone: redirige al flujo de pago existente /registro ──────────────
+    const handlePayphoneRedirect = async () => {
+        setIsSubmitting(true);
+        setPaymentError(null);
+        try {
+            const resolved = resolvePlan("digital");
+            if (!resolved) throw new Error("Plan inválido");
 
-        const initPayphone = async () => {
-            const PBox = (window as any).PPaymentButtonBox;
-            const container = document.getElementById("pp-button-miqr");
-            if (!PBox || !container) return;
+            const dataToTransfer: any = {
+                ...formData,
+                plan: resolved.id,
+                seller_id: resolvedSellerId || null,
+                sellerCode: sellerCodeInput.trim() || "",
+                paymentMethod: "payphone",
+                redirectedFromSeller: true,
+            };
 
-            setPaymentError(null);
-            try {
-                const finalNombre = getFinalName();
-                const slug = createSlug(finalNombre);
-                const photoUrl = formData.photo ? await uploadFile(formData.photo, slug) : null;
-
-                // 1. Pre-registro temporal (sin aviso interno todavía)
-                await registerContact(
-                    buildRegistrationPayload({
-                        slug,
-                        finalNombre,
-                        photoUrl,
-                        receiptUrl: null,
-                        status: "pendiente",
-                        paymentMethod: "payphone",
-                        preRegister: true,
-                    })
-                );
-
-                // 2. Preparar pedido en servidor
-                let prepared: any = null;
-                try {
-                    const prepRes = await fetch("/api/orders/prepare", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                            plan: "digital",
-                            email: formData.email,
-                            seller_id: resolvedSellerId,
-                            seller_code: sellerCodeInput.trim() || null,
-                            payment_method: "payphone",
-                        }),
-                    });
-                    const prepData = await prepRes.json();
-                    if (prepRes.ok && prepData.success) prepared = prepData.order;
-                } catch (e) {
-                    console.warn("No se pudo preparar el pedido en servidor:", e);
-                }
-
-                const resolved = resolvePlan("digital");
-                if (!resolved) throw new Error("Plan inválido");
-
-                const amounts = calculateOrderAmounts(resolved, "payphone");
-                const amountInCents = prepared?.amountInCents ?? Math.round(amounts.totalAmount * 100);
-                const amountWithTaxInCents = prepared?.amountWithoutTaxInCents ?? Math.round(amounts.baseAmount * 100);
-                const taxInCents = prepared?.taxInCents ?? Math.round(amounts.taxAmount * 100);
-                const serviceInCents = prepared?.gatewayFeeInCents ?? Math.round(amounts.gatewayFeeAmount * 100);
-                const transactionId = String(prepared?.clientTransactionId ?? `miqr_${Date.now()}_${formData.email}`).slice(0, 50);
-                const currentUrl = typeof window !== "undefined"
-                    ? `${window.location.origin}/mi-qr/${encodeURIComponent(sellerCodeInput || "general")}`
-                    : "https://activaqr.com/mi-qr/general";
-
-                container.innerHTML = "";
-                const ppb = new PBox({
-                    token: process.env.NEXT_PUBLIC_PAYPHONE_TOKEN,
-                    // PayPhone exige: amount = amountWithoutTax + amountWithTax + tax + service + tip
-                    amount: amountInCents,
-                    amountWithoutTax: 0,
-                    amountWithTax: amountWithTaxInCents,
-                    tax: taxInCents,
-                    service: serviceInCents,
-                    tip: 0,
-                    currency: "USD",
-                    clientTransactionId: transactionId,
-                    storeId: process.env.NEXT_PUBLIC_PAYPHONE_STORE_ID,
-                    reference: `Contacto Digital - ${finalNombre}`,
-                    lang: "es",
-                    responseUrl: currentUrl,
-                    cancellationUrl: currentUrl,
-                    onComplete: async (model: any) => {
-                        setIsSubmitting(true);
-                        try {
-                            const verifyRes = await fetch("/api/payphone/verify", {
-                                method: "POST",
-                                headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({
-                                    id: model.id,
-                                    clientTransactionId: model.clientTransactionId || transactionId,
-                                    email: formData.email,
-                                }),
-                            });
-                            const verifyData = await verifyRes.json();
-                            if (verifyRes.ok && verifyData.success) {
-                                setCompletionInfo({ status: "confirmed", method: "payphone" });
-                            } else {
-                                setCompletionInfo({ status: "pending", method: "payphone" });
-                            }
-                            setGeneratedSlug(slug);
-                            setIsSuccess(true);
-                        } catch {
-                            setCompletionInfo({ status: "pending", method: "payphone" });
-                            setGeneratedSlug(slug);
-                            setIsSuccess(true);
-                        } finally {
-                            setIsSubmitting(false);
-                        }
-                    },
-                    onCancel: () => {
-                        console.log("Pago PayPhone cancelado por el usuario");
-                    },
+            if (formData.photo) {
+                const photoBase64 = await new Promise<string>((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(String(reader.result));
+                    reader.onerror = reject;
+                    reader.readAsDataURL(formData.photo!);
                 });
-
-                ppb.render("pp-button-miqr");
-            } catch (err: any) {
-                setPaymentError(err.message || "Error preparando el pago con PayPhone.");
+                dataToTransfer.photoBase64 = photoBase64;
+                dataToTransfer.photoName = formData.photo.name;
+                dataToTransfer.photoType = formData.photo.type;
+                dataToTransfer.photo = null;
             }
-        };
 
-        const timer = setTimeout(initPayphone, 500);
-        return () => clearTimeout(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [step, paymentMethod, payphoneInitialized]);
+            localStorage.setItem("vcard_transfer_data", JSON.stringify(dataToTransfer));
+            window.location.href = "/registro?from=vendedor&method=payphone";
+        } catch (err: any) {
+            setPaymentError(err.message || "No se pudo iniciar el pago con PayPhone.");
+            setIsSubmitting(false);
+        }
+    };
 
     // ── Pantalla de éxito ────────────────────────────────────────────────────
     if (isSuccess) {
@@ -1109,28 +1020,6 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
                                     <p className="text-white/30 text-xs mt-1">Separadas por coma. Ayudan a que te encuentren en Google.</p>
                                 </div>
 
-                                {/* Componente de Escaneo de Menú con IA para Restaurantes */}
-                                <MenuScannerSection
-                                    menuData={menuData}
-                                    onChangeMenuData={(data) => setMenuData(data)}
-                                />
-
-                                {menuData && (
-                                    <div className="mt-4">
-                                        <h4 className="text-xs font-bold text-white/60 uppercase tracking-wider mb-2">
-                                            Vista previa del menú en tu tarjeta digital:
-                                        </h4>
-                                        <MenuDisplay
-                                            menuData={menuData}
-                                            restaurantName={
-                                                formData.tipo_perfil === "negocio"
-                                                    ? formData.nombre_negocio
-                                                    : `${formData.nombres} ${formData.apellidos}`
-                                            }
-                                        />
-                                    </div>
-                                )}
-
                                 {/* Dirección */}
                                 <div>
                                     <label className="block text-xs font-bold text-white/60 uppercase tracking-wider mb-1.5">
@@ -1443,12 +1332,18 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
                                                 <Smartphone className="text-[#ff6f00]" size={32} />
                                             </div>
                                             <h3 className="text-xl font-black uppercase italic tracking-tighter mb-2 text-white">Pago Seguro con PayPhone</h3>
-                                            <p className="text-sm text-white/50 mb-6">Paga con cualquier tarjeta de crédito o débito de forma segura.</p>
-                                            <div id="pp-button-miqr" className="min-h-[50px] flex justify-center">
-                                                <div className="animate-pulse bg-white/5 h-12 w-full rounded-lg flex items-center justify-center text-white/40 font-bold uppercase text-[10px] tracking-widest">
-                                                    <Loader2 className="animate-spin mr-2" /> Cargando botón de pago...
-                                                </div>
-                                            </div>
+                                            <p className="text-sm text-white/50 mb-6">
+                                                Serás dirigido a la pasarela segura de PayPhone para pagar <strong className="text-white">${(digitalAmounts?.totalAmount || 42.5).toFixed(2)} USD</strong>. Al confirmarse el pago, recibirás tu Contacto Digital.
+                                            </p>
+                                            <button
+                                                type="button"
+                                                onClick={handlePayphoneRedirect}
+                                                disabled={isSubmitting}
+                                                className="w-full bg-[#ff6f00] text-white font-black py-4 rounded-2xl uppercase tracking-widest hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-3 shadow-xl disabled:opacity-60 disabled:cursor-not-allowed"
+                                            >
+                                                {isSubmitting ? <Loader2 className="animate-spin" size={20} /> : <Smartphone size={20} />}
+                                                {isSubmitting ? "Redirigiendo..." : "Pagar con PayPhone"}
+                                            </button>
                                             <p className="text-[10px] text-white/50 mt-4 uppercase font-black tracking-widest">La transacción es procesada por PayPhone.</p>
                                         </motion.div>
                                     ) : (
@@ -1568,18 +1463,6 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
                 ActivaQR · Contactos Profesionales Digitales · Ecuador{" "}
                 {refCode && refCode !== "general" && `· Referido: ${refCode}`}
             </p>
-
-            <Script
-                src="https://cdn.payphonetodoesposible.com/box/v1.1/payphone-payment-box.js"
-                type="module"
-                strategy="lazyOnload"
-                onLoad={() => setPayphoneInitialized(true)}
-                onError={() => console.error("Error cargando script de PayPhone")}
-            />
-            <link
-                rel="stylesheet"
-                href="https://cdn.payphonetodoesposible.com/box/v1.1/payphone-payment-box.css"
-            />
         </div>
     );
 }

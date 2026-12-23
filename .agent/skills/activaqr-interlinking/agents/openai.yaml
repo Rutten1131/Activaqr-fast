@@ -1,0 +1,4 @@
+interface:
+  display_name: "ActivaQR · Interlinking y blog"
+  short_description: "Trazar enlaces editoriales desde una guía a la venta"
+  default_prompt: "Usa $activaqr-interlinking para trazar enlaces editoriales desde una guía a la venta."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "ActivaQR · Redes y atribución"
+  short_description: "Conectar una publicación con su página y conversión"
+  default_prompt: "Usa $activaqr-redes para conectar una publicación con su página y conversión."

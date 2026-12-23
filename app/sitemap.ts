@@ -12,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const cleanHost = rawHost.split(':')[0].toLowerCase().trim();
     const domainWithoutWww = cleanHost.replace(/^www\./, '');
 
-    const isActivaQr = cleanHost.includes('activaqr.com') || cleanHost.includes('localhost');
+    const isActivaQr = cleanHost.includes('activaqr.com') || cleanHost.includes('localhost') || cleanHost === '127.0.0.1';
 
     // ─── CASO A: DOMINIO PERSONALIZADO DE UN CLIENTE ─────────────────────────────
     if (!isActivaQr) {
@@ -50,71 +50,62 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
 
     // ─── CASO B: DOMINIO PRINCIPAL ACTIVAQR (SITEMAP COMPLETO) ──────────────────
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.activaqr.com';
+    const baseUrl = 'https://www.activaqr.com';
 
     // 1. Páginas estáticas y de conversión
     const staticPages: MetadataRoute.Sitemap = [
         {
             url: baseUrl,
-            lastModified: new Date(),
             changeFrequency: 'weekly',
             priority: 1.0,
         },
         {
             url: `${baseUrl}/contacto-digital`,
-            lastModified: new Date(),
             changeFrequency: 'monthly',
             priority: 0.9,
         },
         {
             url: `${baseUrl}/contacto-business`,
-            lastModified: new Date(),
             changeFrequency: 'monthly',
             priority: 0.9,
         },
         {
             url: `${baseUrl}/sitio-web-completo`,
-            lastModified: new Date(),
             changeFrequency: 'monthly',
             priority: 0.9,
         },
         {
             url: `${baseUrl}/blog`,
-            lastModified: new Date(),
             changeFrequency: 'weekly',
             priority: 0.8,
         },
         {
             url: `${baseUrl}/registro`,
-            lastModified: new Date(),
             changeFrequency: 'monthly',
             priority: 0.8,
         },
         {
             url: `${baseUrl}/diagnostico`,
-            lastModified: new Date(),
             changeFrequency: 'monthly',
             priority: 0.7,
         },
         {
             url: `${baseUrl}/encuesta`,
-            lastModified: new Date(),
             changeFrequency: 'monthly',
             priority: 0.6,
         },
         {
             url: `${baseUrl}/letrero-locales`,
-            lastModified: new Date(),
             changeFrequency: 'monthly',
             priority: 0.8,
         },
         {
             url: `${baseUrl}/para-taxis-y-camionetas`,
-            lastModified: new Date(),
             changeFrequency: 'monthly',
             priority: 0.8,
         },
         ...[
+            'contacto-business-catalogo',
             'sistema-gestion-voz',
             'comandas-restaurantes',
             'trazabilidad-encomiendas',
@@ -127,16 +118,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             'sistema-gestion-educativa',
         ].map((slug) => ({
             url: `${baseUrl}/${slug}`,
-            lastModified: new Date(),
             changeFrequency: 'monthly' as const,
             priority: 0.9,
         })),
     ];
 
     // 2. Artículos de Blog
-    const blogPages: MetadataRoute.Sitemap = BLOG_POSTS.map((post) => ({
+    const blogPages: MetadataRoute.Sitemap = BLOG_POSTS.filter(p => p.slug !== 'propuesta-colaboracion-feria-loja-197').map((post) => ({
         url: `${baseUrl}/blog/${post.slug}`,
-        lastModified: new Date(),
         changeFrequency: 'monthly' as const,
         priority: 0.7,
     }));

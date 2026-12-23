@@ -1,0 +1,323 @@
+[
+  {
+    "id": 1,
+    "slug": "propuesta-colaboracion-feria-loja-197",
+    "accion": "Evento",
+    "tema": "Feria de Loja",
+    "tarea": "Conservar la redirección. Sacar la propuesta del listado editorial, artículos relacionados y sitemap del blog.",
+    "destino": null,
+    "relacionados": []
+  },
+  {
+    "id": 2,
+    "slug": "vivimos-enganados-tarjeta-presentacion-digital-no-vende",
+    "accion": "Editar",
+    "tema": "Por qué no basta con entregar una tarjeta",
+    "tarea": "Cambiar la acusación por una prueba de recuperación. Enlazar al caso del mecánico.",
+    "destino": "digital",
+    "relacionados": [
+      23,
+      12
+    ]
+  },
+  {
+    "id": 3,
+    "slug": "error-escribeme-al-whatsapp-script-prohibido",
+    "accion": "Urgente",
+    "tema": "Cómo pedir que guarden tu WhatsApp",
+    "tarea": "Quitar los $20 y el «script prohibido». Probar dos frases en una conversación de mostrador.",
+    "destino": "digital",
+    "relacionados": [
+      14,
+      18
+    ]
+  },
+  {
+    "id": 4,
+    "slug": "buscador-invisible-truco-encontrar-primero-celular",
+    "accion": "Fusión",
+    "tema": "El buscador invisible",
+    "tarea": "Comparar con 21. Integrar el caso de dos profesionales del mismo oficio en la guía ganadora.",
+    "destino": "digital",
+    "relacionados": [
+      21,
+      22
+    ]
+  },
+  {
+    "id": 5,
+    "slug": "linktree-cementerio-ventas-solucion-definitiva",
+    "accion": "Fusión",
+    "tema": "Linktree y ventas",
+    "tarea": "Comparar con 07. Conservar el ejemplo de redes y sustituir las descalificaciones por criterios de elección.",
+    "destino": "business",
+    "relacionados": [
+      7,
+      12
+    ]
+  },
+  {
+    "id": 6,
+    "slug": "inversion-vs-gasto-20-dolares-regalo-negocio",
+    "accion": "Urgente",
+    "tema": "Cuánto cuesta una tarjeta digital",
+    "tarea": "Retirar el precio histórico del texto. Contrastar renovación e impuestos. Evaluar la URL con $20 antes de migrarla.",
+    "destino": "digital",
+    "relacionados": [
+      13,
+      11
+    ]
+  },
+  {
+    "id": 7,
+    "slug": "contacto-digital-vs-linktree-vs-tarjeta-digital",
+    "accion": "Editar",
+    "tema": "Perfil de enlaces, contacto o tarjeta",
+    "tarea": "Página candidata para 05. Probar los tres recorridos con la misma empresa y decir cuándo conviene cada uno.",
+    "destino": "business",
+    "relacionados": [
+      12,
+      11
+    ]
+  },
+  {
+    "id": 8,
+    "slug": "guia-codigo-qr-negocios",
+    "accion": "Editar",
+    "tema": "Guía de QR para negocios",
+    "tarea": "Convertir en índice práctico de usos. Actualizar referencias anuales y enlazar a 14, 15, 17 y 19.",
+    "destino": "home",
+    "relacionados": [
+      14,
+      17
+    ]
+  },
+  {
+    "id": 9,
+    "slug": "contacto-qr-restaurantes",
+    "accion": "Primero",
+    "tema": "Cómo facilitar el siguiente pedido",
+    "tarea": "Mostrar la bolsa del restaurante, la búsqueda y el segundo pedido. Separar carta de consulta y catálogo.",
+    "destino": "catalogo",
+    "relacionados": [
+      18,
+      19
+    ]
+  },
+  {
+    "id": 10,
+    "slug": "contacto-qr-abogados-notarios",
+    "accion": "Mantener",
+    "tema": "Contacto para abogados",
+    "tarea": "Ejemplo de recomendación entre personas sin mostrar datos de expedientes. Validar el oficio del título.",
+    "destino": "business",
+    "relacionados": [
+      22,
+      25
+    ]
+  },
+  {
+    "id": 11,
+    "slug": "tarjeta-digital-vs-nfc",
+    "accion": "Editar",
+    "tema": "Tarjeta QR frente a NFC",
+    "tarea": "Sustituir absolutos por pruebas de compatibilidad y costes comparables. Explicar que pueden coexistir.",
+    "destino": "digital",
+    "relacionados": [
+      13,
+      6
+    ]
+  },
+  {
+    "id": 12,
+    "slug": "que-es-un-contacto-digital",
+    "accion": "Editar",
+    "tema": "Qué es un contacto digital",
+    "tarea": "Distinguir la ficha guardada de la web. Incluir un ejemplo de negocio con ambas y enlazar a Web.",
+    "destino": "digital",
+    "relacionados": [
+      14,
+      5
+    ]
+  },
+  {
+    "id": 13,
+    "slug": "5-razones-dejar-tarjetas-de-papel",
+    "accion": "Mantener",
+    "tema": "Tarjetas de papel",
+    "tarea": "Comparar papel, QR impreso y contacto guardado con un presupuesto real. Enlazar a 17.",
+    "destino": "digital",
+    "relacionados": [
+      11,
+      2
+    ]
+  },
+  {
+    "id": 14,
+    "slug": "como-funciona-qr-contacto",
+    "accion": "Primero",
+    "tema": "Cómo guardar un contacto con QR",
+    "tarea": "Incluir capturas de iPhone y Android, confirmación, errores y búsqueda. Comprobar los cuatro planes.",
+    "destino": "digital",
+    "relacionados": [
+      18,
+      21
+    ]
+  },
+  {
+    "id": 15,
+    "slug": "qr-dinamico-vs-estatico",
+    "accion": "Mantener",
+    "tema": "QR dinámico o estático",
+    "tarea": "Mostrar qué puede cambiar tras imprimir y qué conserva el teléfono. Enlazar a 17.",
+    "destino": "business",
+    "relacionados": [
+      17,
+      8
+    ]
+  },
+  {
+    "id": 16,
+    "slug": "10-usos-codigo-qr-negocios",
+    "accion": "Fusión",
+    "tema": "Diez usos de un QR",
+    "tarea": "Contrastar con 08. Si solo enumera los mismos usos, trasladar los ejemplos útiles al índice.",
+    "destino": "home",
+    "relacionados": [
+      8,
+      19
+    ]
+  },
+  {
+    "id": 17,
+    "slug": "como-imprimir-codigo-qr",
+    "accion": "Mantener",
+    "tema": "Cómo imprimir un QR",
+    "tarea": "Probar distancia, iluminación y material en una caja real. Añadir comprobación antes de imprimir.",
+    "destino": "digital",
+    "relacionados": [
+      15,
+      16
+    ]
+  },
+  {
+    "id": 18,
+    "slug": "codigo-qr-whatsapp-business",
+    "accion": "Editar",
+    "tema": "QR para WhatsApp Business",
+    "tarea": "Distinguir abrir el chat, guardar y pedir. Si solo se busca chat, explicar la opción nativa.",
+    "destino": "catalogo",
+    "relacionados": [
+      14,
+      3
+    ]
+  },
+  {
+    "id": 19,
+    "slug": "qr-pago-vs-qr-contacto",
+    "accion": "Mantener",
+    "tema": "QR de pago o de contacto",
+    "tarea": "Mostrar dos señales de caja claramente rotuladas y explicar el propósito de cada escaneo.",
+    "destino": "digital",
+    "relacionados": [
+      8,
+      9
+    ]
+  },
+  {
+    "id": 20,
+    "slug": "errores-networking-profesional",
+    "accion": "Editar",
+    "tema": "Errores de networking",
+    "tarea": "Eliminar promesas de primera posición. Enseñar qué hacer tras conocer a alguien en una feria.",
+    "destino": "digital",
+    "relacionados": [
+      22,
+      27
+    ]
+  },
+  {
+    "id": 21,
+    "slug": "aparecer-primero-contactos-celular",
+    "accion": "Urgente",
+    "tema": "Cómo encontrar un negocio en contactos",
+    "tarea": "Cambiar la promesa de aparecer primero. Ensayar nombre, oficio y localidad. Candidata para 04.",
+    "destino": "digital",
+    "relacionados": [
+      22,
+      26
+    ]
+  },
+  {
+    "id": 22,
+    "slug": "foto-profesional-agenda-cliente",
+    "accion": "Primero",
+    "tema": "Cómo facilitar una recomendación",
+    "tarea": "Conservar el tema de la fotografía. Pedir a alguien que identifique y comparta la ficha correcta.",
+    "destino": "business",
+    "relacionados": [
+      23,
+      10
+    ]
+  },
+  {
+    "id": 23,
+    "slug": "por-que-los-negocios-exitosos-pierden-clientes",
+    "accion": "Primero",
+    "tema": "Cómo hacer que mis clientes me recuerden",
+    "tarea": "Responder la pregunta central con tres acciones, el caso de la torta y una prueba sin registro.",
+    "destino": "home",
+    "relacionados": [
+      14,
+      9
+    ]
+  },
+  {
+    "id": 24,
+    "slug": "marca-personal-profesionales-independientes",
+    "accion": "Editar",
+    "tema": "Marca personal para independientes",
+    "tarea": "Eliminar el año si no aporta evidencia. Explicar coherencia entre perfil, agenda y dominio propio.",
+    "destino": "web",
+    "relacionados": [
+      22,
+      12
+    ]
+  },
+  {
+    "id": 25,
+    "slug": "contacto-qr-doctores",
+    "accion": "Mantener",
+    "tema": "Contacto del consultorio",
+    "tarea": "Simular una nueva cita con datos ficticios y diferenciar contacto del sistema de turnos.",
+    "destino": "business",
+    "relacionados": [
+      14,
+      22
+    ]
+  },
+  {
+    "id": 26,
+    "slug": "contacto-qr-tecnicos",
+    "accion": "Mantener",
+    "tema": "Contacto para técnicos",
+    "tarea": "Caso del taller. Recuperar al mecánico por una referencia reconocible y pedir otro servicio.",
+    "destino": "digital",
+    "relacionados": [
+      21,
+      4
+    ]
+  },
+  {
+    "id": 27,
+    "slug": "contacto-qr-vendedores",
+    "accion": "Mantener",
+    "tema": "Contacto para vendedores",
+    "tarea": "Ensayar compartir el contacto después de una visita. Medir solicitudes, sin prometer cierres.",
+    "destino": "business",
+    "relacionados": [
+      20,
+      24
+    ]
+  }
+]

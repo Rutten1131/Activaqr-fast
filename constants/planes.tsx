@@ -35,7 +35,7 @@ export const PLANES_DATA: Plan[] = [
     image: '/images/Reingenierìa/Portadas%20tipo%20historia/card_35_contacto.webp',
     color: 'primary',
     cta: 'Empezar ahora',
-    link: '/contacto-digital-v2'
+    link: '/contacto-digital'
   },
   {
     id: 'business',
@@ -50,7 +50,7 @@ export const PLANES_DATA: Plan[] = [
     image: '/images/Reingenierìa/Portadas%20tipo%20historia/card_100_business.webp',
     color: 'primary',
     cta: 'Activar Negocio',
-    link: '/contacto-digital-v2',
+    link: '/contacto-business',
     isFeatured: true
   },
   {
@@ -65,7 +65,7 @@ export const PLANES_DATA: Plan[] = [
     image: '/images/Reingenierìa/Portadas%20tipo%20historia/card_200_catalogo.webp',
     color: 'primary',
     cta: 'Crear Catálogo',
-    link: '/sitio-web-completo-v2'
+    link: '/contacto-business-catalogo'
   },
   {
     id: 'auditoria',
@@ -93,6 +93,6 @@ export const PLANES_DATA: Plan[] = [
     image: '/images/Reingenierìa/Portadas%20tipo%20historia/card_1000_ecommerce.webp',
     color: 'navy',
     cta: 'Solicitar Cotización',
-    link: '/sitio-web-completo-producto'
+    link: '/sitio-web-completo'
   }
 ];

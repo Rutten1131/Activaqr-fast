@@ -436,6 +436,22 @@ export default function RegisterWizard({
                         // para que /api/orders/prepare y /api/payphone/verify encuentren el pedido por transacción.
                         if (parsed.email) {
                             try {
+                                let prePhotoUrl: string | null = null;
+                                if (photoFile) {
+                                    try {
+                                        const uploadFd = new FormData();
+                                        uploadFd.append('file', photoFile);
+                                        uploadFd.append('slug', `pedir-${Date.now()}`);
+                                        const uploadRes = await fetch('/api/upload', { method: 'POST', body: uploadFd });
+                                        if (uploadRes.ok) {
+                                            const uploadData = await uploadRes.json();
+                                            prePhotoUrl = uploadData.url || null;
+                                        }
+                                    } catch (photoErr) {
+                                        console.warn('No se pudo subir la foto en el pre-registro:', photoErr);
+                                    }
+                                }
+
                                 const preRes = await fetch('/api/vcard/register', {
                                     method: 'POST',
                                     headers: { 'Content-Type': 'application/json' },
@@ -455,6 +471,19 @@ export default function RegisterWizard({
                                         empresa: parsed.company || '',
                                         bio: parsed.bio || '',
                                         direccion: parsed.address || '',
+                                        productos_servicios: parsed.productos_servicios || null,
+                                        etiquetas: parsed.etiquetas || null,
+                                        web: parsed.web || null,
+                                        google_business: parsed.google_business || null,
+                                        instagram: parsed.instagram || null,
+                                        linkedin: parsed.linkedin || null,
+                                        facebook: parsed.facebook || null,
+                                        tiktok: parsed.tiktok || null,
+                                        youtube: parsed.youtube || null,
+                                        x: parsed.x || null,
+                                        menu_digital: parsed.menu_digital || null,
+                                        template_id: parsed.template_id || 'classic',
+                                        foto_url: prePhotoUrl,
                                         plan: resolved.id,
                                         status: 'pendiente',
                                         pre_register: true,

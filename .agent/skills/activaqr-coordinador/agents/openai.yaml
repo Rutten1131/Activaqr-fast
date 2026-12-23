@@ -1,0 +1,4 @@
+interface:
+  display_name: "ActivaQR · Coordinación"
+  short_description: "Coordinar las skills y contrastar el resultado con el plan"
+  default_prompt: "Usa $activaqr-coordinador para auditar un recorrido comercial de ActivaQR sin publicar cambios."

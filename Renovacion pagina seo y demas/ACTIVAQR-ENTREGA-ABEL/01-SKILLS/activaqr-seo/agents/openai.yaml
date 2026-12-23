@@ -1,0 +1,4 @@
+interface:
+  display_name: "ActivaQR · SEO por intención"
+  short_description: "Preparar la ficha SEO de una página de ActivaQR"
+  default_prompt: "Usa $activaqr-seo para preparar la ficha SEO de una página de ActivaQR."

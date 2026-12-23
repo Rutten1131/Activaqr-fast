@@ -1,0 +1,38 @@
+{
+  "home": {
+    "ruta": "/",
+    "intencion": "contacto digital para negocios",
+    "accion": "Probar cómo me guardarían",
+    "plan": null
+  },
+  "digital": {
+    "ruta": "/contacto-digital",
+    "intencion": "tarjeta de presentación digital con QR",
+    "accion": "Activar mi contacto",
+    "plan": "digital"
+  },
+  "business": {
+    "ruta": "/contacto-business",
+    "intencion": "perfil digital para mostrar servicios",
+    "accion": "Activar Business",
+    "plan": "business"
+  },
+  "catalogo": {
+    "ruta": "/contacto-business-catalogo",
+    "intencion": "catálogo digital para pedidos por WhatsApp",
+    "accion": "Contratar mi catálogo",
+    "plan": "catalogo"
+  },
+  "web": {
+    "ruta": "/sitio-web-completo",
+    "intencion": "página web con dominio propio",
+    "accion": "Solicitar propuesta web",
+    "plan": "completo"
+  },
+  "educacion": {
+    "ruta": "/sistema-gestion-educativa",
+    "intencion": "seguimiento de compromisos docentes",
+    "accion": "Solicitar una presentación",
+    "plan": null
+  }
+}

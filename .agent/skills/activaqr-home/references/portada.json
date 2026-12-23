@@ -1,0 +1,36 @@
+{
+  "title": "Contacto digital con QR y WhatsApp para negocios | ActivaQR",
+  "description": "Descubre cómo tus clientes pueden escanear un QR, recibir tu tarjeta digital por WhatsApp y guardar tu negocio en su agenda. Compara los cuatro planes.",
+  "h1": "Que te recuerden.",
+  "apoyo": "Que tus clientes te encuentren aunque olviden tu nombre.",
+  "canonical": "https://www.activaqr.com",
+  "preview": "/nueva-home",
+  "accion": "Probar cómo me guardarían",
+  "destino": "#demo",
+  "ofertas": [
+    "digital",
+    "business",
+    "catalogo",
+    "web"
+  ],
+  "guias": [
+    23,
+    14,
+    9
+  ],
+  "preguntas": 6,
+  "pasos": [
+    "Escanea el código QR",
+    "Envía el mensaje tal como aparece",
+    "Recibe tu respuesta y tu contacto",
+    "Guarda el contacto"
+  ],
+  "eventosPropuestos": [
+    "demo_start",
+    "demo_complete",
+    "select_solution",
+    "begin_checkout",
+    "purchase"
+  ],
+  "metrica": "Pagos únicos por sesión de entrada. Medir aparte reuniones calificadas de venta consultiva."
+}

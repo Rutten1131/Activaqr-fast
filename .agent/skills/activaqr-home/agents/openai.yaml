@@ -1,0 +1,4 @@
+interface:
+  display_name: "ActivaQR · Arquitectura de páginas"
+  short_description: "Diseñar la arquitectura de páginas de ActivaQR"
+  default_prompt: "Usa $activaqr-home para diseñar la arquitectura de páginas de ActivaQR."
