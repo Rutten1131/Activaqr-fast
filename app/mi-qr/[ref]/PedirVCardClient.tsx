@@ -123,6 +123,14 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
         photo: null as File | null,
     });
 
+    const [billingData, setBillingData] = useState({
+        ruc_cedula: "",
+        razon_social: "",
+        direccion: "",
+        correo: "",
+        telefono: "",
+    });
+
     const [photoPreview, setPhotoPreview] = useState<string | null>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [isGeneratingTags, setIsGeneratingTags] = useState(false);
@@ -367,6 +375,13 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
         seller_code: sellerCodeInput.trim() || null,
         from_seller_panel: true,
         pre_register: params.preRegister === true,
+        datos_factura: {
+            ruc_cedula: billingData.ruc_cedula.trim() || null,
+            razon_social: billingData.razon_social.trim() || getFinalName() || null,
+            direccion: billingData.direccion.trim() || formData.address.trim() || null,
+            correo: billingData.correo.trim() || formData.email.trim() || null,
+            telefono: billingData.telefono.trim() || formData.whatsapp.trim() || null,
+        },
     });
 
     const registerContact = async (payload: Record<string, any>) => {
@@ -471,6 +486,13 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
 
             const dataToTransfer: any = {
                 ...formData,
+                datos_factura: {
+                    ruc_cedula: billingData.ruc_cedula.trim() || null,
+                    razon_social: billingData.razon_social.trim() || getFinalName() || null,
+                    direccion: billingData.direccion.trim() || formData.address.trim() || null,
+                    correo: billingData.correo.trim() || formData.email.trim() || null,
+                    telefono: billingData.telefono.trim() || formData.whatsapp.trim() || null,
+                },
                 plan: resolved.id,
                 seller_id: resolvedSellerId || null,
                 sellerCode: sellerCodeInput.trim() || "",
@@ -1222,6 +1244,82 @@ export default function PedirVCardClient({ refCode }: PedirVCardClientProps) {
                                         )}
                                     </div>
                                 )}
+
+                                <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-3">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <div>
+                                            <h3 className="text-sm font-black text-white">Datos para la factura</h3>
+                                            <p className="text-[11px] text-white/50">Ingresa tus datos tributarios para emitir tu factura electrónica.</p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setBillingData((prev) => ({
+                                                    ...prev,
+                                                    razon_social: prev.razon_social || getFinalName(),
+                                                    direccion: prev.direccion || formData.address,
+                                                    correo: prev.correo || formData.email,
+                                                    telefono: prev.telefono || formData.whatsapp,
+                                                }))
+                                            }
+                                            className="text-[10px] font-bold text-[#f66739] hover:underline shrink-0"
+                                        >
+                                            Copiar del perfil
+                                        </button>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label className="block text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1">RUC o Cédula</label>
+                                            <input
+                                                type="text"
+                                                value={billingData.ruc_cedula}
+                                                onChange={(e) => setBillingData({ ...billingData, ruc_cedula: e.target.value })}
+                                                placeholder="Ej: 1104567890001"
+                                                className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder:text-white/25 focus:outline-none focus:border-[#f66739]"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1">Nombre o Razón Social</label>
+                                            <input
+                                                type="text"
+                                                value={billingData.razon_social}
+                                                onChange={(e) => setBillingData({ ...billingData, razon_social: e.target.value })}
+                                                placeholder={getFinalName() || "Nombre para la factura"}
+                                                className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder:text-white/25 focus:outline-none focus:border-[#f66739]"
+                                            />
+                                        </div>
+                                        <div className="sm:col-span-2">
+                                            <label className="block text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1">Dirección</label>
+                                            <input
+                                                type="text"
+                                                value={billingData.direccion}
+                                                onChange={(e) => setBillingData({ ...billingData, direccion: e.target.value })}
+                                                placeholder={formData.address || "Ciudad y dirección"}
+                                                className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder:text-white/25 focus:outline-none focus:border-[#f66739]"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1">Correo para factura</label>
+                                            <input
+                                                type="email"
+                                                value={billingData.correo}
+                                                onChange={(e) => setBillingData({ ...billingData, correo: e.target.value })}
+                                                placeholder={formData.email || "correo@ejemplo.com"}
+                                                className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder:text-white/25 focus:outline-none focus:border-[#f66739]"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1">Teléfono</label>
+                                            <input
+                                                type="text"
+                                                value={billingData.telefono}
+                                                onChange={(e) => setBillingData({ ...billingData, telefono: e.target.value })}
+                                                placeholder={formData.whatsapp || "099..."}
+                                                className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder:text-white/25 focus:outline-none focus:border-[#f66739]"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
 
                                 <div className="flex bg-white/5 p-1 rounded-2xl border border-white/10">
                                     {[

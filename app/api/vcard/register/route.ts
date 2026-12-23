@@ -42,7 +42,7 @@ async function resolveShortUrl(url: string | null | undefined): Promise<string |
 
         const finalUrl = response.url;
         
-        // Si responde 200 y el body contiene og:url o canonical (comÃºn en redirects camuflados de Meta)
+        // Si responde 200 y el body contiene og:url o canonical (común en redirects camuflados de Meta)
         if (response.status === 200) {
             const html = await response.text();
             
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
             hero_slides_json, template_id, menu_data
         } = body;
 
-        // Si se enviÃ³ un menu_data de la IA (objeto), convertirlo a JSON string para menu_digital si no hay menu_digital explÃ­cito
+        // Si se envió un menu_data de la IA (objeto), convertirlo a JSON string para menu_digital si no hay menu_digital explícito
         if (menu_data && menu_data.categories) {
             menu_digital = JSON.stringify(menu_data.categories);
         }
@@ -131,7 +131,7 @@ export async function POST(req: NextRequest) {
         const resolvedPlan = resolvePlan(plan);
         if (!resolvedPlan) {
             return NextResponse.json(
-                { error: `El plan "${plan || 'desconocido'}" no es vÃ¡lido. Selecciona Contacto Digital, Contacto Business o Business + CatÃ¡logo.` },
+                { error: `El plan "${plan || 'desconocido'}" no es válido. Selecciona Contacto Digital, Contacto Business o Business + Catálogo.` },
                 { status: 400 }
             );
         }
@@ -176,8 +176,8 @@ export async function POST(req: NextRequest) {
                 const existingUser = (rows as any[])[0];
 
                 // SECURITY: If updating existing record, must provide correct edit_code.
-                // ExcepciÃ³n controlada: pre-registro pendiente desde el flujo de pago de vendedor,
-                // solo si el registro existente estÃ¡ pendiente o cancelado (no se pisa un cliente activo).
+                // Excepción controlada: pre-registro pendiente desde el flujo de pago de vendedor,
+                // solo si el registro existente está pendiente o cancelado (no se pisa un cliente activo).
                 const hasValidEditCode = !!edit_code && edit_code.toUpperCase() === existingUser.edit_code.toUpperCase();
                 const isSellerPendingPreRegister =
                     body.pre_register === true &&
@@ -186,7 +186,7 @@ export async function POST(req: NextRequest) {
 
                 if (!hasValidEditCode && !isSellerPendingPreRegister) {
                     return NextResponse.json({
-                        error: 'Este correo ya estÃ¡ registrado. Para actualizar tus datos, por favor usa tu CÃ³digo de EdiciÃ³n o ve a la secciÃ³n de ediciÃ³n.',
+                        error: 'Este correo ya está registrado. Para actualizar tus datos, por favor usa tu Código de Edición o ve a la sección de edición.',
                         is_existing: true
                     }, { status: 403 });
                 }
@@ -219,7 +219,7 @@ export async function POST(req: NextRequest) {
                     google_rating || null, google_reviews_count || null, youtube_video_url || null,
                     hero_action || null, hero_button_text || null, hero_file_url || null, hero_external_link || null, heroWifiStepsStr,
                     hero_section_title || null, hero_step1_title || null, hero_step1_text || null, hero_step2_title || null, hero_step2_text || null, hero_step3_title || null, hero_step3_text || null,
-                    heroSlidesJsonStr, template_id || 'classic',
+                    heroSlidesJsonStr, template_id || 'classic', body.datos_factura ? JSON.stringify({ datos_factura: body.datos_factura }) : null,
                     email, // WHERE email = ?
                 ]);
 
@@ -246,7 +246,7 @@ export async function POST(req: NextRequest) {
                         paymentMethod: body.payment_method || null,
                         receiptUrl: comprobante_url || null,
                         sellerId: seller_id || existingUser.seller_id || null,
-                        sellerCode: body.seller_code || body.sellerCode || null,
+                        sellerCode: body.seller_code || body.sellerCode || null, billingData: body.datos_factura || null,
                         slug: slug || existingUser.slug,
                         action: 'updated',
                     });
@@ -336,11 +336,11 @@ export async function POST(req: NextRequest) {
                         google_rating, google_reviews_count, youtube_video_url,
                         hero_action, hero_button_text, hero_file_url, hero_external_link, hero_wifi_steps,
                         hero_section_title, hero_step1_title, hero_step1_text, hero_step2_title, hero_step2_text, hero_step3_title, hero_step3_text,
-                        hero_slides_json, template_id
+                        hero_slides_json, template_id, mensaje
                     ) VALUES (
-                        ?, ?, ?, ?, ?, ?, ?, ?, ?, 
-                        ?, ?, ?, ?, ?, ?, ?, ?, ?, 
-                        ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 
+                        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 
+                        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                         ?, ?, ?, ?, ?, ?, ?, 
                         ?, ?, ?, ?, ?,
                         ?, ?, ?, ?, ?, ?,
@@ -348,7 +348,7 @@ export async function POST(req: NextRequest) {
                         ?, ?, ?,
                         ?, ?, ?,
                         ?, ?, ?, ?, ?,
-                        ?, ?, ?, ?, ?, ?, ?, ?, ?
+                        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
                     )
                 `;
 
@@ -367,7 +367,7 @@ export async function POST(req: NextRequest) {
                     google_rating || null, google_reviews_count || null, youtube_video_url || null,
                     hero_action || null, hero_button_text || null, hero_file_url || null, hero_external_link || null, heroWifiStepsStr,
                     hero_section_title || null, hero_step1_title || null, hero_step1_text || null, hero_step2_title || null, hero_step2_text || null, hero_step3_title || null, hero_step3_text || null,
-                    heroSlidesJsonStr, template_id || 'classic'
+                    heroSlidesJsonStr, template_id || 'classic', body.datos_factura ? JSON.stringify({ datos_factura: body.datos_factura }) : null
                 ];
 
                 await pool.execute(insertQuery, values);
@@ -413,7 +413,7 @@ export async function POST(req: NextRequest) {
                                 ]
                             );
 
-                            // Si pagÃ³ y tiene aliado, generar comisiÃ³n automÃ¡tica
+                            // Si pagó y tiene aliado, generar comisión automática
                             if (finalStatus === 'pagado' && aliadoId) {
                                 const [aliadoRows]: any = await pool.execute('SELECT comision_tipo, comision_valor FROM registraya_aliados WHERE id = ?', [aliadoId]);
                                 if (aliadoRows.length > 0) {
@@ -451,7 +451,7 @@ export async function POST(req: NextRequest) {
                         paymentMethod: body.payment_method || null,
                         receiptUrl: comprobante_url || null,
                         sellerId: finalSellerId || null,
-                        sellerCode: body.seller_code || rawSellerCode || null,
+                        sellerCode: body.seller_code || rawSellerCode || null, billingData: body.datos_factura || null,
                         slug: finalSlug,
                         action: 'created',
                     });

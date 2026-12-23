@@ -32,6 +32,13 @@ export async function notifyPurchaseReview(params: {
     slug?: string | null;
     action: 'created' | 'updated';
     sourceLabel?: string | null;
+    billingData?: {
+        ruc_cedula?: string | null;
+        razon_social?: string | null;
+        direccion?: string | null;
+        correo?: string | null;
+        telefono?: string | null;
+    } | null;
 }) {
     try {
         let sellerName = 'Vendedor no identificado';
@@ -96,6 +103,16 @@ export async function notifyPurchaseReview(params: {
                     ${cardUrl ? `<p style="margin: 6px 0;"><strong>Contacto generado:</strong> <a href="${cardUrl}" style="color: #FF6B00;">${escapeMailHtml(cardUrl)}</a></p>` : ''}
                     ${params.receiptUrl ? `<p style="margin: 6px 0;"><strong>Comprobante subido:</strong> <a href="${escapeMailHtml(params.receiptUrl)}" style="color: #FF6B00;">Ver comprobante</a></p>` : '<p style="margin: 6px 0;"><strong>Comprobante:</strong> No se subió comprobante.</p>'}
                 </div>
+
+                ${params.billingData && (params.billingData.ruc_cedula || params.billingData.razon_social) ? `
+                <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 16px; margin: 18px 0;">
+                    <p style="margin: 0 0 8px 0; font-weight: bold; color: #166534;">🧾 Datos para la factura:</p>
+                    <p style="margin: 4px 0;"><strong>RUC / Cédula:</strong> ${escapeMailHtml(params.billingData.ruc_cedula || 'No indicado')}</p>
+                    <p style="margin: 4px 0;"><strong>Razón Social / Nombre:</strong> ${escapeMailHtml(params.billingData.razon_social || 'No indicado')}</p>
+                    <p style="margin: 4px 0;"><strong>Dirección:</strong> ${escapeMailHtml(params.billingData.direccion || 'No indicada')}</p>
+                    <p style="margin: 4px 0;"><strong>Correo factura:</strong> ${escapeMailHtml(params.billingData.correo || params.email)}</p>
+                    <p style="margin: 4px 0;"><strong>Teléfono:</strong> ${escapeMailHtml(params.billingData.telefono || params.whatsapp || 'No indicado')}</p>
+                </div>` : ''}
 
                 <p style="margin: 18px 0; font-size: 14px;">Ingresa al panel de administración para verificar el pago y enviar el correo al cliente:</p>
                 <div style="text-align: center; margin: 22px 0;">

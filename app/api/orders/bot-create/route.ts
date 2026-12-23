@@ -186,7 +186,13 @@ export async function POST(req: NextRequest) {
 
         const cleanOrderId = String(order_id).trim();
         const formattedWhatsapp = formatPhoneEcuador(String(whatsapp));
-        const baseUrl = req.nextUrl.origin;
+        const forwardedHost = req.headers.get('x-forwarded-host') || req.headers.get('host');
+        const forwardedProto = req.headers.get('x-forwarded-proto') || 'https';
+        const baseUrl =
+            process.env.NEXT_PUBLIC_SITE_URL ||
+            (forwardedHost && !forwardedHost.startsWith('0.0.0.0') && !forwardedHost.startsWith('127.0.0.1')
+                ? `${forwardedProto}://${forwardedHost}`
+                : 'https://www.activaqr.com');
 
         // 3. Idempotencia: si este order_id ya fue procesado, devolver el registro existente sin duplicar
         const [existingOrderRows]: any = await pool.execute(

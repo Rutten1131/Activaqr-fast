@@ -205,16 +205,16 @@ De eso se trata la verdadera visibilidad. No de tener una página bonita, sino d
     },
     {
         slug: 'error-escribeme-al-whatsapp-script-prohibido',
-        title: 'El error de "escríbeme al WhatsApp" y el script prohibido para que SÍ te guarden',
-        excerpt: 'Dejar que el cliente anote tu número es el primer paso para que te olvinden. Aprende el script exacto para entrar en su agenda para siempre.',
+        title: 'El error de "escríbeme al WhatsApp" y el mensaje exacto para que SÍ te guarden',
+        excerpt: 'Dejar que el cliente anote tu número es el primer paso para que te olviden. Aprende el mensaje exacto para entrar en su agenda para siempre.',
         date: '2026-03-05',
         image: '/images/blog/whatsapp-script.png',
         category: 'Educación',
-        keywords: 'vender por whatsapp, script ventas',
+        keywords: 'vender por whatsapp, mensaje ventas, guion whatsapp',
         content: `
 # El error de "escríbeme al WhatsApp" 
 
-"Pásame tu número", "Escríbeme y agendamos". Estas frases son las asesinas silenciosas de tu networking. 
+"Pásame tu número", "Escríbeme y agendamos". Estas frases frenan tus ventas sin que lo notes. 
 
 Cuando confías en que el usuario hará el trabajo manual de registrarte, estás apostando tu venta al azar.
 
@@ -224,7 +224,7 @@ Cuando un cliente te escribe sin tenerte guardado, no ve tu foto de perfil (seg�
 
 **¿El resultado?** Eres irreconocible tres meses después.
 
-## El Script Prohibido (Úsalo y nota la diferencia)
+## El Mensaje Exacto (Úsalo y nota la diferencia)
 
 Si quieres dejar de ser un número anónimo, debes enviar tu **Contacto Digital** acompañado de este mensaje preciso:
 
