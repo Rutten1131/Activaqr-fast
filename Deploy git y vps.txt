@@ -16,3 +16,12 @@ git push origin main
 
 VPS SI HAY CAMBIO DB O .ENV ES DE AUMENTAR EL SCRIPT
 .\vps\deploy_activaqr.ps1
+
+
+
+
+
+git add app/api/orders/bot-create/route.ts vps/deploy_activaqr.ps1
+git commit -m "Deploy"
+git push origin main
+.\vps\deploy_activaqr.ps1

@@ -32,12 +32,12 @@ if ($SyncEnv) {
 Write-Host "Aplicando git stash, pull y build Docker en el VPS..."
 $skipMigFlag = if ($SkipMigrations) { "1" } else { "0" }
 
-$remoteCmd = @"
+$remoteTemplate = @'
 set -e
-cd $vpsDir
+cd __VPS_DIR__
 
 if [ ! -f .env ]; then
-  echo "ERROR: No existe $vpsDir/.env en el VPS. Ejecuta con -SyncEnv para subirlo."
+  echo "ERROR: No existe __VPS_DIR__/.env en el VPS. Ejecuta con -SyncEnv para subirlo."
   exit 1
 fi
 
@@ -46,25 +46,27 @@ git pull origin main
 BUILDKIT_PROGRESS=plain docker compose up -d --build
 docker ps --filter "name=activaqr"
 
-if [ "$skipMigFlag" = "0" ]; then
+if [ "__SKIP_MIG__" = "0" ]; then
   echo "Esperando a que la app responda en http://127.0.0.1:3001..."
-  for i in \$(seq 1 30); do
+  for i in $(seq 1 30); do
     if curl -sf http://127.0.0.1:3001/ >/dev/null 2>&1; then
       break
     fi
     sleep 2
   done
 
-  ADMIN_KEY=\$(grep -E '^ADMIN_API_KEY=' .env | head -n1 | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d '\r')
+  ADMIN_KEY=$(grep -E '^ADMIN_API_KEY=' .env | head -n1 | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d '\r')
   echo "Ejecutando migraciones idempotentes de BD..."
   for ep in a03-commerce-and-orders add-mensaje add-hero-slides expand-json-override; do
-    code=\$(curl -s -o /tmp/mig_\$ep.json -w "%{http_code}" -H "x-admin-key: \$ADMIN_KEY" "http://127.0.0.1:3001/api/admin/migrations/\$ep")
-    echo " -> \$ep : HTTP \$code"
+    code=$(curl -s -o /tmp/mig_$ep.json -w "%{http_code}" -H "x-admin-key: $ADMIN_KEY" "http://127.0.0.1:3001/api/admin/migrations/$ep")
+    echo " -> $ep : HTTP $code"
   done
 fi
 
 echo "Deploy completado correctamente."
-"@ -replace "`r`n", "`n"
+'@
+
+$remoteCmd = $remoteTemplate.Replace('__VPS_DIR__', $vpsDir).Replace('__SKIP_MIG__', $skipMigFlag) -replace "`r`n", "`n"
 
 & ssh -i $keyDst -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -o ServerAliveCountMax=20 $vpsHost $remoteCmd
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
