@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { PayPalScriptProvider, PayPalButtons } from '@paypal/react-paypal-js';
 
 interface PayPalPaymentInfo {
     token: string;
@@ -9,11 +10,18 @@ interface PayPalPaymentInfo {
     amount_cents: number;
     currency: string;
     approve_url: string | null;
+    paypal_order_id: string | null;
 }
 
 type UiState = 'loading' | 'ready' | 'verifying' | 'verified' | 'pending' | 'cancelled' | 'failed' | 'error';
 
-export default function PayPalPayClient({ payment }: { payment: PayPalPaymentInfo }) {
+export default function PayPalPayClient({
+    payment,
+    paypalClientId,
+}: {
+    payment: PayPalPaymentInfo;
+    paypalClientId?: string;
+}) {
     const [uiState, setUiState] = useState<UiState>(
         payment.status === 'verified'
             ? 'verified'
@@ -27,6 +35,8 @@ export default function PayPalPayClient({ payment }: { payment: PayPalPaymentInf
     const startedRef = useRef(false);
 
     const money = (payment.amount_cents / 100).toFixed(2);
+    const clientId = paypalClientId || process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || '';
+    const canUseButtons = Boolean(clientId && payment.paypal_order_id);
 
     const confirmPayment = useCallback(async () => {
         setUiState('verifying');
@@ -98,21 +108,15 @@ export default function PayPalPayClient({ payment }: { payment: PayPalPaymentInf
             return;
         }
 
-        // PayPal agrega ?token=<orderId>&PayerID=... al volver a responseUrl.
+        // Si PayPal redirige de vuelta (popup/3DS/ventana), confirmar en servidor.
         const returningFromPayPal = params.has('PayerID') || params.has('token');
         if (returningFromPayPal) {
             void confirmPayment();
             return;
         }
 
-        // Si el cliente abre el link desde el chat: mostrar resumen y botón hacia PayPal.
-        if (!payment.approve_url) {
-            setUiState('error');
-            setMessage('No hay un enlace de PayPal disponible para este pedido. Vuelve al chat para generar uno nuevo.');
-            return;
-        }
         setUiState('ready');
-    }, [payment.status, payment.approve_url, confirmPayment, cancelPayment]);
+    }, [payment.status, confirmPayment, cancelPayment]);
 
     const goToPayPal = () => {
         if (payment.approve_url) {
@@ -151,18 +155,57 @@ export default function PayPalPayClient({ payment }: { payment: PayPalPaymentInf
                 <div className="space-y-4">
                     <p className="text-sm text-white/60 text-center leading-relaxed">
                         Paga de forma segura con tu cuenta PayPal o tarjeta.
-                        Al terminar, PayPal te traerá de vuelta a esta página automáticamente.
                     </p>
-                    <button
-                        type="button"
-                        onClick={goToPayPal}
-                        className="w-full py-4 rounded-2xl bg-[#f66739] hover:brightness-110 text-sm font-black uppercase tracking-widest text-white transition-all"
-                    >
-                        Pagar ${money} con PayPal
-                    </button>
-                    <p className="text-xs text-white/40 text-center">
-                        Serás dirigido a la página segura de PayPal.
-                    </p>
+
+                    {canUseButtons ? (
+                        <PayPalScriptProvider
+                            options={{
+                                clientId,
+                                currency: 'USD',
+                                intent: 'capture',
+                                'disable-funding': 'paylater,venmo',
+                                locale: 'es_EC',
+                            }}
+                        >
+                            <PayPalButtons
+                                style={{ layout: 'vertical', shape: 'rect' }}
+                                fundingSource="card"
+                                createOrder={async () => payment.paypal_order_id as string}
+                                onApprove={async () => {
+                                    await confirmPayment();
+                                }}
+                                onCancel={() => {
+                                    setMessage('Pago cancelado. Puedes intentarlo de nuevo.');
+                                }}
+                                onError={(err: any) => {
+                                    console.error('[PayPalPayClient] Error:', err);
+                                    setUiState('error');
+                                    setMessage('No se pudo procesar el pago con PayPal. Intenta nuevamente.');
+                                }}
+                            />
+                        </PayPalScriptProvider>
+                    ) : payment.approve_url ? (
+                        <>
+                            <button
+                                type="button"
+                                onClick={goToPayPal}
+                                className="w-full py-4 rounded-2xl bg-[#f66739] hover:brightness-110 text-sm font-black uppercase tracking-widest text-white transition-all"
+                            >
+                                Pagar ${money} con PayPal
+                            </button>
+                            <p className="text-xs text-white/40 text-center">
+                                Serás dirigido a la página segura de PayPal.
+                            </p>
+                        </>
+                    ) : (
+                        <p className="text-sm text-red-400 text-center">
+                            No hay un enlace de PayPal disponible para este pedido. Vuelve al chat para generar uno nuevo.
+                        </p>
+                    )}
+
+                    {message && (
+                        <p className="text-xs text-yellow-300/80 text-center">{message}</p>
+                    )}
                 </div>
             )}
 
@@ -202,7 +245,7 @@ export default function PayPalPayClient({ payment }: { payment: PayPalPaymentInf
             {(uiState === 'error' || uiState === 'pending') && (
                 <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-5 text-center space-y-2">
                     <p className="text-sm font-bold text-red-400">{message}</p>
-                    {uiState === 'pending' || payment.approve_url ? (
+                    {uiState === 'pending' ? (
                         <button
                             type="button"
                             onClick={() => {

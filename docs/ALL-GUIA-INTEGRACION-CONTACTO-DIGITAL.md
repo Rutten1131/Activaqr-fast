@@ -141,9 +141,9 @@ PASO 2. Cliente elige método y ALL crea el pago en ActivaQR:
    A) PayPal:
       POST /api/payments/paypal/create  { order_id, email?, whatsapp?, name? }
       → { paypal_order_id, approve_url, payment_url: "https://activaqr.com/pagar/paypal/<token>", amount_cents: 4025, currency: "USD" }
-      ALL envía payment_url (página de ActivaQR con resumen + botón "Pagar con PayPal").
-      El cliente pulsa el botón y aprueba/paga en PayPal → PayPal lo regresa a
-      https://www.activaqr.com/pagar/paypal/<token> (captura+verifica automáticamente).
+      ALL envía payment_url (página de ActivaQR con resumen + módulo PayPal embebido, igual que /registro).
+      El cliente paga/aprueba en el módulo de PayPal → ActivaQR captura y verifica automáticamente
+      (si PayPal redirige de vuelta a https://www.activaqr.com/pagar/paypal/<token>, también verifica).
       Si el cliente cerró la ventana antes de volver, ALL llama:
       POST /api/payments/paypal/capture  { order_id }
 
@@ -225,7 +225,7 @@ Acepta alias de método (`payment_method`, `metodo`, `provider`; `transferencia`
 }
 ```
 
-- **PayPal:** `payment_url` = página hospedada `/pagar/paypal/<token>` (resumen + botón “Pagar con PayPal” que lleva al `approve_url` de PayPal; al volver, captura y verifica sola).
+- **PayPal:** `payment_url` = página hospedada `/pagar/paypal/<token>` (resumen + módulo PayPal embebido con `PayPalButtons`/`NEXT_PUBLIC_PAYPAL_CLIENT_ID`, igual que `/registro`; al aprobar, captura y verifica sola; si el SDK no carga, queda el botón alternativo al `approve_url`).
 - **PayPhone:** `payment_url` = página hospedada `/pagar/payphone/<token>`.
 - **Transferencia:** `payment_url` = página hospedada `/pagar/transferencia/<token>` (datos bancarios, monto exacto, botón para enviar comprobante por WhatsApp) + `bank_details`.
 - **`message`** es el texto listo para enviar al cliente por WhatsApp (incluye link o datos bancarios).
@@ -255,8 +255,8 @@ Acepta alias de método (`payment_method`, `metodo`, `provider`; `transferencia`
 }
 ```
 - Idempotente por `order_id`: si ya está `created` devuelve el mismo `approve_url`/`payment_url` (`reused: true`); si ya está `verified` devuelve `status: "verified", already_paid: true`.
-- El `payment_url` es la página de ActivaQR que se envía al cliente; muestra el resumen y el botón **“Pagar con PayPal”** que redirige al `approve_url` de PayPal.
-- Al aprobar, PayPal redirige de vuelta a `https://activaqr.com/pagar/paypal/<token>`, que **captura y verifica** automáticamente (el resultado se ve en `payments/status`).
+- El `payment_url` es la página de ActivaQR que se envía al cliente; muestra el resumen y el **módulo de PayPal embebido** (`PayPalButtons` con `fundingSource="card"`, mismo esquema que `/registro`) usando el `paypal_order_id` creado en servidor. Si el SDK no está disponible, muestra un botón alternativo al `approve_url`.
+- Al aprobar en el módulo (o al volver a `https://activaqr.com/pagar/paypal/<token>` si PayPal redirige), la página llama a `/api/payments/paypal/confirm`, que **captura y verifica** automáticamente (el resultado se ve en `payments/status`).
 - Errores: 400 falta `order_id`; 401; 409/500; 502 si PayPal no devolvió `approve_url`.
 
 ### 4.2 `POST /api/payments/paypal/capture`

@@ -24,6 +24,9 @@ export default async function PagarPayPalPage({
         notFound();
     }
 
+    const paypalClientId =
+        process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || process.env.PAYPAL_CLIENT_ID || '';
+
     return (
         <main className="min-h-screen bg-[#050b1c] text-white flex items-center justify-center px-4 py-12">
             <div className="w-full max-w-md">
@@ -35,7 +38,9 @@ export default async function PagarPayPalPage({
                         amount_cents: Number(payment.amount_cents),
                         currency: payment.currency,
                         approve_url: payment.approve_url || null,
+                        paypal_order_id: payment.provider_order_id || null,
                     }}
+                    paypalClientId={paypalClientId}
                 />
             </div>
         </main>

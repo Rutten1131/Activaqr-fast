@@ -97,7 +97,7 @@ Body mínimo:
 
 | Método | `payment_url` que devuelve | Qué ve el cliente al abrirlo |
 |---|---|---|
-| PayPal | `https://activaqr.com/pagar/paypal/<token>` | Página de ActivaQR con el resumen (USD 40.25) y botón **“Pagar con PayPal”** que lleva a PayPal; al pagar vuelve solo a esa página y se verifica |
+| PayPal | `https://activaqr.com/pagar/paypal/<token>` | Página de ActivaQR con el resumen (USD 40.25) y el **módulo de pago de PayPal** embebido (botones/tarjeta, igual que `/registro`); al aprobar el pago se verifica solo contra ActivaQR |
 | PayPhone | `https://activaqr.com/pagar/payphone/<token>` | Página de ActivaQR con la Cajita de PayPhone (pago con tarjeta). Al pagar, PayPhone vuelve por `/registro` (la única URL de respuesta configurada) y ActivaQR confirma el pago y lleva al cliente a la página de confirmación |
 | Transferencia | `https://activaqr.com/pagar/transferencia/<token>` | Página de ActivaQR con los datos bancarios, monto exacto y botón de WhatsApp para enviar el comprobante |
 
@@ -152,7 +152,7 @@ Respuesta mientras falta pagar:
       "status": "created",
       "amount_cents": 4025,
       "amount_usd": "40.25",
-      "payment_url": "https://www.paypal.com/checkoutnow?token=XXXXXXXX"
+      "payment_url": "https://activaqr.com/pagar/paypal/<token>"
     }
   ]
 }
@@ -180,7 +180,7 @@ Respuesta cuando ya pagó:
 ```
 
 - Consulta cada **15 segundos** (o cuando el cliente escriba "ya pagué").
-- Para **PayPal**: el cliente abre la página de ActivaQR, pulsa “Pagar con PayPal”, paga en PayPal y al volver a la página de ActivaQR se verifica solo. Si cerró la ventana antes de volver, tú puedes forzar la verificación con `POST /api/payments/paypal/capture` body `{ "order_id": "WA-2026-000123" }` (mismo header). Si aún no pagó responde 402 `payment_pending`; vuelve a consultar `status`.
+- Para **PayPal**: el cliente abre la página de ActivaQR y paga con el módulo embebido de PayPal (botones/tarjeta, igual que en `/registro`). Al aprobar, ActivaQR captura y verifica el pago automáticamente. Si cerró la ventana antes de completar la verificación, tú puedes forzarla con `POST /api/payments/paypal/capture` body `{ "order_id": "WA-2026-000123" }` (mismo header). Si aún no pagó responde 402 `payment_pending`; vuelve a consultar `status`.
 - Para **PayPhone**: el cliente paga en la página de ActivaQR (`/pagar/payphone/<token>`). Al completar, PayPhone redirige a `/registro` (la URL de respuesta configurada en el panel) y ActivaQR confirma el pago en el servidor automáticamente y muestra la confirmación. Tú solo consultas `status`; no dependes de `/registro`.
 - Para **transferencia**: queda en `verified: false` hasta que Abel/César confirma manualmente la transferencia. El cliente envía el comprobante desde el botón de la página (o por el chat). Cuando el admin confirma, `status` pasa a `verified: true`. No des el producto antes de eso.
 
@@ -401,7 +401,7 @@ curl "https://activaqr.com/api/payments/status?order_id=TEST-ALL-001" \
 ```
 
 Lo que debes ver: `success: true`, `payment_url` con `https://` y `message` con el texto listo para el cliente.
-Abre `payment_url` en el navegador: PayPal muestra la página de ActivaQR con el botón “Pagar con PayPal” (que sí lleva a PayPal), PayPhone muestra la Cajita y transferencia muestra los datos bancarios.
+Abre `payment_url` en el navegador: PayPal muestra la página de ActivaQR con el módulo de PayPal embebido (igual que `/registro`), PayPhone muestra la Cajita y transferencia muestra los datos bancarios.
 
 ---
 
@@ -414,7 +414,7 @@ Abre `payment_url` en el navegador: PayPal muestra la página de ActivaQR con el
 | `400 missing_order_id` | No enviaste `order_id`. | Genera uno único y estable por venta (ej. `WA-2026-000123`). |
 | `400 invalid_method` | El `method` no es `paypal`, `payphone` ni `transfer`. | Usa uno de esos 3 valores. |
 | `402 payment_not_verified` (en `bot-create`) | Llamaste `bot-create` con `payment_verified: true` sin que `status` diera `verified: true`. | Espera a que `GET /api/payments/status` devuelva `verified: true`. |
-| El cliente abrió el link de PayPal pero no ve ningún botón | La página `/pagar/paypal/<token>` solo muestra el botón si el enlace se creó bien. | Usa el `payment_url` que devolvió `chat/create` (no lo armes a mano). |
+| El cliente abrió el link de PayPal pero no ve el módulo de pago | La página `/pagar/paypal/<token>` carga el SDK de PayPal (`NEXT_PUBLIC_PAYPAL_CLIENT_ID`) y el `paypal_order_id` guardado; si el SDK no carga, muestra un botón alternativo hacia PayPal. | Usa el `payment_url` que devolvió `chat/create` (no lo armes a mano) y recarga la página. |
 | `Pago pendiente` en `paypal/capture` | El cliente aún no aprueba el pago en PayPal. | Vuelve a consultar `status` cada 15s. |
 | **Transferencia** sigue `verified: false` | La transferencia la confirma manualmente el admin. | El cliente envía el comprobante desde la página del link; avisa a Abel/César para que confirme. Luego `status` cambia a `verified: true`. |
 | PayPhone abre la página pero no carga la Cajita | Problema de configuración/credenciales de PayPhone en el servidor de ActivaQR. | No es del chatbot. Envía a Abel una captura de la página y la hora exacta. |
