@@ -5,8 +5,15 @@ import { formatPhoneEcuador } from '@/lib/utils';
 import { requireAdmin } from '@/lib/auth';
 import { resolvePlan, calculateOrderAmounts } from '@/lib/plans';
 import { sendVcardToClientNow } from '@/lib/vcard-delivery';
+import { checkPaymentVerificationForOrder, linkVerifiedPaymentToVcard } from '@/lib/payment-orders';
 
 export const dynamic = 'force-dynamic';
+
+const EDIT_URL = 'https://www.activaqr.com/#editar';
+
+function buildWhatsappQrUrl(slug: string): string {
+    return `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(`https://wa.me/593963425323?text=${encodeURIComponent(`Contacto:${slug}`)}`)}`;
+}
 
 function buildSlug(baseName: string, providedSlug?: string | null): string {
     if (providedSlug && providedSlug.trim()) {
@@ -215,12 +222,39 @@ export async function POST(req: NextRequest) {
                 id: existing.id,
                 order_id: cleanOrderId,
                 slug: existing.slug,
+                edit_code: existing.edit_code || null,
                 status: existing.status,
                 plan: existing.plan,
                 vcf_url: vcfUrl,
                 card_url: cardUrl,
                 qr_url: qrUrl,
+                qr_whatsapp_url: buildWhatsappQrUrl(existing.slug),
+                edit_url: EDIT_URL,
             });
+        }
+
+        // 3b. Si existe una intención de pago registrada en ActivaQR para este order_id,
+        //     exigir que esté verificada (mismo proveedor/método y monto oficial).
+        let verifiedPaymentProvider: 'paypal' | 'payphone' | 'transfer' | null = null;
+        if (payment_verified === true) {
+            const paymentCheck = await checkPaymentVerificationForOrder({
+                orderId: cleanOrderId,
+                paymentMethod: payment_method || null,
+                expectedCents: serverExpectedCents,
+            });
+            if (!paymentCheck.ok) {
+                return NextResponse.json(
+                    {
+                        error: 'El pago no está verificado en ActivaQR para este order_id, método o importe.',
+                        code: 'payment_not_verified',
+                        detail: paymentCheck.reason,
+                    },
+                    { status: 402 }
+                );
+            }
+            if (paymentCheck.required && paymentCheck.provider) {
+                verifiedPaymentProvider = paymentCheck.provider;
+            }
         }
 
         // 4. Modo simulación (piloto aislado sin escritura en BD)
@@ -249,6 +283,8 @@ export async function POST(req: NextRequest) {
                 preview_urls: {
                     vcf_url: vcfUrl,
                     card_url: cardUrl,
+                    qr_whatsapp_url: buildWhatsappQrUrl(finalSlug),
+                    edit_url: EDIT_URL,
                 },
             });
         }
@@ -351,6 +387,10 @@ export async function POST(req: NextRequest) {
             traceNote,
         ]);
 
+        if (verifiedPaymentProvider) {
+            await linkVerifiedPaymentToVcard(cleanOrderId, verifiedPaymentProvider, recordId);
+        }
+
         let emailDelivery: { attempted: boolean; success: boolean; error?: string } = {
             attempted: false,
             success: false,
@@ -403,6 +443,8 @@ export async function POST(req: NextRequest) {
                 vcf_url: vcfUrl,
                 card_url: cardUrl,
                 qr_url: qrUrl,
+                qr_whatsapp_url: buildWhatsappQrUrl(finalSlug),
+                edit_url: EDIT_URL,
                 email_delivery: emailDelivery,
             },
             { status: 201 }
