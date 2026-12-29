@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { ensurePaymentOrdersTable, getPaymentByToken } from '@/lib/payment-orders';
+import { ensurePaymentOrdersTable, getPaymentByToken, getPayphoneResponseUrl } from '@/lib/payment-orders';
 import PayPhonePayClient from './PayPhonePayClient';
 
 export const dynamic = 'force-dynamic';
@@ -24,6 +24,12 @@ export default async function PagarPayPhonePage({
         notFound();
     }
 
+    // Se leen en el servidor para no depender de que NEXT_PUBLIC_* esté congelado en el build.
+    const widgetToken = process.env.NEXT_PUBLIC_PAYPHONE_TOKEN || process.env.PAYPHONE_TOKEN || '';
+    const storeId = process.env.NEXT_PUBLIC_PAYPHONE_STORE_ID || process.env.PAYPHONE_STORE_ID || '';
+    // PayPhone solo acepta la URL de respuesta configurada en el panel: PAYPHONE_RESPONSE_URL=/registro.
+    const payphoneResponseUrl = getPayphoneResponseUrl();
+
     return (
         <main className="min-h-screen bg-[#050b1c] text-white flex items-center justify-center px-4 py-12">
             <div className="w-full max-w-md">
@@ -39,6 +45,9 @@ export default async function PagarPayPhonePage({
                         currency: payment.currency,
                         buyer_name: payment.buyer_name || null,
                     }}
+                    widgetToken={widgetToken}
+                    storeId={storeId}
+                    responseUrl={payphoneResponseUrl}
                 />
             </div>
         </main>

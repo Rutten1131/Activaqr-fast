@@ -693,7 +693,7 @@ Se implementó el módulo de pagos **sin crear registros pendientes** en `regist
 | `/api/admin/payments/confirm` | POST | `x-admin-key` | Confirma/rechaza manualmente la transferencia (`action: "confirm"` → `verified`). Auditado en `raw_payload`. |
 | `/api/payments/status` | GET | `x-admin-key` | `?order_id=...&provider=...` → `{ verified, payments: [...] }` (sin `raw_payload` ni `public_token`). |
 
-**Páginas hospedadas nuevas:** `/pagar/payphone/[token]` (Cajita PayPhone; confirma automáticamente en `onComplete`/retorno) y `/pagar/paypal/[token]` (auto-captura al volver de PayPal o muestra cancelado con `?cancel=1`).
+**Páginas hospedadas nuevas:** `/pagar/payphone/[token]` (Cajita PayPhone; usa `PAYPHONE_RESPONSE_URL=/registro` como responseUrl; confirma en `onComplete` y `/registro` reenvía/confirma los retornos del chatbot redirigiendo a la página hospedada), `/pagar/paypal/[token]` (muestra resumen + botón “Pagar con PayPal” que lleva a `approve_url`; al volver de PayPal auto-captura/verifica, o muestra cancelado con `?cancel=1`) y `/pagar/transferencia/[token]` (datos bancarios, monto exacto y botón de WhatsApp para enviar comprobante).
 
 **Cambios en `bot-create`:**
 - `payment_verified: true` ahora valida contra `registraya_payment_orders` si existe una fila para ese `order_id`: exige `status = verified`, mismo proveedor/método y `amount_cents` = total oficial; si no → **HTTP 402** `{ code: "payment_not_verified" }`. Si no hay fila para el `order_id`, mantiene compatibilidad (modo confianza admin key).
@@ -702,6 +702,11 @@ Se implementó el módulo de pagos **sin crear registros pendientes** en `regist
 - Al crear con pago verificado, se enlaza `vcard_registro_id` en la fila de pago.
 
 **Estados de `registraya_payment_orders`:** `created` (paypal/payphone esperando pago) → `verified`; transferencia: `pending` → `verified`/`failed`; también `cancelled` (PayPal).
+
+**Atajo para el chatbot (agregado 29-dic-2026):**
+- `POST /api/payments/chat/create` (x-admin-key) body `{ order_id, method: "paypal"|"payphone"|"transfer", email?, whatsapp?, name? }` → devuelve siempre `{ payment_url, message, amount_cents, amount_usd, status, ... }`. `message` es el texto listo para enviar al cliente por WhatsApp (link de PayPal/PayPhone o datos+link de transferencia).
+- Transferencia ahora devuelve `payment_url = https://activaqr.com/pagar/transferencia/<token>` (página hospedada con datos bancarios, botón de copiar y botón de WhatsApp para enviar el comprobante).
+- Guía ultra simple para ALL: `docs/PAGOS-CHAT-SIMPLE.md` (3 llamadas, código copy-paste, n8n, errores comunes).
 
 ---
 

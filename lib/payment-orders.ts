@@ -73,7 +73,11 @@ export async function ensurePaymentOrdersTable(): Promise<void> {
 }
 
 export function getPaymentBaseUrl(): string {
-    return (process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://www.activaqr.com').replace(/\/$/, '');
+    return (process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://activaqr.com').replace(/\/$/, '');
+}
+
+export function getPayphoneResponseUrl(): string {
+    return (process.env.PAYPHONE_RESPONSE_URL || 'https://activaqr.com/registro').trim();
 }
 
 export function getDigitalPaymentBreakdown(provider: 'paypal' | 'payphone' | 'transfer') {
@@ -208,12 +212,18 @@ export async function updatePaymentOrder(id: number, patch: Partial<Record<(type
     await pool.execute(`UPDATE registraya_payment_orders SET ${setClause} WHERE id = ?`, [...values, id]);
 }
 
-function normalizeMethodToProvider(paymentMethod?: string | null): PaymentProvider | null {
-    const m = (paymentMethod || '').trim().toLowerCase();
-    if (m === 'payphone') return 'payphone';
-    if (m === 'paypal') return 'paypal';
-    if (m === 'transfer' || m === 'transferencia') return 'transfer';
+export function normalizePaymentMethod(paymentMethod?: string | null): PaymentProvider | null {
+    const raw = (paymentMethod || '').trim().toLowerCase();
+    // Quitar acentos y separadores para aceptar variantes del chatbot
+    const m = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s-]+/g, '_');
+    if (m === 'payphone' || m === 'pay_phone' || m === 'tarjeta') return 'payphone';
+    if (m === 'paypal' || m === 'pay_pal') return 'paypal';
+    if (['transfer', 'transferencia', 'transferencias', 'transferencia_bancaria', 'transfer_bancaria', 'deposito', 'bank', 'bank_transfer', 'banco'].includes(m)) return 'transfer';
     return null;
+}
+
+function normalizeMethodToProvider(paymentMethod?: string | null): PaymentProvider | null {
+    return normalizePaymentMethod(paymentMethod);
 }
 
 /**
@@ -273,11 +283,22 @@ export async function linkVerifiedPaymentToVcard(orderId: string, provider: Paym
 
 export function sanitizePaymentRow(row: PaymentOrderRow) {
     const base = getPaymentBaseUrl();
+    let paymentUrl: string | null = null;
+    if (row.provider === 'paypal') {
+        paymentUrl = row.public_token
+            ? `${base}/pagar/paypal/${row.public_token}`
+            : (row.approve_url || null);
+    } else if (row.provider === 'payphone' && row.public_token) {
+        paymentUrl = `${base}/pagar/payphone/${row.public_token}`;
+    } else if (row.provider === 'transfer' && row.public_token) {
+        paymentUrl = `${base}/pagar/transferencia/${row.public_token}`;
+    }
     return {
         order_id: row.order_id,
         provider: row.provider,
         status: row.status,
         amount_cents: Number(row.amount_cents),
+        amount_usd: (Number(row.amount_cents) / 100).toFixed(2),
         currency: row.currency,
         base_amount_cents: row.base_amount_cents !== null ? Number(row.base_amount_cents) : null,
         tax_amount_cents: row.tax_amount_cents !== null ? Number(row.tax_amount_cents) : null,
@@ -285,7 +306,7 @@ export function sanitizePaymentRow(row: PaymentOrderRow) {
         provider_order_id: row.provider_order_id,
         provider_transaction_id: row.provider_transaction_id,
         approve_url: row.approve_url,
-        payment_url: row.provider === 'payphone' && row.public_token ? `${base}/pagar/payphone/${row.public_token}` : null,
+        payment_url: paymentUrl,
         receipt_url: row.receipt_url,
         vcard_registro_id: row.vcard_registro_id,
         verified_at: row.verified_at,

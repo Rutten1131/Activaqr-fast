@@ -624,6 +624,27 @@ export default function RegisterWizard({
                     } finally {
                         setIsSubmitting(false);
                     }
+                } else {
+                    // Pago iniciado desde el chatbot/ALL (no hay backup local de /registro).
+                    // PayPhone devuelve a /registro (única responseUrl configurada); confirmamos
+                    // contra la tabla de pagos y llevamos al cliente a la página hospedada.
+                    try {
+                        setIsSubmitting(true);
+                        const res = await fetch('/api/payments/payphone/confirm', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ order_id: clientTransactionId, id, clientTransactionId })
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok && data?.success && data?.payment_url) {
+                            window.location.replace(data.payment_url);
+                            return;
+                        }
+                    } catch (err) {
+                        console.error("Error confirming chatbot PayPhone return:", err);
+                    } finally {
+                        setIsSubmitting(false);
+                    }
                 }
             }
         };

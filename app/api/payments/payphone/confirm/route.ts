@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { validateAdminKey } from '@/lib/auth';
-import { getPaymentByToken, getPaymentsByOrderId, updatePaymentOrder, PaymentOrderRow } from '@/lib/payment-orders';
+import { getPaymentByToken, getPaymentsByOrderId, updatePaymentOrder, getPaymentBaseUrl, PaymentOrderRow } from '@/lib/payment-orders';
 import { isRateLimited, getClientIP } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 const PAYPHONE_CONFIRM_URL = 'https://pay.payphonetodoesposible.com/api/button/V2/Confirm';
 
 async function confirmPayPhoneRow(row: PaymentOrderRow, id: string, clientTransactionId: string) {
+    const hostedPageUrl = row.public_token ? `${getPaymentBaseUrl()}/pagar/payphone/${row.public_token}` : null;
     if (row.status === 'verified') {
         return {
             success: true,
@@ -17,6 +18,7 @@ async function confirmPayPhoneRow(row: PaymentOrderRow, id: string, clientTransa
             amount_cents: Number(row.amount_cents),
             currency: row.currency,
             provider_transaction_id: row.provider_transaction_id,
+            payment_url: hostedPageUrl,
             already_confirmed: true,
         };
     }
@@ -88,17 +90,22 @@ async function confirmPayPhoneRow(row: PaymentOrderRow, id: string, clientTransa
         amount_cents: expectedCents,
         currency: row.currency,
         provider_transaction_id: String(id),
+        payment_url: hostedPageUrl,
     };
 }
 
 /**
  * POST /api/payments/payphone/confirm
  *
- * Dos modos:
+ * Tres modos:
  *  A) Público desde la página hospedada /pagar/payphone/[token]:
  *     Body: { token, id, clientTransactionId }
  *  B) Backend con admin key (x-admin-key):
  *     Body: { order_id, id, clientTransactionId }
+ *  C) Retorno público desde /registro (PayPhone solo acepta esa responseUrl):
+ *     Body: { order_id, id, clientTransactionId } sin token ni admin key.
+ *     Solo confirma si clientTransactionId coincide con el order_id y PayPhone aprueba
+ *     la transacción (Confirm server-to-server valida que la transacción sea de ese pedido).
  *
  * Ejecuta Confirm de PayPhone (ventana obligatoria < 5 min), valida Approved,
  * moneda y monto contra la intención, y marca status='verified'.
@@ -130,6 +137,26 @@ export async function POST(req: NextRequest) {
             const orderId = String(body?.order_id || '').trim();
             if (!orderId) {
                 return NextResponse.json({ success: false, error: 'order_id o token requerido' }, { status: 400 });
+            }
+            const rows = await getPaymentsByOrderId(orderId, 'payphone');
+            row = rows[0] || null;
+            if (!row) {
+                return NextResponse.json({ success: false, error: 'Intención de pago PayPhone no encontrada' }, { status: 404 });
+            }
+        } else if (body?.order_id || body?.clientTransactionId) {
+            // Retorno desde /registro (responseUrl permitida por PayPhone).
+            const orderId = String(body?.order_id || body?.clientTransactionId || '').trim();
+            if (!id || !clientTransactionId) {
+                return NextResponse.json(
+                    { success: false, error: 'id y clientTransactionId son requeridos' },
+                    { status: 400 }
+                );
+            }
+            if (clientTransactionId !== orderId) {
+                return NextResponse.json(
+                    { success: false, error: 'clientTransactionId no coincide con el pedido' },
+                    { status: 400 }
+                );
             }
             const rows = await getPaymentsByOrderId(orderId, 'payphone');
             row = rows[0] || null;

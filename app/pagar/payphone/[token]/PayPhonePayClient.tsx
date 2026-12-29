@@ -17,7 +17,17 @@ interface PayPhonePaymentInfo {
 
 type UiState = 'loading' | 'ready' | 'verifying' | 'verified' | 'cancelled' | 'error';
 
-export default function PayPhonePayClient({ payment }: { payment: PayPhonePaymentInfo }) {
+export default function PayPhonePayClient({
+    payment,
+    widgetToken,
+    storeId,
+    responseUrl,
+}: {
+    payment: PayPhonePaymentInfo;
+    widgetToken?: string;
+    storeId?: string;
+    responseUrl?: string;
+}) {
     const [scriptReady, setScriptReady] = useState(false);
     const [uiState, setUiState] = useState<UiState>(
         payment.status === 'verified' ? 'verified' : payment.status === 'cancelled' ? 'cancelled' : 'loading'
@@ -89,16 +99,25 @@ export default function PayPhonePayClient({ payment }: { payment: PayPhonePaymen
             setMessage('No se pudo cargar la Cajita de Pagos de PayPhone. Recarga la página.');
             return;
         }
+        const payphoneToken = widgetToken || process.env.NEXT_PUBLIC_PAYPHONE_TOKEN;
+        const payphoneStoreId = storeId || process.env.NEXT_PUBLIC_PAYPHONE_STORE_ID;
+        if (!payphoneToken || !payphoneStoreId) {
+            setUiState('error');
+            setMessage('PayPhone no está configurado en el servidor (token o storeId faltante).');
+            return;
+        }
         const container = document.getElementById('pp-button');
         if (!container) return;
 
         startedRef.current = true;
         container.innerHTML = '';
 
-        const baseUrl = window.location.origin;
+        // PayPhone solo admite la URL de respuesta configurada en el panel (/registro).
+        // Al volver por /registro, esa página confirma el pago y redirige a esta página hospedada.
+        const payphoneResponseUrl = responseUrl || 'https://activaqr.com/registro';
         try {
             const ppb = new PBox({
-                token: process.env.NEXT_PUBLIC_PAYPHONE_TOKEN,
+                token: payphoneToken,
                 amount: payment.amount_cents,
                 amountWithoutTax: 0,
                 // PayPhone exige: amount = amountWithoutTax + amountWithTax + tax + service + tip
@@ -108,11 +127,11 @@ export default function PayPhonePayClient({ payment }: { payment: PayPhonePaymen
                 tip: 0,
                 currency: payment.currency || 'USD',
                 clientTransactionId: payment.order_id,
-                storeId: process.env.NEXT_PUBLIC_PAYPHONE_STORE_ID,
+                storeId: payphoneStoreId,
                 reference: `Contacto Digital - ${payment.buyer_name || payment.order_id}`,
                 lang: 'es',
-                responseUrl: `${baseUrl}/pagar/payphone/${payment.token}`,
-                cancellationUrl: `${baseUrl}/pagar/payphone/${payment.token}?cancel=1`,
+                responseUrl: payphoneResponseUrl,
+                cancellationUrl: payphoneResponseUrl,
                 onComplete: async (model: any) => {
                     const id = model?.id ? String(model.id) : '';
                     const tx = model?.clientTransactionId ? String(model.clientTransactionId) : payment.order_id;
@@ -135,7 +154,7 @@ export default function PayPhonePayClient({ payment }: { payment: PayPhonePaymen
             setUiState('error');
             setMessage('No se pudo iniciar la Cajita de Pagos de PayPhone.');
         }
-    }, [scriptReady, payment, confirmPayment]);
+    }, [scriptReady, payment, confirmPayment, widgetToken, storeId, responseUrl]);
 
     return (
         <div className="bg-white/[0.04] border border-white/10 rounded-3xl p-7 shadow-2xl">

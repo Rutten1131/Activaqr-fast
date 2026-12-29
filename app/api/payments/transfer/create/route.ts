@@ -4,6 +4,8 @@ import {
     getPaymentsByOrderId,
     insertPaymentOrder,
     updatePaymentOrder,
+    generatePublicToken,
+    getPaymentBaseUrl,
     getDigitalPaymentBreakdown,
     getTransferBankDetails,
 } from '@/lib/payment-orders';
@@ -16,7 +18,8 @@ export const dynamic = 'force-dynamic';
  * Body: { order_id, email?, whatsapp?, name?, receipt_url? }
  *
  * Registra la intención de pago por transferencia (USD 40.25 = 4025 centavos)
- * en estado 'pending' y devuelve los datos bancarios oficiales.
+ * en estado 'pending' y devuelve los datos bancarios oficiales + payment_url
+ * a la página hospedada /pagar/transferencia/<token> con los datos para transferir.
  * La confirma manualmente el admin con POST /api/admin/payments/confirm.
  */
 export async function POST(req: NextRequest) {
@@ -36,20 +39,31 @@ export async function POST(req: NextRequest) {
         const breakdown = getDigitalPaymentBreakdown('transfer');
         const bank = getTransferBankDetails();
         const receiptUrl = body?.receipt_url ? String(body.receipt_url).trim() : null;
+        const baseUrl = getPaymentBaseUrl();
 
         const existingRows = await getPaymentsByOrderId(orderId, 'transfer');
         const existing = existingRows[0];
+        const token = existing?.public_token || generatePublicToken();
 
         if (existing) {
+            const patch: Record<string, any> = {};
+            if (!existing.public_token) patch.public_token = token;
             if (existing.status === 'cancelled' || existing.status === 'failed') {
-                await updatePaymentOrder(existing.id, {
-                    status: 'pending',
-                    verified_at: null,
-                    provider_transaction_id: null,
-                    receipt_url: receiptUrl || existing.receipt_url,
-                });
+                patch.status = 'pending';
+                patch.verified_at = null;
+                patch.provider_transaction_id = null;
+                patch.receipt_url = receiptUrl || existing.receipt_url;
             } else if (receiptUrl && existing.status === 'pending') {
-                await updatePaymentOrder(existing.id, { receipt_url: receiptUrl });
+                patch.receipt_url = receiptUrl;
+            }
+            // Solo actualizar si hay algo real que cambiar (mantener idempotencia)
+            if (Object.keys(patch).length > 0) {
+                await updatePaymentOrder(existing.id, {
+                    ...patch,
+                    buyer_email: body?.email ? String(body.email).trim() : existing.buyer_email,
+                    buyer_whatsapp: body?.whatsapp ? String(body.whatsapp).trim() : existing.buyer_whatsapp,
+                    buyer_name: body?.name ? String(body.name).trim() : existing.buyer_name,
+                });
             }
         } else {
             await insertPaymentOrder({
@@ -64,24 +78,29 @@ export async function POST(req: NextRequest) {
                 buyer_email: body?.email ? String(body.email).trim() : null,
                 buyer_whatsapp: body?.whatsapp ? String(body.whatsapp).trim() : null,
                 buyer_name: body?.name ? String(body.name).trim() : null,
+                public_token: token,
                 receipt_url: receiptUrl,
                 raw_payload: JSON.stringify({ bank_details: bank }),
             });
         }
 
+        const alreadyVerified = existing?.status === 'verified';
         return NextResponse.json({
             success: true,
             order_id: orderId,
             provider: 'transfer',
-            status: existing?.status === 'verified' ? 'verified' : 'pending',
+            method: 'transfer',
+            status: alreadyVerified ? 'verified' : 'pending',
             amount_cents: breakdown.totalCents,
+            amount_usd: (breakdown.totalCents / 100).toFixed(2),
             base_amount_cents: breakdown.baseCents,
             tax_amount_cents: breakdown.taxCents,
             service_fee_cents: breakdown.serviceFeeCents,
             currency: breakdown.currency,
+            payment_url: `${baseUrl}/pagar/transferencia/${token}`,
             bank_details: bank,
             instructions: 'Realiza la transferencia por el monto exacto y envía el comprobante. La confirmación es manual y puede tardar unos minutos.',
-            already_verified: existing?.status === 'verified',
+            already_verified: alreadyVerified,
         });
     } catch (err: any) {
         console.error('[payments/transfer/create] Error:', err);

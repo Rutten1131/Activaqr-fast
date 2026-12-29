@@ -34,6 +34,7 @@ export default async function PagarPayPalPage({
                         status: payment.status,
                         amount_cents: Number(payment.amount_cents),
                         currency: payment.currency,
+                        approve_url: payment.approve_url || null,
                     }}
                 />
             </div>
