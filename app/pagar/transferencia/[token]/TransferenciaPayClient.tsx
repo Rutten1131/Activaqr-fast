@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from 'react';
+import { Loader2, Upload } from 'lucide-react';
+import { PaymentPendingModal, PaymentSuccessModal } from '@/components/payment/PaymentStatusModal';
 
 interface BankDetails {
     banco: string;
@@ -12,11 +14,13 @@ interface BankDetails {
 }
 
 interface TransferPaymentInfo {
+    token: string;
     order_id: string;
     status: string;
     amount_cents: number;
     currency: string;
     buyer_name: string | null;
+    receipt_url: string | null;
 }
 
 const WHATSAPP_NUMBER = '593963425323';
@@ -29,6 +33,10 @@ export default function TransferenciaPayClient({
     bank: BankDetails;
 }) {
     const [copied, setCopied] = useState<string>('');
+    const [reported, setReported] = useState(false);
+    const [receiptUrl, setReceiptUrl] = useState<string | null>(payment.receipt_url);
+    const [uploading, setUploading] = useState(false);
+    const [uploadError, setUploadError] = useState('');
     const money = (payment.amount_cents / 100).toFixed(2);
     const verified = payment.status === 'verified';
     const failed = payment.status === 'failed' || payment.status === 'cancelled';
@@ -66,6 +74,56 @@ export default function TransferenciaPayClient({
         `Hola, ya realicé la transferencia del pedido ${payment.order_id} por $${money} ${payment.currency || 'USD'}. Te envío el comprobante.`
     )}`;
 
+    const handleReceiptUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setUploadError('');
+
+        const isImage = file.type.startsWith('image/');
+        const isPdf = file.type === 'application/pdf';
+        if (!isImage && !isPdf) {
+            setUploadError('Sube una imagen (JPG, PNG) o un PDF del comprobante.');
+            e.target.value = '';
+            return;
+        }
+        if (file.size > 15 * 1024 * 1024) {
+            setUploadError('El archivo es demasiado grande (máximo 15 MB).');
+            e.target.value = '';
+            return;
+        }
+
+        setUploading(true);
+        try {
+            const form = new FormData();
+            form.append('file', file);
+            form.append('slug', `comprobantes-${payment.order_id}`.slice(0, 80).toLowerCase());
+
+            const uploadRes = await fetch('/api/upload', { method: 'POST', body: form });
+            const uploadData = await uploadRes.json().catch(() => ({}));
+            if (!uploadRes.ok || !uploadData?.url) {
+                throw new Error(uploadData?.error || 'No se pudo subir el comprobante.');
+            }
+
+            const attachRes = await fetch('/api/payments/transfer/receipt', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ token: payment.token, receipt_url: uploadData.url }),
+            });
+            const attachData = await attachRes.json().catch(() => ({}));
+            if (!attachRes.ok || !attachData?.success) {
+                throw new Error(attachData?.error || 'No se pudo guardar el comprobante.');
+            }
+
+            setReceiptUrl(uploadData.url);
+            setReported(true);
+        } catch (err: any) {
+            setUploadError(err?.message || 'No se pudo subir el comprobante. Intenta de nuevo.');
+        } finally {
+            setUploading(false);
+            e.target.value = '';
+        }
+    };
+
     return (
         <div className="bg-white/[0.04] border border-white/10 rounded-3xl p-7 shadow-2xl">
             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#f66739] mb-2">
@@ -87,13 +145,12 @@ export default function TransferenciaPayClient({
                 </div>
             </div>
 
-            {verified && (
-                <div className="rounded-2xl border border-green-500/30 bg-green-500/10 p-5 text-center space-y-2 mb-5">
-                    <p className="text-lg font-black text-green-400">¡Pago confirmado!</p>
-                    <p className="text-sm text-white/70">
-                        Ya puedes volver al chat de WhatsApp para recibir tu Contacto Digital.
-                    </p>
-                </div>
+            {verified && <PaymentSuccessModal />}
+            {!verified && !failed && reported && (
+                <PaymentPendingModal
+                    title={receiptUrl ? '¡Comprobante enviado!' : '¡Transferencia reportada!'}
+                    message="Continúa en el chat de WhatsApp. Te avisaremos cuando nos haya llegado el pago."
+                />
             )}
 
             {failed && (
@@ -127,22 +184,70 @@ export default function TransferenciaPayClient({
                     <button
                         type="button"
                         onClick={copyAll}
-                        className="w-full mb-3 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-xs font-black uppercase tracking-widest transition-colors"
+                        className="w-full mb-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-xs font-black uppercase tracking-widest transition-colors"
                     >
                         {copied === 'all' ? 'Datos copiados' : 'Copiar todos los datos'}
                     </button>
+
+                    <div className="rounded-2xl border border-white/10 bg-white/5 p-4 mb-4">
+                        <p className="text-[10px] uppercase tracking-widest text-white/40 mb-2">
+                            Comprobante de transferencia
+                        </p>
+                        <label
+                            className={`w-full py-4 rounded-2xl flex items-center justify-center gap-2 text-sm font-black uppercase tracking-widest text-white transition-all cursor-pointer ${
+                                uploading
+                                    ? 'bg-white/10 cursor-wait opacity-70'
+                                    : 'bg-[#f66739] hover:brightness-110'
+                            }`}
+                        >
+                            {uploading ? (
+                                <>
+                                    <Loader2 size={18} className="animate-spin" /> Subiendo comprobante…
+                                </>
+                            ) : (
+                                <>
+                                    <Upload size={18} />
+                                    {receiptUrl ? 'Cambiar comprobante' : 'Subir comprobante (imagen o PDF)'}
+                                </>
+                            )}
+                            <input
+                                type="file"
+                                accept="image/*,application/pdf"
+                                className="hidden"
+                                onChange={handleReceiptUpload}
+                                disabled={uploading}
+                            />
+                        </label>
+
+                        {receiptUrl && (
+                            <a
+                                href={receiptUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block mt-3 text-center text-xs font-bold text-green-400 hover:text-green-300 underline underline-offset-4"
+                            >
+                                Ver comprobante subido
+                            </a>
+                        )}
+                        {uploadError && (
+                            <p className="mt-2 text-xs text-red-400 text-center">{uploadError}</p>
+                        )}
+                        <p className="text-[11px] text-white/40 text-center mt-3 leading-relaxed">
+                            Sube la foto o PDF de tu transferencia. Se enviará a ActivaQR para que el equipo confirme tu pago.
+                        </p>
+                    </div>
 
                     <a
                         href={whatsappUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="block w-full text-center py-4 rounded-2xl bg-[#f66739] hover:brightness-110 text-sm font-black uppercase tracking-widest text-white transition-all"
+                        onClick={() => setReported(true)}
+                        className="block w-full text-center py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-xs font-black uppercase tracking-widest text-white/80 transition-all"
                     >
-                        Ya transferí · Enviar comprobante
+                        ¿Prefieres enviarlo por WhatsApp?
                     </a>
 
                     <p className="text-xs text-white/45 text-center mt-4 leading-relaxed">
-                        Al abrir WhatsApp, adjunta la foto o PDF de tu comprobante en el chat.
                         Tu Contacto Digital se activa cuando el equipo confirme la transferencia.
                     </p>
                 </>

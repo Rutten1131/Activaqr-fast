@@ -97,9 +97,9 @@ Body mínimo:
 
 | Método | `payment_url` que devuelve | Qué ve el cliente al abrirlo |
 |---|---|---|
-| PayPal | `https://activaqr.com/pagar/paypal/<token>` | Página de ActivaQR con el resumen (USD 40.25) y el **módulo de pago de PayPal** embebido (botones/tarjeta, igual que `/registro`); al aprobar el pago se verifica solo contra ActivaQR |
-| PayPhone | `https://activaqr.com/pagar/payphone/<token>` | Página de ActivaQR con la Cajita de PayPhone (pago con tarjeta). Al pagar, PayPhone vuelve por `/registro` (la única URL de respuesta configurada) y ActivaQR confirma el pago y lleva al cliente a la página de confirmación |
-| Transferencia | `https://activaqr.com/pagar/transferencia/<token>` | Página de ActivaQR con los datos bancarios, monto exacto y botón de WhatsApp para enviar el comprobante |
+| PayPal | `https://activaqr.com/pagar/paypal/<token>` | Página de ActivaQR con el resumen (USD 40.25) y el **módulo de pago de PayPal** embebido (botones/tarjeta, igual que `/registro`); al aprobar el pago se verifica solo y muestra un modal **“¡Pago aceptado! Continúa en el chat”** |
+| PayPhone | `https://activaqr.com/pagar/payphone/<token>` | Página de ActivaQR con la Cajita de PayPhone (pago con tarjeta). Al pagar, PayPhone vuelve por `/registro` (la única URL de respuesta configurada), ActivaQR lo redirige al instante a la página de pago y muestra el modal **“¡Pago aceptado! Continúa en el chat”** |
+| Transferencia | `https://activaqr.com/pagar/transferencia/<token>` | Página de ActivaQR con los datos bancarios, monto exacto y botón para **subir comprobante (imagen o PDF)**; el comprobante se guarda en el pago y se muestra en `/admin` → botón **Pagos Chatbot** para que el admin confirme. Al subirlo aparece el modal **“¡Comprobante enviado! Continúa en el chat; te avisaremos cuando nos haya llegado el pago”** (cuando el admin confirma, aparece **“¡Pago aceptado!”**). También queda el envío por WhatsApp |
 
 **Transferencia (`method: "transfer"`)** además devuelve:
 
@@ -182,7 +182,7 @@ Respuesta cuando ya pagó:
 - Consulta cada **15 segundos** (o cuando el cliente escriba "ya pagué").
 - Para **PayPal**: el cliente abre la página de ActivaQR y paga con el módulo embebido de PayPal (botones/tarjeta, igual que en `/registro`). Al aprobar, ActivaQR captura y verifica el pago automáticamente. Si cerró la ventana antes de completar la verificación, tú puedes forzarla con `POST /api/payments/paypal/capture` body `{ "order_id": "WA-2026-000123" }` (mismo header). Si aún no pagó responde 402 `payment_pending`; vuelve a consultar `status`.
 - Para **PayPhone**: el cliente paga en la página de ActivaQR (`/pagar/payphone/<token>`). Al completar, PayPhone redirige a `/registro` (la URL de respuesta configurada en el panel) y ActivaQR confirma el pago en el servidor automáticamente y muestra la confirmación. Tú solo consultas `status`; no dependes de `/registro`.
-- Para **transferencia**: queda en `verified: false` hasta que Abel/César confirma manualmente la transferencia. El cliente envía el comprobante desde el botón de la página (o por el chat). Cuando el admin confirma, `status` pasa a `verified: true`. No des el producto antes de eso.
+- Para **transferencia**: queda en `verified: false` hasta que Abel/César confirma manualmente la transferencia desde `/admin` → **Pagos Chatbot** (ve el comprobante subido por el cliente en la página). También ALL puede pasar `receipt_url` al llamar `transfer/create` si sube el comprobante con `/api/upload`. Cuando el admin confirma, `status` pasa a `verified: true`. No des el producto antes de eso.
 
 ---
 

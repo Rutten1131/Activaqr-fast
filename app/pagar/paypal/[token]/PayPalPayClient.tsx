@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PayPalScriptProvider, PayPalButtons } from '@paypal/react-paypal-js';
+import { PaymentSuccessModal } from '@/components/payment/PaymentStatusModal';
 
 interface PayPalPaymentInfo {
     token: string;
@@ -216,14 +217,7 @@ export default function PayPalPayClient({
                 </div>
             )}
 
-            {uiState === 'verified' && (
-                <div className="rounded-2xl border border-green-500/30 bg-green-500/10 p-5 text-center space-y-2">
-                    <p className="text-lg font-black text-green-400">¡Pago confirmado!</p>
-                    <p className="text-sm text-white/70">
-                        {message || 'Ya puedes volver al chat de WhatsApp para recibir tu Contacto Digital.'}
-                    </p>
-                </div>
-            )}
+            {uiState === 'verified' && <PaymentSuccessModal />}
 
             {uiState === 'cancelled' && (
                 <div className="rounded-2xl border border-yellow-500/30 bg-yellow-500/10 p-5 text-center space-y-2">

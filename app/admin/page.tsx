@@ -86,6 +86,7 @@ function downloadSellerMiQrSvg(containerId: string, codigo: string) {
 }
 
 import BroadcastPanel from "@/components/admin/BroadcastPanel";
+import ChatbotPaymentsPanel from "@/components/admin/ChatbotPaymentsPanel";
 
 
 // Utilidad para detectar URLs de marcador de posición o no válidas
@@ -138,6 +139,7 @@ export default function AdminDashboard() {
     const [editingSeller, setEditingSeller] = useState<any>(null);
     const [isSavingSeller, setIsSavingSeller] = useState(false);
     const [isBroadcastOpen, setIsBroadcastOpen] = useState(false);
+    const [isChatbotPaymentsOpen, setIsChatbotPaymentsOpen] = useState(false);
 
 
     // Estados para migración de equipo
@@ -1799,6 +1801,13 @@ export default function AdminDashboard() {
                         >
                             <TrendingUp size={16} />
                             Estadísticas
+                        </button>
+                        <button
+                            onClick={() => setIsChatbotPaymentsOpen(true)}
+                            className="bg-green-500/10 text-green-400 border border-green-500/30 hover:bg-green-500/20 px-4 py-3 md:px-6 md:py-4 rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center gap-2 shadow-lg shadow-green-500/10"
+                        >
+                            <CreditCard size={16} />
+                            Pagos Chatbot
                         </button>
                         <button
                             onClick={handleNotificarPagos}
@@ -3933,6 +3942,12 @@ export default function AdminDashboard() {
                     <BroadcastPanel
                         onClose={() => setIsBroadcastOpen(false)}
                         adminKey={getAdminKey()}
+                    />
+                )}
+                {isChatbotPaymentsOpen && (
+                    <ChatbotPaymentsPanel
+                        adminKey={getAdminKey()}
+                        onClose={() => setIsChatbotPaymentsOpen(false)}
                     />
                 )}
             </AnimatePresence>

@@ -225,7 +225,7 @@ Acepta alias de método (`payment_method`, `metodo`, `provider`; `transferencia`
 }
 ```
 
-- **PayPal:** `payment_url` = página hospedada `/pagar/paypal/<token>` (resumen + módulo PayPal embebido con `PayPalButtons`/`NEXT_PUBLIC_PAYPAL_CLIENT_ID`, igual que `/registro`; al aprobar, captura y verifica sola; si el SDK no carga, queda el botón alternativo al `approve_url`).
+- **PayPal:** `payment_url` = página hospedada `/pagar/paypal/<token>` (resumen + módulo PayPal embebido con `PayPalButtons`/`NEXT_PUBLIC_PAYPAL_CLIENT_ID`, igual que `/registro`; al aprobar, captura, verifica sola y muestra el modal “¡Pago aceptado! Continúa en el chat”; si el SDK no carga, queda el botón alternativo al `approve_url`).
 - **PayPhone:** `payment_url` = página hospedada `/pagar/payphone/<token>`.
 - **Transferencia:** `payment_url` = página hospedada `/pagar/transferencia/<token>` (datos bancarios, monto exacto, botón para enviar comprobante por WhatsApp) + `bank_details`.
 - **`message`** es el texto listo para enviar al cliente por WhatsApp (incluye link o datos bancarios).
@@ -301,7 +301,7 @@ Acepta alias de método (`payment_method`, `metodo`, `provider`; `transferencia`
 - ALL envía `payment_url` al cliente.
 - La página hospedada `/pagar/payphone/[token]` muestra el resumen (base+IVA, comisión, total $42.50) y la **Cajita de Pagos PayPhone** (`PPaymentButtonBox`) usando `PAYPHONE_RESPONSE_URL` (`https://activaqr.com/registro`) como URL de respuesta (única aceptada por PayPhone).
 - Al completarse (`onComplete`) o al volver por `/registro?clientTransactionId=...`, ActivaQR llama a `/api/payments/payphone/confirm` y **confirma en el servidor dentro de los 5 minutos**; si el retorno llegó a `/registro`, esa página redirige a la página hospedada de confirmación.
-- La página muestra "¡Pago confirmado! Ya puedes volver al chat..." al cliente.
+- La página muestra un modal "¡Pago aceptado! Continúa en el chat de WhatsApp para recibir tu Contacto Digital." al cliente (y `/registro` redirige al instante, sin mostrar el formulario, cuando el retorno pertenece a una intención de pago del chatbot).
 - Errores: 400 falta `order_id`; 401; 500.
 
 ### 4.5 `POST /api/payments/payphone/confirm`
@@ -350,7 +350,7 @@ Acepta alias de método (`payment_method`, `metodo`, `provider`; `transferencia`
 }
 ```
 - Idempotente por `order_id`; si ya está `verified` devuelve `status: "verified", already_verified: true`.
-- Devuelve `payment_url` apuntando a la página hospedada `/pagar/transferencia/<public_token>` (datos bancarios, monto exacto, botón de WhatsApp para enviar el comprobante). ALL puede enviar ese link al cliente o los `bank_details`.
+- Devuelve `payment_url` apuntando a la página hospedada `/pagar/transferencia/<public_token>` (datos bancarios, monto exacto, botón para **subir comprobante** en imagen/PDF y opción de WhatsApp). El cliente sube el comprobante a `/api/upload` y la página lo adjunta con `POST /api/payments/transfer/receipt { token, receipt_url }`; el admin lo ve en `/admin` → **Pagos Chatbot** y confirma/rechaza con `/api/admin/payments/confirm`. Al subirlo se muestra el modal "¡Comprobante enviado! Continúa en el chat; te avisaremos cuando nos haya llegado el pago"; cuando el admin confirma, al recargar se muestra "¡Pago aceptado!". ALL puede enviar ese link al cliente o los `bank_details`.
 - Acepta `receipt_url` (ALL sube antes el comprobante con `POST /api/upload`).
 - ⚠️ Datos bancarios configurables con `BANK_NAME`, `BANK_ACCOUNT_TYPE`, `BANK_ACCOUNT`, `BANK_HOLDER`, `BANK_ID`, `BANK_EMAIL`; hoy los valores por defecto son los de `/mi-qr`. **Confirmar con César si son los oficiales para el bot.**
 
@@ -361,6 +361,8 @@ Acepta alias de método (`payment_method`, `metodo`, `provider`; `transferencia`
 - Solo para transferencias (`provider: "transfer"`). `confirm` → `verified` (ALL ya puede llamar `bot-create`); `reject` → `failed`.
 - Auditado en `raw_payload` (`admin_note`, fecha). 404 si no existe la intención.
 - ⚠️ Lo ejecuta César/admin, no ALL en automático (a menos que César lo autorice).
+- Panel admin: `/admin` → botón **Pagos Chatbot** (`GET /api/admin/payments?limit=300`) lista las intenciones de pago con comprobante, datos del cliente y botones Confirmar/Rechazar.
+- Comprobante desde la página de transferencia: `POST /api/payments/transfer/receipt` (público con token de la página) body `{ token, receipt_url }`.
 
 ### 4.8 `GET /api/payments/status`
 **Auth:** `x-admin-key`.

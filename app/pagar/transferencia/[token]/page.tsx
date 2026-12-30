@@ -31,11 +31,13 @@ export default async function PagarTransferenciaPage({
             <div className="w-full max-w-md">
                 <TransferenciaPayClient
                     payment={{
+                        token,
                         order_id: payment.order_id,
                         status: payment.status,
                         amount_cents: Number(payment.amount_cents),
                         currency: payment.currency || 'USD',
                         buyer_name: payment.buyer_name || null,
+                        receipt_url: payment.receipt_url || null,
                     }}
                     bank={bank}
                 />

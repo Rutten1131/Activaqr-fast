@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Script from 'next/script';
+import { PaymentSuccessModal } from '@/components/payment/PaymentStatusModal';
 
 interface PayPhonePaymentInfo {
     token: string;
@@ -206,14 +207,7 @@ export default function PayPhonePayClient({
                 </div>
             </div>
 
-            {uiState === 'verified' && (
-                <div className="rounded-2xl border border-green-500/30 bg-green-500/10 p-5 text-center space-y-2">
-                    <p className="text-lg font-black text-green-400">¡Pago confirmado!</p>
-                    <p className="text-sm text-white/70">
-                        Ya puedes volver al chat de WhatsApp para recibir tu Contacto Digital.
-                    </p>
-                </div>
-            )}
+            {uiState === 'verified' && <PaymentSuccessModal />}
 
             {uiState === 'cancelled' && (
                 <div className="rounded-2xl border border-yellow-500/30 bg-yellow-500/10 p-5 text-center space-y-2">

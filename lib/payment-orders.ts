@@ -114,6 +114,28 @@ export async function getPaymentsByOrderId(orderId: string, provider?: PaymentPr
     return rows as PaymentOrderRow[];
 }
 
+export async function listPaymentOrders(filters: {
+    provider?: PaymentProvider;
+    status?: string;
+    limit?: number;
+} = {}): Promise<PaymentOrderRow[]> {
+    await ensurePaymentOrdersTable();
+    const where: string[] = [];
+    const params: any[] = [];
+    if (filters.provider) {
+        where.push('provider = ?');
+        params.push(filters.provider);
+    }
+    if (filters.status) {
+        where.push('status = ?');
+        params.push(filters.status);
+    }
+    const limit = Math.min(Math.max(Number(filters.limit) || 200, 1), 500);
+    const sql = `SELECT * FROM registraya_payment_orders${where.length ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY id DESC LIMIT ${limit}`;
+    const [rows]: any = await pool.execute(sql, params);
+    return rows as PaymentOrderRow[];
+}
+
 export async function getPaymentByToken(token: string): Promise<PaymentOrderRow | null> {
     await ensurePaymentOrdersTable();
     const [rows]: any = await pool.execute(
