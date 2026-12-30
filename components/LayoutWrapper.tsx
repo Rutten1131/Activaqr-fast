@@ -21,6 +21,7 @@ const HIDDEN_LAYOUT_ROUTES = [
     '/catalog',
     '/menu',
     '/solidario-nestor',
+    '/pagar',
     '/feria',
     '/feria-loja',
     '/admin',
