@@ -25,7 +25,7 @@ export default async function PagarPayPalPage({
     }
 
     const paypalClientId =
-        process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || process.env.PAYPAL_CLIENT_ID || '';
+        process.env.PAYPAL_CLIENT_ID || process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || '';
 
     return (
         <main className="min-h-screen bg-[#050b1c] text-white flex items-center justify-center px-4 py-12">

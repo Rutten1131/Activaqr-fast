@@ -279,6 +279,8 @@ export async function POST(req: NextRequest) {
         const forwardedHost = req.headers.get('x-forwarded-host') || req.headers.get('host');
         const forwardedProto = req.headers.get('x-forwarded-proto') || 'https';
         const baseUrl =
+            process.env.SITE_URL ||
+            process.env.APP_URL ||
             process.env.NEXT_PUBLIC_SITE_URL ||
             (forwardedHost && !forwardedHost.startsWith('0.0.0.0') && !forwardedHost.startsWith('127.0.0.1')
                 ? `${forwardedProto}://${forwardedHost}`

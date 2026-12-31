@@ -3,7 +3,9 @@ import { updatePaymentOrder, PaymentOrderRow } from '@/lib/payment-orders';
 const PAYPAL_API_BASE = process.env.PAYPAL_API_BASE || 'https://api-m.paypal.com';
 
 export async function getPayPalAccessToken(): Promise<string> {
-    const clientId = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID;
+    // PAYPAL_CLIENT_ID permite override en runtime (p. ej. instancia sandbox);
+    // NEXT_PUBLIC_PAYPAL_CLIENT_ID queda como fallback del build.
+    const clientId = process.env.PAYPAL_CLIENT_ID || process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID;
     const secret = process.env.PAYPAL_SECRET;
     if (!clientId || !secret) {
         throw new Error('Credenciales de PayPal no configuradas (NEXT_PUBLIC_PAYPAL_CLIENT_ID / PAYPAL_SECRET)');

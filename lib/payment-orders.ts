@@ -73,7 +73,13 @@ export async function ensurePaymentOrdersTable(): Promise<void> {
 }
 
 export function getPaymentBaseUrl(): string {
-    return (process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://activaqr.com').replace(/\/$/, '');
+    return (
+        process.env.SITE_URL ||
+        process.env.APP_URL ||
+        process.env.NEXT_PUBLIC_SITE_URL ||
+        process.env.NEXT_PUBLIC_APP_URL ||
+        'https://activaqr.com'
+    ).replace(/\/$/, '');
 }
 
 export function getPayphoneResponseUrl(): string {
