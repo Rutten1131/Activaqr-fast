@@ -254,9 +254,10 @@ export async function registerVcardRequestAttempt(requestId: string, body: any) 
     );
     const existing = existingRows[0];
     if (existing) {
+        // Se compara contenido estable (status + evidence); occurred_at no se compara
+        // porque si se omite se genera en cada llamada y MySQL lo redondea a segundos.
         const same =
             existing.status === status &&
-            toIso(existing.occurred_at) === occurred_at.toISOString() &&
             (existing.evidence || null) === evidence;
         if (!same) {
             throw bibliotecarioError(
