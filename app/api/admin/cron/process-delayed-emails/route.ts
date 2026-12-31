@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
+import { getInternalApiUrl } from '@/lib/vcard-delivery';
 
 export const dynamic = 'force-dynamic';
 // Deployment trigger: Actualización de automatización de correos
@@ -45,7 +46,7 @@ export async function GET(req: NextRequest) {
 
                 // Llamar al API de envío de email
                 // Usamos la URL absoluta basada en el request actual
-                const sendEmailUrl = new URL('/api/send-vcard', req.url).toString();
+                const sendEmailUrl = getInternalApiUrl('/api/send-vcard');
 
                 // Determinar el plan efectivo basado en los datos reales del registro
                 let effectivePlan = registro.plan;

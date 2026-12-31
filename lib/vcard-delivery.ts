@@ -5,8 +5,20 @@ import pool from '@/lib/db';
  * y marca el registro como entregado para que el cron no lo vuelva a enviar.
  * Se usa cuando el pago ya fue verificado/confirmado (PayPhone, PayPal, aprobación manual admin).
  */
+/**
+ * URL interna para llamadas server-to-server dentro del mismo contenedor.
+ * Evita usar req.url (detrás de Caddy puede venir como https hacia un puerto HTTP
+ * y provocar ERR_SSL_WRONG_VERSION_NUMBER).
+ */
+export function getInternalApiUrl(path: string): string {
+    const explicit = (process.env.INTERNAL_BASE_URL || '').trim();
+    if (explicit) return new URL(path, explicit).toString();
+    const port = (process.env.PORT || (process.env.NODE_ENV === 'production' ? '3001' : '3000')).toString().trim();
+    return `http://127.0.0.1:${port}${path}`;
+}
+
 export async function sendVcardToClientNow(params: {
-    reqUrl: string;
+    reqUrl?: string;
     origin?: string | null;
     registro: any;
 }): Promise<{ success: boolean; error?: string }> {
@@ -41,7 +53,7 @@ export async function sendVcardToClientNow(params: {
             effectivePlan = 'business';
         }
 
-        const sendEmailUrl = new URL('/api/send-vcard', params.reqUrl).toString();
+        const sendEmailUrl = getInternalApiUrl('/api/send-vcard');
         const emailRes = await fetch(sendEmailUrl, {
             method: 'POST',
             headers: {
