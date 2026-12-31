@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: ActivaQR · Bibliotecario Contacto Digital (ALL ↔ ActivaQR)
-  version: "1.0.0"
+  version: "1.1.0"
   description: |
     Contrato v1 de integración de ALL con ActivaQR para Contacto Digital.
     Guía completa con ejemplos: docs/BIBLIOTECARIO-CONTRATO-V1.md.
@@ -12,6 +12,81 @@ servers:
   - url: https://activaqr.com
     description: Producción
 paths:
+  /api/bibliotecario/v1/contacts/{id}:
+    patch:
+      summary: H1 · Actualización parcial del contacto (cliente único)
+      description: Solo cambia los campos enviados; lo omitido permanece igual; null explícito limpia el campo. No exige ficha, correction_witness ni evidence_chain.
+      tags: [Contactos]
+      security: [{ BibKey: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [company_id, product_id]
+              additionalProperties: false
+              properties:
+                company_id: { type: string, format: uuid }
+                product_id: { type: string, format: uuid }
+                source_message_id: { type: string, maxLength: 191, description: "Opcional, solo trazabilidad en auditoría" }
+                external_ref: { type: string, maxLength: 191, nullable: true }
+                display_name: { type: string, maxLength: 255, nullable: true }
+                metadata: { nullable: true }
+                tipo_perfil: { type: string, enum: [persona, negocio], nullable: true }
+                nombre: { type: string, maxLength: 255, nullable: true }
+                nombres: { type: string, maxLength: 255, nullable: true }
+                apellidos: { type: string, maxLength: 255, nullable: true }
+                nombre_negocio: { type: string, maxLength: 255, nullable: true }
+                empresa: { type: string, maxLength: 255, nullable: true }
+                ocupacion: { type: string, maxLength: 255, nullable: true }
+                cargo: { type: string, maxLength: 255, nullable: true }
+                ciudad: { type: string, maxLength: 120, nullable: true }
+                whatsapp: { type: string, maxLength: 50, nullable: true }
+                email: { type: string, maxLength: 255, nullable: true }
+                direccion: { type: string, maxLength: 255, nullable: true }
+                web: { type: string, maxLength: 500, nullable: true }
+                bio: { type: string, maxLength: 500000, nullable: true }
+                productos_servicios: { type: string, maxLength: 500000, nullable: true }
+                etiquetas: { type: string, maxLength: 500000, nullable: true }
+                google_business: { type: string, maxLength: 500, nullable: true }
+                instagram: { type: string, maxLength: 500, nullable: true }
+                facebook: { type: string, maxLength: 500, nullable: true }
+                linkedin: { type: string, maxLength: 500, nullable: true }
+                tiktok: { type: string, maxLength: 500, nullable: true }
+                youtube: { type: string, maxLength: 500, nullable: true }
+                x: { type: string, maxLength: 500, nullable: true }
+                menu_digital: { type: string, maxLength: 500000, nullable: true }
+                foto_url: { type: string, nullable: true }
+                card_reference: { type: string, maxLength: 255, nullable: true, description: "Se normaliza a slug; si está reservada por otro contacto -> 409 card_reference_taken" }
+            example:
+              company_id: 74a8c00d-76cd-4161-b4b2-d3fd0b257168
+              product_id: 36071772-c042-49cd-ba2a-da79fedbd4cb
+              source_message_id: "wamid.HBgMNTkz..."
+              nombres: Juan Carlos
+              ocupacion: Electricista
+              email: prueba@example.invalid
+      responses:
+        "200":
+          description: updated / unchanged / EMPTY (contact_not_found)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+              examples:
+                updated:
+                  value: { ok: true, status: OK, code: updated, version: v1, trace_id: "a1b2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d", data: { action: updated, contact: { id: "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d", company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "36071772-c042-49cd-ba2a-da79fedbd4cb", external_ref: "TEST-ALL-RUN1-CT-0001", display_name: "Juan Pérez", metadata: null, tipo_perfil: persona, nombre: null, nombres: Juan Carlos, apellidos: Pérez, nombre_negocio: null, empresa: null, ocupacion: Electricista, cargo: null, ciudad: null, whatsapp: "593999000111", email: "prueba@example.invalid", direccion: null, web: null, bio: null, productos_servicios: null, etiquetas: null, google_business: null, instagram: null, facebook: null, linkedin: null, tiktok: null, youtube: null, x: null, menu_digital: null, foto_url: null, card_reference: null, vcard_registro_id: null, created_at: "2026-12-31T18:30:00.000Z", updated_at: "2026-12-31T19:00:00.000Z" } }, message: null }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Denied" }
+        "409":
+          description: card_reference_taken
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+              example: { ok: false, status: FAIL, code: card_reference_taken, version: v1, trace_id: "b2c3d4e5-6f7a-4b8c-9d0e-1f2a3b4c5d6e", data: null, message: "La card_reference ya está reservada por otro contacto." }
+        "500": { $ref: "#/components/responses/InternalError" }
   /api/bibliotecario/v1/conversations:
     post:
       summary: Abrir o recuperar conversación (y contacto)
@@ -610,6 +685,8 @@ paths:
               required: [order_id, confirmado, tipo_perfil, email, whatsapp]
               properties:
                 order_id: { type: string, maxLength: 120 }
+                contact_id: { type: string, format: uuid, description: "H1: leer datos vigentes de registraya_cd_contacts; ocupacion -> profesion" }
+                card_reference: { type: string, maxLength: 255, description: "H1: reserva en el contacto y se usa como slug; ocupada -> 409 card_reference_taken" }
                 confirmado: { type: boolean, enum: [true] }
                 payment_verified: { type: boolean }
                 payment_method: { type: string, enum: [paypal, payphone, transfer] }
@@ -731,6 +808,33 @@ components:
         external_ref: { type: string, nullable: true }
         display_name: { type: string, nullable: true }
         metadata: { type: string, nullable: true }
+        tipo_perfil: { type: string, nullable: true }
+        nombre: { type: string, nullable: true }
+        nombres: { type: string, nullable: true }
+        apellidos: { type: string, nullable: true }
+        nombre_negocio: { type: string, nullable: true }
+        empresa: { type: string, nullable: true }
+        ocupacion: { type: string, nullable: true }
+        cargo: { type: string, nullable: true }
+        ciudad: { type: string, nullable: true }
+        whatsapp: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        direccion: { type: string, nullable: true }
+        web: { type: string, nullable: true }
+        bio: { type: string, nullable: true }
+        productos_servicios: { type: string, nullable: true }
+        etiquetas: { type: string, nullable: true }
+        google_business: { type: string, nullable: true }
+        instagram: { type: string, nullable: true }
+        facebook: { type: string, nullable: true }
+        linkedin: { type: string, nullable: true }
+        tiktok: { type: string, nullable: true }
+        youtube: { type: string, nullable: true }
+        x: { type: string, nullable: true }
+        menu_digital: { type: string, nullable: true }
+        foto_url: { type: string, nullable: true }
+        card_reference: { type: string, nullable: true }
+        vcard_registro_id: { type: string, nullable: true }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
     Conversation:

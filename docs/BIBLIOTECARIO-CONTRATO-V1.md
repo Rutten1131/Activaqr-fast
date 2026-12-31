@@ -80,6 +80,93 @@ Los endpoints v1 devuelven siempre:
 
 ## 2. Conversaciones y contactos
 
+### 2.0 H1 · Fila única del cliente (`registraya_cd_contacts`)
+
+Columnas **aditivas** (todas nullable, no modifican ni reutilizan columnas existentes; compatibles con filas previas):
+- **Perfil:** `tipo_perfil` (`persona`|`negocio`), `nombre`, `nombres`, `apellidos`, `nombre_negocio`, `empresa`, `ocupacion`, `cargo`, `ciudad`
+- **Contacto:** `whatsapp`, `email`, `direccion`, `web`
+- **Contenido:** `bio`, `productos_servicios`, `etiquetas`, `google_business`, `instagram`, `facebook`, `linkedin`, `tiktok`, `youtube`, `x`, `menu_digital`, `foto_url`
+- **Emisión:** `card_reference` (reserva única por contacto), `vcard_registro_id`
+- Al emitir la vCard, `ocupacion` se mapea a `profesion`.
+
+`GET /api/bibliotecario/v1/conversations/{id}` devuelve en `data.contact` todos estos campos (además de `id`, `company_id`, `product_id`, `external_ref`, `display_name`, `metadata`, `created_at`, `updated_at`).
+
+### 2.0.1 `PATCH /api/bibliotecario/v1/contacts/{id}` — actualización parcial del contacto
+Header `x-api-key`. Body: `company_id`, `product_id` (obligatorios), `source_message_id` (opcional, ≤191, solo trazabilidad en auditoría) y cualquiera de los campos editables: `external_ref`, `display_name`, `metadata`, `tipo_perfil`, `nombre`, `nombres`, `apellidos`, `nombre_negocio`, `empresa`, `ocupacion`, `cargo`, `ciudad`, `whatsapp`, `email`, `direccion`, `web`, `bio`, `productos_servicios`, `etiquetas`, `google_business`, `instagram`, `facebook`, `linkedin`, `tiktok`, `youtube`, `x`, `menu_digital`, `foto_url`, `card_reference`.
+- Solo cambia los campos enviados; lo omitido permanece igual.
+- Un `null` explícito limpia ese campo.
+- No exige ficha, `correction_witness` ni `evidence_chain`.
+- `vcard_registro_id` no es editable por PATCH (lo asigna `bot-create`).
+- `card_reference` se normaliza a slug (`a-z0-9-`) y si ya está reservada por otro contacto → `409 card_reference_taken`.
+- Devuelve el contacto completo actualizado.
+
+Ejemplo:
+```json
+{
+  "company_id": "74a8c00d-76cd-4161-b4b2-d3fd0b257168",
+  "product_id": "36071772-c042-49cd-ba2a-da79fedbd4cb",
+  "source_message_id": "wamid.HBgMNTkz...",
+  "nombres": "Juan Carlos",
+  "ocupacion": "Electricista",
+  "email": "prueba@example.invalid"
+}
+```
+**200 `OK`** (`code: "updated"`, o `"unchanged"` si no se envió ningún campo editable):
+```json
+{
+  "ok": true,
+  "status": "OK",
+  "code": "updated",
+  "version": "v1",
+  "trace_id": "a1b2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+  "data": {
+    "action": "updated",
+    "contact": {
+      "id": "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d",
+      "company_id": "74a8c00d-76cd-4161-b4b2-d3fd0b257168",
+      "product_id": "36071772-c042-49cd-ba2a-da79fedbd4cb",
+      "external_ref": "TEST-ALL-RUN1-CT-0001",
+      "display_name": "Juan Pérez",
+      "metadata": null,
+      "tipo_perfil": "persona",
+      "nombre": null,
+      "nombres": "Juan Carlos",
+      "apellidos": "Pérez",
+      "nombre_negocio": null,
+      "empresa": null,
+      "ocupacion": "Electricista",
+      "cargo": null,
+      "ciudad": null,
+      "whatsapp": "593999000111",
+      "email": "prueba@example.invalid",
+      "direccion": null,
+      "web": null,
+      "bio": null,
+      "productos_servicios": null,
+      "etiquetas": null,
+      "google_business": null,
+      "instagram": null,
+      "facebook": null,
+      "linkedin": null,
+      "tiktok": null,
+      "youtube": null,
+      "x": null,
+      "menu_digital": null,
+      "foto_url": null,
+      "card_reference": null,
+      "vcard_registro_id": null,
+      "created_at": "2026-12-31T18:30:00.000Z",
+      "updated_at": "2026-12-31T19:00:00.000Z"
+    }
+  },
+  "message": null
+}
+```
+**Errores:** `200 EMPTY contact_not_found` (no existe o es de otro ámbito); `400 FAIL invalid_body|invalid_scope|invalid_length|invalid_card_reference|missing_scope` no (missing_scope/denied son 403); `401 DENIED unauthorized`; `403 DENIED missing_scope|scope_not_allowed`; `409 FAIL card_reference_taken`; `500 FAIL internal_error`.
+```json
+{ "ok": false, "status": "FAIL", "code": "card_reference_taken", "version": "v1", "trace_id": "b2c3d4e5-6f7a-4b8c-9d0e-1f2a3b4c5d6e", "data": null, "message": "La card_reference ya está reservada por otro contacto." }
+```
+
 ### 2.1 `POST /api/bibliotecario/v1/conversations` — abrir o recuperar conversación
 Header: `x-api-key`. Crea o recupera la conversación y, si se envía, el contacto/identidad.
 
@@ -899,6 +986,8 @@ Llamar **solo** cuando `GET /api/payments/status` devolvió `verified: true`.
 | Campo | Tipo | Obligatorio | Descripción |
 |---|---|---|---|
 | `order_id` | string ≤120 | sí | mismo `order_id` del pago |
+| `contact_id` | UUID | no | **H1:** lee los datos vigentes de `registraya_cd_contacts` (perfil, contacto y contenido); `ocupacion` → `profesion`. Si no existe → `404 contact_not_found`. No escribe en `registraya_vcard_registros` antes de pago verificado |
+| `card_reference` | string ≤255 | no | **H1:** referencia de la tarjeta para el contacto. Se normaliza a slug, se reserva en `registraya_cd_contacts` y se usa como `slug` de la vCard. Si ya está reservada por otro contacto → `409 card_reference_taken`; si difiere de la reservada del contacto o del `slug` enviado → `409 card_reference_conflict` |
 | `confirmado` | boolean | sí | debe ser `true` |
 | `payment_verified` | boolean | no* | enviar `true`; si existe pago registrado en ActivaQR se exige verificado con el mismo proveedor y monto |
 | `payment_method` | string | sí* | `"paypal"` `"payphone"` `"transfer"` (alias aceptados); requerido para validar pago |
@@ -991,6 +1080,8 @@ Llamar **solo** cuando `GET /api/payments/status` devolvió `verified: true`.
 | 400 | `{ "error": "El campo \"email\" es requerido." }` / `"whatsapp"` / `"tipo_perfil"` / `"No se pudo determinar el nombre público del perfil."` |
 | 402 | `{ "error": "El pago no está verificado en ActivaQR para este order_id, método o importe.", "code": "payment_not_verified", "detail": "No existe pago verificado en ActivaQR para order_id=..., proveedor=transfer, monto=4025 centavos" }` |
 | 409 | `{ "error": "Discrepancia entre el importe esperado por el bot y el catálogo oficial.", "code": "amount_mismatch", "expected_server_cents": 4025, "received_cents": 4000, "order_breakdown": {} }` |
+| 409 | `{ "error": "La card_reference ya está reservada por otro contacto.", "code": "card_reference_taken" }` (o `code: "card_reference_conflict"` si `card_reference`/`slug`/reserva del contacto no coinciden) |
+| 404 | `{ "error": "Contacto no encontrado para \"contact_id\".", "code": "contact_not_found" }` |
 | 401 | `{ "error": "No autorizado. Se requiere clave de administrador." }` |
 | 500 | `{ "error": "..." }` |
 

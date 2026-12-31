@@ -64,6 +64,59 @@ async function main() {
             await conn.query(statements[i]);
             console.log(`${String(i + 1).padStart(2, '0')}. OK · ${firstLine}`);
         }
+        // H1: columnas aditivas e índice único en registraya_cd_contacts (idempotente)
+        const h1Columns = [
+            ['tipo_perfil', 'VARCHAR(20) NULL'],
+            ['nombre', 'VARCHAR(255) NULL'],
+            ['nombres', 'VARCHAR(255) NULL'],
+            ['apellidos', 'VARCHAR(255) NULL'],
+            ['nombre_negocio', 'VARCHAR(255) NULL'],
+            ['empresa', 'VARCHAR(255) NULL'],
+            ['ocupacion', 'VARCHAR(255) NULL'],
+            ['cargo', 'VARCHAR(255) NULL'],
+            ['ciudad', 'VARCHAR(120) NULL'],
+            ['whatsapp', 'VARCHAR(50) NULL'],
+            ['email', 'VARCHAR(255) NULL'],
+            ['direccion', 'VARCHAR(255) NULL'],
+            ['web', 'VARCHAR(500) NULL'],
+            ['bio', 'LONGTEXT NULL'],
+            ['productos_servicios', 'LONGTEXT NULL'],
+            ['etiquetas', 'LONGTEXT NULL'],
+            ['google_business', 'VARCHAR(500) NULL'],
+            ['instagram', 'VARCHAR(500) NULL'],
+            ['facebook', 'VARCHAR(500) NULL'],
+            ['linkedin', 'VARCHAR(500) NULL'],
+            ['tiktok', 'VARCHAR(500) NULL'],
+            ['youtube', 'VARCHAR(500) NULL'],
+            ['x', 'VARCHAR(500) NULL'],
+            ['menu_digital', 'LONGTEXT NULL'],
+            ['foto_url', 'TEXT NULL'],
+            ['card_reference', 'VARCHAR(255) NULL'],
+            ['vcard_registro_id', 'CHAR(36) NULL'],
+        ];
+        const [cols] = await conn.query(
+            `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registraya_cd_contacts'`
+        );
+        const existingCols = new Set(cols.map((r) => String(r.COLUMN_NAME).toLowerCase()));
+        let added = 0;
+        for (const [name, def] of h1Columns) {
+            if (!existingCols.has(name)) {
+                await conn.query(`ALTER TABLE registraya_cd_contacts ADD COLUMN \`${name}\` ${def}`);
+                added++;
+            }
+        }
+        const [idx] = await conn.query(
+            `SELECT INDEX_NAME FROM information_schema.STATISTICS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registraya_cd_contacts'
+               AND INDEX_NAME = 'uniq_cd_contact_card_reference' LIMIT 1`
+        );
+        if (!idx || idx.length === 0) {
+            await conn.query('ALTER TABLE registraya_cd_contacts ADD UNIQUE KEY uniq_cd_contact_card_reference (card_reference)');
+            added++;
+        }
+        console.log(`[bibliotecario-migrate] H1 columnas/índice agregados: ${added}`);
+
         const [tables] = await conn.query(
             `SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES
              WHERE TABLE_SCHEMA = ? AND (TABLE_NAME LIKE 'registraya_cd_%' OR TABLE_NAME = 'bibliotecario_access_log')

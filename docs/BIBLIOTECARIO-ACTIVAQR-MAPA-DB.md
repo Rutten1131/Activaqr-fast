@@ -116,6 +116,9 @@ Endpoints (`x-api-key` = `BIBLIOTECARIO_API_KEY` o `EXTERNAL_API_KEY`; `company_
 | Leer ficha vigente (`registraya_cd_v_crm_product_dossier`) | `GET /api/bibliotecario/v1/dossiers?company_id=&product_id=&card_reference=` |
 | Decisión de correo público (`publish` siempre `true`, `chosen_at`) | `POST/GET /api/bibliotecario/v1/card-email-choices` |
 | Historial de versiones de la ficha con testigos | `GET /api/bibliotecario/v1/dossiers/history?company_id=&product_id=&card_reference=` |
+| H1 · Actualización parcial del contacto (solo campos enviados; `null` limpia) | `PATCH /api/bibliotecario/v1/contacts/{id}` |
+
+H1 (cliente único): `registraya_cd_contacts` recibió columnas aditivas nullable de perfil (`tipo_perfil`, `nombre`, `nombres`, `apellidos`, `nombre_negocio`, `empresa`, `ocupacion`, `cargo`, `ciudad`), contacto (`whatsapp`, `email`, `direccion`, `web`), contenido (`bio`, `productos_servicios`, `etiquetas`, redes, `menu_digital`, `foto_url`) y emisión (`card_reference` única, `vcard_registro_id`). `POST /api/orders/bot-create` acepta `contact_id` y `card_reference`, mapea `ocupacion`→`profesion`, reserva la referencia y la usa como `slug` (si está ocupada → `409 card_reference_taken`). Las tablas de ficha (`registraya_cd_product_dossiers` etc.) se conservan pero ya no son parte del flujo de ALL.
 
 Contrato completo y ejemplos: `docs/BIBLIOTECARIO-CONTRATO-V1.md` y `docs/bibliotecario-openapi.yaml`.
 Ámbitos fijos: `company_id` `74a8c00d-76cd-4161-b4b2-d3fd0b257168`; `product_id` producción `c00755dd-3c9b-4465-8d76-1fba6890dad6`, pruebas `36071772-c042-49cd-ba2a-da79fedbd4cb`; `connection_id` `all-contacto-digital-prod`/`all-contacto-digital-test`; `provider` `whatsapp`. Allowlist en VPS vía `BIBLIOTECARIO_ALLOWED_SCOPES`.

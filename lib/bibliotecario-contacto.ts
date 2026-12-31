@@ -33,9 +33,37 @@ const SCHEMA_STATEMENTS: string[] = [
         external_ref VARCHAR(191) NULL,
         display_name VARCHAR(255) NULL,
         metadata LONGTEXT NULL,
+        tipo_perfil VARCHAR(20) NULL,
+        nombre VARCHAR(255) NULL,
+        nombres VARCHAR(255) NULL,
+        apellidos VARCHAR(255) NULL,
+        nombre_negocio VARCHAR(255) NULL,
+        empresa VARCHAR(255) NULL,
+        ocupacion VARCHAR(255) NULL,
+        cargo VARCHAR(255) NULL,
+        ciudad VARCHAR(120) NULL,
+        whatsapp VARCHAR(50) NULL,
+        email VARCHAR(255) NULL,
+        direccion VARCHAR(255) NULL,
+        web VARCHAR(500) NULL,
+        bio LONGTEXT NULL,
+        productos_servicios LONGTEXT NULL,
+        etiquetas LONGTEXT NULL,
+        google_business VARCHAR(500) NULL,
+        instagram VARCHAR(500) NULL,
+        facebook VARCHAR(500) NULL,
+        linkedin VARCHAR(500) NULL,
+        tiktok VARCHAR(500) NULL,
+        youtube VARCHAR(500) NULL,
+        x VARCHAR(500) NULL,
+        menu_digital LONGTEXT NULL,
+        foto_url TEXT NULL,
+        card_reference VARCHAR(255) NULL,
+        vcard_registro_id CHAR(36) NULL,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         UNIQUE KEY uniq_cd_contact_external (company_id, product_id, external_ref),
+        UNIQUE KEY uniq_cd_contact_card_reference (card_reference),
         KEY idx_cd_contact_scope (company_id, product_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
     `CREATE TABLE IF NOT EXISTS registraya_cd_contact_identities (
@@ -190,12 +218,100 @@ const SCHEMA_STATEMENTS: string[] = [
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 ];
 
+/** Columnas H1 agregadas de forma aditiva a registraya_cd_contacts (todas nullable). */
+const CONTACT_H1_COLUMNS: Array<[string, string]> = [
+    ['tipo_perfil', 'VARCHAR(20) NULL'],
+    ['nombre', 'VARCHAR(255) NULL'],
+    ['nombres', 'VARCHAR(255) NULL'],
+    ['apellidos', 'VARCHAR(255) NULL'],
+    ['nombre_negocio', 'VARCHAR(255) NULL'],
+    ['empresa', 'VARCHAR(255) NULL'],
+    ['ocupacion', 'VARCHAR(255) NULL'],
+    ['cargo', 'VARCHAR(255) NULL'],
+    ['ciudad', 'VARCHAR(120) NULL'],
+    ['whatsapp', 'VARCHAR(50) NULL'],
+    ['email', 'VARCHAR(255) NULL'],
+    ['direccion', 'VARCHAR(255) NULL'],
+    ['web', 'VARCHAR(500) NULL'],
+    ['bio', 'LONGTEXT NULL'],
+    ['productos_servicios', 'LONGTEXT NULL'],
+    ['etiquetas', 'LONGTEXT NULL'],
+    ['google_business', 'VARCHAR(500) NULL'],
+    ['instagram', 'VARCHAR(500) NULL'],
+    ['facebook', 'VARCHAR(500) NULL'],
+    ['linkedin', 'VARCHAR(500) NULL'],
+    ['tiktok', 'VARCHAR(500) NULL'],
+    ['youtube', 'VARCHAR(500) NULL'],
+    ['x', 'VARCHAR(500) NULL'],
+    ['menu_digital', 'LONGTEXT NULL'],
+    ['foto_url', 'TEXT NULL'],
+    ['card_reference', 'VARCHAR(255) NULL'],
+    ['vcard_registro_id', 'CHAR(36) NULL'],
+];
+
+/** Columnas editables por PATCH /contacts/{id} (vcard_registro_id es solo del sistema). */
+export const CONTACT_PATCHABLE_FIELDS = [
+    'external_ref',
+    'display_name',
+    'metadata',
+    'tipo_perfil',
+    'nombre',
+    'nombres',
+    'apellidos',
+    'nombre_negocio',
+    'empresa',
+    'ocupacion',
+    'cargo',
+    'ciudad',
+    'whatsapp',
+    'email',
+    'direccion',
+    'web',
+    'bio',
+    'productos_servicios',
+    'etiquetas',
+    'google_business',
+    'instagram',
+    'facebook',
+    'linkedin',
+    'tiktok',
+    'youtube',
+    'x',
+    'menu_digital',
+    'foto_url',
+    'card_reference',
+] as const;
+
+async function ensureH1ContactColumns(): Promise<void> {
+    const [colRows]: any = await pool.query(
+        `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registraya_cd_contacts'`
+    );
+    const existing = new Set((colRows || []).map((r: any) => String(r.COLUMN_NAME).toLowerCase()));
+    for (const [name, definition] of CONTACT_H1_COLUMNS) {
+        if (!existing.has(name)) {
+            await pool.query(`ALTER TABLE registraya_cd_contacts ADD COLUMN \`${name}\` ${definition}`);
+        }
+    }
+    const [idxRows]: any = await pool.query(
+        `SELECT INDEX_NAME FROM information_schema.STATISTICS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registraya_cd_contacts'
+           AND INDEX_NAME = 'uniq_cd_contact_card_reference' LIMIT 1`
+    );
+    if (!idxRows || idxRows.length === 0) {
+        await pool.query(
+            'ALTER TABLE registraya_cd_contacts ADD UNIQUE KEY uniq_cd_contact_card_reference (card_reference)'
+        );
+    }
+}
+
 export async function ensureContactTables(): Promise<void> {
     if (!ensuringTables) {
         ensuringTables = (async () => {
             for (const stmt of SCHEMA_STATEMENTS) {
                 await pool.query(stmt);
             }
+            await ensureH1ContactColumns();
         })().catch((err) => {
             ensuringTables = null;
             throw err;
@@ -288,9 +404,9 @@ export function assertScope(input: any): Scope {
 /* Serializers                                                         */
 /* ------------------------------------------------------------------ */
 
-function serializeContact(row: any) {
+export function serializeContact(row: any) {
     if (!row) return null;
-    return {
+    const out: Record<string, any> = {
         id: row.id,
         company_id: row.company_id,
         product_id: row.product_id,
@@ -300,6 +416,13 @@ function serializeContact(row: any) {
         created_at: toIso(row.created_at),
         updated_at: toIso(row.updated_at),
     };
+    for (const [name] of CONTACT_H1_COLUMNS) {
+        if (name === 'card_reference' || name === 'vcard_registro_id') continue;
+        out[name] = row[name] ?? null;
+    }
+    out.card_reference = row.card_reference || null;
+    out.vcard_registro_id = row.vcard_registro_id || null;
+    return out;
 }
 
 function serializeConversation(row: any) {
@@ -502,6 +625,163 @@ async function resolveOrCreateContact(scope: Scope, input: any): Promise<any | n
 
     const [rows]: any = await pool.execute('SELECT * FROM registraya_cd_contacts WHERE id = ? LIMIT 1', [id]);
     return rows[0] || null;
+}
+
+/* ------------------------------------------------------------------ */
+/* H1 · contacto como cliente único (columnas aditivas)                */
+/* ------------------------------------------------------------------ */
+
+const CONTACT_MAX_LENGTHS: Record<string, number> = {
+    external_ref: 191,
+    display_name: 255,
+    metadata: 60000,
+    tipo_perfil: 20,
+    nombre: 255,
+    nombres: 255,
+    apellidos: 255,
+    nombre_negocio: 255,
+    empresa: 255,
+    ocupacion: 255,
+    cargo: 255,
+    ciudad: 120,
+    whatsapp: 50,
+    email: 255,
+    direccion: 255,
+    web: 500,
+    bio: 500000,
+    productos_servicios: 500000,
+    etiquetas: 500000,
+    google_business: 500,
+    instagram: 500,
+    facebook: 500,
+    linkedin: 500,
+    tiktok: 500,
+    youtube: 500,
+    x: 500,
+    menu_digital: 500000,
+    foto_url: 65535,
+    card_reference: 255,
+};
+
+export function normalizeCardReference(value: any): string {
+    return String(value ?? '')
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9-]/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '');
+}
+
+/**
+ * PATCH parcial de contacto: solo cambia los campos presentes en el body.
+ * Un null explícito limpia el campo. No exige ficha/testigo/evidence_chain.
+ */
+export async function patchContact(contactId: string, body: any) {
+    await ensureContactTables();
+    const scope = assertScope(body);
+
+    const id = normalizeString(contactId);
+    if (!id || !isUuid(id)) throw bibFail(404, 'contact_not_found', 'Contacto no encontrado.');
+    const existing = await getContactInScope(scope, id);
+    if (!existing) throw bibFail(404, 'contact_not_found', 'Contacto no encontrado.');
+
+    if (body?.source_message_id !== undefined && body?.source_message_id !== null) {
+        const smid = normalizeString(body.source_message_id);
+        checkLength(smid, 191, 'source_message_id');
+    }
+
+    const sets: string[] = [];
+    const params: any[] = [];
+    for (const field of CONTACT_PATCHABLE_FIELDS) {
+        if (!Object.prototype.hasOwnProperty.call(body, field)) continue;
+        let value: any = body[field];
+        if (field === 'metadata') {
+            value = serializeJson(value);
+        } else if (value === null) {
+            value = null;
+        } else if (field === 'card_reference') {
+            value = normalizeCardReference(value);
+            if (!value) throw bibFail(400, 'invalid_card_reference', 'La card_reference no es válida.');
+        } else if (field === 'external_ref' || field === 'display_name') {
+            value = normalizeString(value);
+        } else {
+            value = typeof value === 'string' ? value : String(value);
+        }
+        if (value !== null) {
+            const max = CONTACT_MAX_LENGTHS[field] || 255;
+            checkLength(String(value), max, field);
+        }
+        sets.push(`\`${field}\` = ?`);
+        params.push(value);
+    }
+
+    if (sets.length === 0) {
+        return { changed: false, contact: serializeContact(existing) };
+    }
+
+    if (Object.prototype.hasOwnProperty.call(body, 'card_reference') && body.card_reference !== null) {
+        const candidate = normalizeCardReference(body.card_reference);
+        const [conflict]: any = await pool.execute(
+            'SELECT id FROM registraya_cd_contacts WHERE card_reference = ? AND id <> ? LIMIT 1',
+            [candidate, id]
+        );
+        if (conflict[0]) {
+            throw bibFail(409, 'card_reference_taken', 'La card_reference ya está reservada por otro contacto.');
+        }
+    }
+
+    try {
+        await pool.execute(
+            `UPDATE registraya_cd_contacts SET ${sets.join(', ')} WHERE id = ? AND company_id = ? AND product_id = ?`,
+            [...params, id, scope.company_id, scope.product_id]
+        );
+    } catch (err: any) {
+        if (err?.code === 'ER_DUP_ENTRY') {
+            throw bibFail(409, 'card_reference_taken', 'La card_reference ya está reservada por otro contacto.');
+        }
+        throw err;
+    }
+
+    const [rows]: any = await pool.execute('SELECT * FROM registraya_cd_contacts WHERE id = ? LIMIT 1', [id]);
+    return { changed: true, contact: serializeContact(rows[0]) };
+}
+
+export async function getContactForEmission(contactId: string): Promise<any | null> {
+    await ensureContactTables();
+    const id = normalizeString(contactId);
+    if (!id || !isUuid(id)) return null;
+    const [rows]: any = await pool.execute('SELECT * FROM registraya_cd_contacts WHERE id = ? LIMIT 1', [id]);
+    return rows[0] || null;
+}
+
+export async function checkCardReferenceAvailable(cardReference: string, contactId: string) {
+    const [rows]: any = await pool.execute(
+        'SELECT id FROM registraya_cd_contacts WHERE card_reference = ? AND id <> ? LIMIT 1',
+        [cardReference, contactId || '']
+    );
+    if (rows[0]) {
+        throw bibFail(409, 'card_reference_taken', 'La card_reference ya está reservada por otro contacto.');
+    }
+}
+
+export async function saveContactEmission(contactId: string, cardReference: string, vcardRegistroId?: string | null) {
+    try {
+        if (vcardRegistroId) {
+            await pool.execute(
+                'UPDATE registraya_cd_contacts SET card_reference = ?, vcard_registro_id = ? WHERE id = ?',
+                [cardReference, vcardRegistroId, contactId]
+            );
+        } else {
+            await pool.execute('UPDATE registraya_cd_contacts SET card_reference = ? WHERE id = ?', [cardReference, contactId]);
+        }
+    } catch (err: any) {
+        if (err?.code === 'ER_DUP_ENTRY') {
+            throw bibFail(409, 'card_reference_taken', 'La card_reference ya está reservada por otro contacto.');
+        }
+        throw err;
+    }
 }
 
 /* ------------------------------------------------------------------ */

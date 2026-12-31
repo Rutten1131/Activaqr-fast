@@ -6,6 +6,13 @@ import { requireAdmin } from '@/lib/auth';
 import { resolvePlan, calculateOrderAmounts } from '@/lib/plans';
 import { sendVcardToClientNow } from '@/lib/vcard-delivery';
 import { checkPaymentVerificationForOrder, linkVerifiedPaymentToVcard } from '@/lib/payment-orders';
+import {
+    BibError,
+    checkCardReferenceAvailable,
+    getContactForEmission,
+    normalizeCardReference,
+    saveContactEmission,
+} from '@/lib/bibliotecario-contacto';
 
 export const dynamic = 'force-dynamic';
 
@@ -81,8 +88,10 @@ export async function POST(req: NextRequest) {
     try {
         const body = await req.json();
 
-        const {
+        let {
             order_id,
+            contact_id,
+            card_reference,
             confirmado,
             payment_verified,
             payment_method,
@@ -130,6 +139,80 @@ export async function POST(req: NextRequest) {
             origen,
             atribucion_referente,
         } = body;
+
+        // 0. H1: si viene contact_id, leer los datos vigentes del contacto (cliente único).
+        let contactRow: any = null;
+        if (contact_id !== undefined && contact_id !== null && String(contact_id).trim()) {
+            contactRow = await getContactForEmission(String(contact_id).trim());
+            if (!contactRow) {
+                return NextResponse.json(
+                    { error: 'Contacto no encontrado para "contact_id".', code: 'contact_not_found' },
+                    { status: 404 }
+                );
+            }
+            email = contactRow.email ?? email;
+            whatsapp = contactRow.whatsapp ?? whatsapp;
+            tipo_perfil = contactRow.tipo_perfil ?? tipo_perfil;
+            nombres = contactRow.nombres ?? nombres;
+            apellidos = contactRow.apellidos ?? apellidos;
+            nombre_negocio = contactRow.nombre_negocio ?? nombre_negocio;
+            nombre = contactRow.nombre ?? nombre;
+            profesion = contactRow.ocupacion ?? profesion;
+            empresa = contactRow.empresa ?? empresa;
+            bio = contactRow.bio ?? bio;
+            direccion = contactRow.direccion ?? direccion;
+            web = contactRow.web ?? web;
+            google_business = contactRow.google_business ?? google_business;
+            instagram = contactRow.instagram ?? instagram;
+            linkedin = contactRow.linkedin ?? linkedin;
+            facebook = contactRow.facebook ?? facebook;
+            tiktok = contactRow.tiktok ?? tiktok;
+            youtube = contactRow.youtube ?? youtube;
+            x = contactRow.x ?? x;
+            productos_servicios = contactRow.productos_servicios ?? productos_servicios;
+            etiquetas = contactRow.etiquetas ?? etiquetas;
+            menu_digital = contactRow.menu_digital ?? menu_digital;
+            foto_url = contactRow.foto_url ?? foto_url;
+        }
+
+        // 0b. H1: card_reference del contacto (reserva y misma referencia como slug)
+        let contactCardReference: string | null = null;
+        if (contactRow) {
+            const bodyCardRaw = card_reference !== undefined && card_reference !== null ? String(card_reference).trim() : '';
+            const bodySlugRaw = rawSlug !== undefined && rawSlug !== null ? String(rawSlug).trim() : '';
+            const bodyCard = bodyCardRaw ? normalizeCardReference(bodyCardRaw) : '';
+            const bodySlugNorm = bodySlugRaw ? normalizeCardReference(bodySlugRaw) : '';
+            if (bodyCardRaw && !bodyCard) {
+                return NextResponse.json({ error: 'La "card_reference" no es válida.', code: 'invalid_card_reference' }, { status: 400 });
+            }
+            if (bodySlugRaw && !bodySlugNorm) {
+                return NextResponse.json({ error: 'El "slug" no es válido.', code: 'invalid_card_reference' }, { status: 400 });
+            }
+            if (bodyCard && bodySlugNorm && bodyCard !== bodySlugNorm) {
+                return NextResponse.json(
+                    { error: 'La "card_reference" y el "slug" no coinciden.', code: 'card_reference_conflict' },
+                    { status: 409 }
+                );
+            }
+            const existingRef = contactRow.card_reference ? normalizeCardReference(contactRow.card_reference) : '';
+            if (bodyCard && existingRef && bodyCard !== existingRef) {
+                return NextResponse.json(
+                    { error: 'El contacto ya tiene otra "card_reference" reservada.', code: 'card_reference_conflict' },
+                    { status: 409 }
+                );
+            }
+            contactCardReference = bodyCard || bodySlugNorm || existingRef || null;
+            if (contactCardReference) {
+                try {
+                    await checkCardReferenceAvailable(contactCardReference, contactRow.id);
+                } catch (err: any) {
+                    if (err instanceof BibError) {
+                        return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });
+                    }
+                    throw err;
+                }
+            }
+        }
 
         // 1. Validaciones estructurales del pedido
         if (!order_id || !String(order_id).trim()) {
@@ -258,7 +341,7 @@ export async function POST(req: NextRequest) {
         }
 
         // 4. Modo simulación (piloto aislado sin escritura en BD)
-        const finalSlug = buildSlug(finalNombre, rawSlug);
+        const finalSlug = contactCardReference || buildSlug(finalNombre, rawSlug);
         const finalStatus = payment_verified === true ? 'pagado' : 'pendiente';
         const resolvedSellerId = await resolveSellerId(seller_id, seller_code);
 
@@ -292,6 +375,18 @@ export async function POST(req: NextRequest) {
         // 5. Inserción nueva (sin sobrescribir perfiles previos que compartan el mismo email)
         const recordId = uuidv4();
         const editCode = 'RYA-2026-BOT-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+
+        // 5a. H1: reservar card_reference y enlazar vcard_registro_id en el contacto (solo tras pago verificado)
+        if (contactRow) {
+            try {
+                await saveContactEmission(contactRow.id, finalSlug, recordId);
+            } catch (err: any) {
+                if (err instanceof BibError) {
+                    return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });
+                }
+                throw err;
+            }
+        }
         const paidAtValue = finalStatus === 'pagado' ? new Date() : null;
 
         const catalogoJsonStr = catalogo_json
