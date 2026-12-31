@@ -5,7 +5,10 @@ import { isRateLimited, getClientIP } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
-const PAYPHONE_CONFIRM_URL = 'https://pay.payphonetodoesposible.com/api/button/V2/Confirm';
+// Cajita de Pagos (PPaymentButtonBox): su confirmación usa paymentbox.../api/confirm
+// con { id, clientTxId }. El endpoint pay.../api/button/V2/Confirm es del Botón de pago
+// por redirección y para la Cajita responde "La transacción no existe" (errorCode 20).
+const PAYPHONE_CONFIRM_URL = 'https://paymentbox.payphonetodoesposible.com/api/confirm';
 
 async function confirmPayPhoneRow(row: PaymentOrderRow, id: string, clientTransactionId: string) {
     const hostedPageUrl = row.public_token ? `${getPaymentBaseUrl()}/pagar/payphone/${row.public_token}` : null;
@@ -45,12 +48,16 @@ async function confirmPayPhoneRow(row: PaymentOrderRow, id: string, clientTransa
             Authorization: `Bearer ${token}`,
             'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ id: numericId, clientTransactionId }),
+        body: JSON.stringify({ id: numericId, clientTxId: clientTransactionId }),
         cache: 'no-store',
     });
     const ppData: any = await ppResponse.json().catch(() => ({}));
 
-    const isApproved = ppResponse.ok && (ppData?.transactionStatus === 'Approved' || ppData?.status === 'Approved');
+    const isApproved =
+        ppResponse.ok &&
+        (ppData?.transactionStatus === 'Approved' ||
+            ppData?.status === 'Approved' ||
+            Number(ppData?.statusCode) === 3);
     if (!isApproved) {
         return {
             success: false,
@@ -75,9 +82,11 @@ async function confirmPayPhoneRow(row: PaymentOrderRow, id: string, clientTransa
         };
     }
 
+    const providerTransactionId = String(ppData?.transactionId ?? numericId);
+
     await updatePaymentOrder(row.id, {
         status: 'verified',
-        provider_transaction_id: String(id),
+        provider_transaction_id: providerTransactionId,
         verified_at: new Date(),
         raw_payload: JSON.stringify(ppData).slice(0, 60000),
     });
@@ -89,7 +98,7 @@ async function confirmPayPhoneRow(row: PaymentOrderRow, id: string, clientTransa
         status: 'verified',
         amount_cents: expectedCents,
         currency: row.currency,
-        provider_transaction_id: String(id),
+        provider_transaction_id: providerTransactionId,
         payment_url: hostedPageUrl,
     };
 }
