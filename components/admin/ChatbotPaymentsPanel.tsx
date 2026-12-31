@@ -27,6 +27,16 @@ interface PaymentRow {
     buyer_name: string | null;
     buyer_email: string | null;
     buyer_whatsapp: string | null;
+    ocr_summary?: {
+        auto_verified: boolean;
+        referencia: string | null;
+        banco_emisor: string | null;
+        banco_destino: string | null;
+        monto: number | null;
+        fecha: string | null;
+        reasons: string[];
+        error: string | null;
+    } | null;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -241,6 +251,32 @@ export default function ChatbotPaymentsPanel({
                                                     <p className="break-all"><span className="text-white/35">ID pasarela:</span> {row.provider_transaction_id}</p>
                                                 )}
                                             </div>
+
+                                            {row.ocr_summary && (
+                                                <div
+                                                    className={`rounded-xl border px-3 py-2 text-[11px] leading-relaxed ${
+                                                        row.ocr_summary.auto_verified
+                                                            ? 'border-green-500/25 bg-green-500/10 text-green-300'
+                                                            : 'border-amber-500/25 bg-amber-500/10 text-amber-200'
+                                                    }`}
+                                                >
+                                                    {row.ocr_summary.auto_verified ? (
+                                                        <>
+                                                            <strong>OCR:</strong> verificado automáticamente
+                                                            {row.ocr_summary.referencia ? ` · Ref: ${row.ocr_summary.referencia}` : ''}
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <strong>OCR:</strong> requiere revisión manual
+                                                            {row.ocr_summary.reasons?.length
+                                                                ? ` · ${row.ocr_summary.reasons.join(' · ')}`
+                                                                : row.ocr_summary.error
+                                                                    ? ` · ${row.ocr_summary.error}`
+                                                                    : ''}
+                                                        </>
+                                                    )}
+                                                </div>
+                                            )}
 
                                             <div className="flex flex-wrap items-center gap-3 pt-1">
                                                 {row.receipt_url ? (

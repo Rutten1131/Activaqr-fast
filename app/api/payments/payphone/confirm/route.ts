@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { validateAdminKey } from '@/lib/auth';
-import { getPaymentByToken, getPaymentsByOrderId, updatePaymentOrder, getPaymentBaseUrl, PaymentOrderRow } from '@/lib/payment-orders';
+import { getPaymentByToken, getPaymentsByOrderId, getPayphonePaymentByClientTransactionId, updatePaymentOrder, getPaymentBaseUrl, PaymentOrderRow } from '@/lib/payment-orders';
 import { isRateLimited, getClientIP } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
@@ -130,9 +130,8 @@ export async function POST(req: NextRequest) {
             if (!row) {
                 return NextResponse.json({ success: false, error: 'Pago no encontrado' }, { status: 404 });
             }
-            if (clientTransactionId && clientTransactionId !== row.order_id) {
-                return NextResponse.json({ success: false, error: 'clientTransactionId no coincide con el pedido' }, { status: 400 });
-            }
+            // El token identifica la intención de pago; PayPhone valida que la transacción
+            // (id + clientTransactionId) exista y esté Approved.
         } else if (validateAdminKey(req)) {
             const orderId = String(body?.order_id || '').trim();
             if (!orderId) {
@@ -145,21 +144,20 @@ export async function POST(req: NextRequest) {
             }
         } else if (body?.order_id || body?.clientTransactionId) {
             // Retorno desde /registro (responseUrl permitida por PayPhone).
-            const orderId = String(body?.order_id || body?.clientTransactionId || '').trim();
+            const orderId = String(body?.order_id || '').trim();
             if (!id || !clientTransactionId) {
                 return NextResponse.json(
                     { success: false, error: 'id y clientTransactionId son requeridos' },
                     { status: 400 }
                 );
             }
-            if (clientTransactionId !== orderId) {
-                return NextResponse.json(
-                    { success: false, error: 'clientTransactionId no coincide con el pedido' },
-                    { status: 400 }
-                );
+            if (orderId) {
+                const rows = await getPaymentsByOrderId(orderId, 'payphone');
+                row = rows[0] || null;
             }
-            const rows = await getPaymentsByOrderId(orderId, 'payphone');
-            row = rows[0] || null;
+            if (!row) {
+                row = await getPayphonePaymentByClientTransactionId(clientTransactionId);
+            }
             if (!row) {
                 return NextResponse.json({ success: false, error: 'Intención de pago PayPhone no encontrada' }, { status: 404 });
             }

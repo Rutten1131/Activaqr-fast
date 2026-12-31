@@ -20,12 +20,65 @@ if ($SyncEnv) {
         exit 1
     }
 
-    Write-Host "Respaldando .env actual en el VPS y subiendo .env local..."
+    Write-Host "Respaldando .env actual en el VPS y sincronizando variables NO-DB..."
+    Write-Host "IMPORTANTE: las variables MYSQL_* del VPS se conservan (produccion usa la MySQL local del VPS)."
     $backupCmd = "if [ -f $vpsDir/.env ]; then cp $vpsDir/.env $vpsDir/.env.bak.`$(date +%Y%m%d_%H%M%S); fi"
     & ssh -i $keyDst -o StrictHostKeyChecking=no $vpsHost $backupCmd
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-    & scp -i $keyDst -o StrictHostKeyChecking=no $localEnv "${vpsHost}:${vpsDir}/.env"
+    # Subimos el .env local como archivo temporal (NO sobrescribe directo el .env del VPS)
+    & scp -i $keyDst -o StrictHostKeyChecking=no $localEnv "${vpsHost}:${vpsDir}/.env.incoming"
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    $mergeTemplate = @'
+set -e
+cd __VPS_DIR__
+python3 - <<'PY'
+import re, pathlib
+envp = pathlib.Path('.env')
+incp = pathlib.Path('.env.incoming')
+keep = {'MYSQL_HOST', 'MYSQL_PORT', 'MYSQL_USER', 'MYSQL_PASSWORD', 'MYSQL_DATABASE'}
+def key_of(line):
+    m = re.match(r'^([A-Za-z_][A-Za-z0-9_]*)=' , line)
+    return m.group(1) if m else None
+current_lines = envp.read_text(encoding='utf-8', errors='replace').replace('\r\n', '\n').replace('\r', '\n').split('\n')
+incoming_lines = incp.read_text(encoding='utf-8', errors='replace').replace('\r\n', '\n').replace('\r', '\n').split('\n')
+incoming_map = {}
+incoming_order = []
+for line in incoming_lines:
+    k = key_of(line)
+    if k:
+        incoming_map[k] = line
+        if k not in incoming_order:
+            incoming_order.append(k)
+out = []
+seen = set()
+for line in current_lines:
+    k = key_of(line)
+    if not k:
+        out.append(line)
+        continue
+    if k in keep:
+        out.append(line)
+    elif k in incoming_map:
+        out.append(incoming_map[k])
+    else:
+        out.append(line)
+    seen.add(k)
+for k in incoming_order:
+    if k in keep or k in seen:
+        continue
+    out.append(incoming_map[k])
+    seen.add(k)
+# Quitar lineas vacias duplicadas al final y cerrar con un solo newline
+text = '\n'.join(out).rstrip('\n') + '\n'
+envp.write_text(text, encoding='utf-8', newline='\n')
+incp.unlink()
+print('Env merge OK. MYSQL_* del VPS conservados:', ', '.join(sorted(k for k in keep if any(key_of(l) == k for l in out))))
+PY
+'@
+    $mergeCmd = $mergeTemplate.Replace('__VPS_DIR__', $vpsDir) -replace "`r`n", "`n"
+    & ssh -i $keyDst -o StrictHostKeyChecking=no $vpsHost $mergeCmd
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 

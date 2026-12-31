@@ -23,11 +23,13 @@ export default function PayPhonePayClient({
     widgetToken,
     storeId,
     responseUrl,
+    clientTransactionId,
 }: {
     payment: PayPhonePaymentInfo;
     widgetToken?: string;
     storeId?: string;
     responseUrl?: string;
+    clientTransactionId?: string;
 }) {
     const [scriptReady, setScriptReady] = useState(false);
     const [uiState, setUiState] = useState<UiState>(
@@ -116,6 +118,7 @@ export default function PayPhonePayClient({
         // PayPhone solo admite la URL de respuesta configurada en el panel (/registro).
         // Al volver por /registro, esa página confirma el pago y redirige a esta página hospedada.
         const payphoneResponseUrl = responseUrl || 'https://activaqr.com/registro';
+        const transactionId = clientTransactionId || payment.order_id;
         try {
             const ppb = new PBox({
                 token: payphoneToken,
@@ -127,7 +130,7 @@ export default function PayPhonePayClient({
                 service: payment.service_fee_cents,
                 tip: 0,
                 currency: payment.currency || 'USD',
-                clientTransactionId: payment.order_id,
+                clientTransactionId: transactionId,
                 storeId: payphoneStoreId,
                 reference: `Contacto Digital - ${payment.buyer_name || payment.order_id}`,
                 lang: 'es',
@@ -135,7 +138,7 @@ export default function PayPhonePayClient({
                 cancellationUrl: payphoneResponseUrl,
                 onComplete: async (model: any) => {
                     const id = model?.id ? String(model.id) : '';
-                    const tx = model?.clientTransactionId ? String(model.clientTransactionId) : payment.order_id;
+                    const tx = model?.clientTransactionId ? String(model.clientTransactionId) : transactionId;
                     if (!id) {
                         setUiState('error');
                         setMessage('PayPhone no devolvió el id de transacción.');
@@ -155,7 +158,7 @@ export default function PayPhonePayClient({
             setUiState('error');
             setMessage('No se pudo iniciar la Cajita de Pagos de PayPhone.');
         }
-    }, [scriptReady, payment, confirmPayment, widgetToken, storeId, responseUrl]);
+    }, [scriptReady, payment, confirmPayment, widgetToken, storeId, responseUrl, clientTransactionId]);
 
     return (
         <div className="bg-white/[0.04] border border-white/10 rounded-3xl p-7 shadow-2xl">

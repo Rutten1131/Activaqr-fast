@@ -114,6 +114,26 @@ export async function getPaymentsByOrderId(orderId: string, provider?: PaymentPr
     return rows as PaymentOrderRow[];
 }
 
+/**
+ * Busca una intención de pago PayPhone por el clientTransactionId que usa la Cajita.
+ * Formato propio: "pp_<12 chars del public_token>_<sufijo aleatorio>" (uno nuevo por cada carga de página).
+ */
+export async function getPayphonePaymentByClientTransactionId(clientTransactionId: string): Promise<PaymentOrderRow | null> {
+    const tx = String(clientTransactionId || '').trim();
+    if (!tx) return null;
+    await ensurePaymentOrdersTable();
+    const match = /^pp_([a-f0-9]{12})_[a-z0-9]+$/i.exec(tx);
+    const tokenPrefix = match ? match[1].toLowerCase() : null;
+    const [rows]: any = await pool.execute(
+        `SELECT * FROM registraya_payment_orders
+         WHERE provider = 'payphone'
+           AND (provider_order_id = ? OR order_id = ? OR (? IS NOT NULL AND LOWER(public_token) LIKE CONCAT(?, '%')))
+         ORDER BY id DESC LIMIT 1`,
+        [tx, tx, tokenPrefix, tokenPrefix]
+    );
+    return (rows as PaymentOrderRow[])[0] || null;
+}
+
 export async function listPaymentOrders(filters: {
     provider?: PaymentProvider;
     status?: string;

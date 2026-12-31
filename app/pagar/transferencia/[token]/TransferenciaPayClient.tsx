@@ -34,11 +34,12 @@ export default function TransferenciaPayClient({
 }) {
     const [copied, setCopied] = useState<string>('');
     const [reported, setReported] = useState(false);
+    const [localVerified, setLocalVerified] = useState(payment.status === 'verified');
     const [receiptUrl, setReceiptUrl] = useState<string | null>(payment.receipt_url);
     const [uploading, setUploading] = useState(false);
     const [uploadError, setUploadError] = useState('');
     const money = (payment.amount_cents / 100).toFixed(2);
-    const verified = payment.status === 'verified';
+    const verified = localVerified || payment.status === 'verified';
     const failed = payment.status === 'failed' || payment.status === 'cancelled';
 
     const rows = useMemo(
@@ -115,7 +116,12 @@ export default function TransferenciaPayClient({
             }
 
             setReceiptUrl(uploadData.url);
-            setReported(true);
+            if (attachData?.status === 'verified' || attachData?.auto_verified === true) {
+                setLocalVerified(true);
+                setReported(false);
+            } else {
+                setReported(true);
+            }
         } catch (err: any) {
             setUploadError(err?.message || 'No se pudo subir el comprobante. Intenta de nuevo.');
         } finally {
@@ -202,7 +208,7 @@ export default function TransferenciaPayClient({
                         >
                             {uploading ? (
                                 <>
-                                    <Loader2 size={18} className="animate-spin" /> Subiendo comprobante…
+                                    <Loader2 size={18} className="animate-spin" /> Subiendo y verificando comprobante…
                                 </>
                             ) : (
                                 <>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import RegisterWizard from "@/components/RegisterWizard";
-import { getPaymentsByOrderId } from "@/lib/payment-orders";
+import { getPayphonePaymentByClientTransactionId } from "@/lib/payment-orders";
 
 export const dynamic = "force-dynamic";
 
@@ -28,8 +28,7 @@ export default async function RegistroPage({
     if (payphoneId && clientTransactionId) {
         let redirectTo: string | null = null;
         try {
-            const rows = await getPaymentsByOrderId(clientTransactionId, 'payphone');
-            const row = rows[0];
+            const row = await getPayphonePaymentByClientTransactionId(clientTransactionId);
             if (row && row.public_token) {
                 if (row.status === 'verified') {
                     redirectTo = `/pagar/payphone/${row.public_token}`;

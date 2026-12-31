@@ -23,12 +23,33 @@ export async function GET(req: NextRequest) {
         const limit = parseInt(searchParams.get('limit') || '300', 10);
 
         const rows = await listPaymentOrders({ provider, status, limit });
-        const payments = rows.map((row) => ({
-            ...sanitizePaymentRow(row),
-            buyer_name: row.buyer_name,
-            buyer_email: row.buyer_email,
-            buyer_whatsapp: row.buyer_whatsapp,
-        }));
+        const payments = rows.map((row) => {
+            let ocrSummary: any = null;
+            try {
+                const raw = JSON.parse(row.raw_payload || '{}');
+                if (raw && (raw.ocr || raw.ocr_validation || raw.auto_verified !== undefined)) {
+                    ocrSummary = {
+                        auto_verified: raw.auto_verified === true,
+                        referencia: raw.ocr_referencia || null,
+                        banco_emisor: raw.ocr?.banco_emisor || null,
+                        banco_destino: raw.ocr?.banco_destino || null,
+                        monto: raw.ocr?.monto ?? null,
+                        fecha: raw.ocr?.fecha || null,
+                        reasons: Array.isArray(raw.ocr_validation?.reasons) ? raw.ocr_validation.reasons : [],
+                        error: raw.ocr_error || null,
+                    };
+                }
+            } catch {
+                ocrSummary = null;
+            }
+            return {
+                ...sanitizePaymentRow(row),
+                buyer_name: row.buyer_name,
+                buyer_email: row.buyer_email,
+                buyer_whatsapp: row.buyer_whatsapp,
+                ocr_summary: ocrSummary,
+            };
+        });
 
         return NextResponse.json({ success: true, payments });
     } catch (err: any) {
