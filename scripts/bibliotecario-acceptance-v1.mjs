@@ -83,6 +83,8 @@ async function main() {
     if (!KEY) throw new Error('Falta BIBLIOTECARIO_API_KEY / EXTERNAL_API_KEY en .env');
 
     console.log('[aceptación] Base:', BASE);
+    console.log('[aceptación] scopeA:', companyA, productA);
+    console.log('[aceptación] scopeB:', companyB, productB);
 
     // 1. Auth
     const noKey = await call('GET', '/api/bibliotecario/v1/dossiers', { key: null, query: scopeA });
@@ -155,6 +157,12 @@ async function main() {
         body: { ...scopeA, turn_id: turnId, role: 'assistant', raw_text: 'Respuesta no mostrada', message_key: `msg-a-${companyA}`, shown: false },
     });
     check('guardar mensaje assistant sin mostrar → 201', msg2.http === 201 && msg2.json?.data?.message?.shown === false, msg2);
+    const msg2Check = msg2.json?.data?.message;
+    check(
+        'respuesta de mensaje trae campos completos',
+        Boolean(msg2Check && msg2Check.id && msg2Check.conversation_id && msg2Check.role === 'assistant' && typeof msg2Check.raw_text === 'string' && 'shown_at' in msg2Check),
+        msg2Check
+    );
 
     const listShown = await call('GET', `/api/bibliotecario/v1/conversations/${convId}/messages`, {
         query: { ...scopeA, only_displayed: 'true' },
@@ -216,6 +224,23 @@ async function main() {
     const readDossierB = await call('GET', '/api/bibliotecario/v1/dossiers', { query: { ...scopeB, card_reference: dossierBase.card_reference } });
     check('otro ámbito lee ficha → EMPTY', readDossierB.http === 200 && readDossierB.json.status === 'EMPTY', readDossierB);
 
+    const history = await call('GET', '/api/bibliotecario/v1/dossiers/history', { query: { ...scopeA, card_reference: dossierBase.card_reference } });
+    check(
+        'historial de versiones → 2 versiones con testigo (v2 vigente, v1 anterior)',
+        history.http === 200 &&
+            history.json.status === 'OK' &&
+            history.json?.data?.versions?.length === 2 &&
+            history.json.data.versions[0].version === 2 &&
+            history.json.data.versions[0].is_current === true &&
+            history.json.data.versions[0].correction_witness?.reason === 'Corrección de titular' &&
+            history.json.data.versions[1].version === 1 &&
+            history.json.data.versions[1].is_current === false,
+        history
+    );
+
+    const historyOther = await call('GET', '/api/bibliotecario/v1/dossiers/history', { query: { ...scopeB, card_reference: dossierBase.card_reference } });
+    check('otro ámbito lee historial → EMPTY', historyOther.http === 200 && historyOther.json.status === 'EMPTY', historyOther);
+
     // 6. Decisión de correo público
     const choiceBody = { ...scopeA, contact_id: contactId, card_reference: dossierBase.card_reference, email: 'cliente@example.com', publish: true, decision_key: `dec-${companyA}` };
     const choice1 = await call('POST', '/api/bibliotecario/v1/card-email-choices', { body: choiceBody });
@@ -224,13 +249,18 @@ async function main() {
     const choice2 = await call('POST', '/api/bibliotecario/v1/card-email-choices', { body: choiceBody });
     check('repetir decisión mismo decision_key → repeated', choice2.http === 200 && choice2.json.code === 'repeated', choice2);
 
-    const choice3 = await call('POST', '/api/bibliotecario/v1/card-email-choices', {
+    const choiceFalse = await call('POST', '/api/bibliotecario/v1/card-email-choices', {
         body: { ...choiceBody, publish: false, decision_key: `dec2-${companyA}` },
     });
-    check('cambiar decisión → publish=false', choice3.http === 200 && choice3.json?.data?.choice?.publish === false, choice3);
+    check('publish=false → 400 publish_not_allowed', choiceFalse.http === 400 && choiceFalse.json.code === 'publish_not_allowed', choiceFalse);
+
+    const choiceOmit = await call('POST', '/api/bibliotecario/v1/card-email-choices', {
+        body: { ...choiceBody, publish: undefined, decision_key: `dec3-${companyA}` },
+    });
+    check('publish omitido → default true', choiceOmit.http === 200 && choiceOmit.json?.data?.choice?.publish === true, choiceOmit);
 
     const readChoice = await call('GET', '/api/bibliotecario/v1/card-email-choices', { query: { ...scopeA, card_reference: dossierBase.card_reference } });
-    check('leer decisión → publish=false', readChoice.http === 200 && readChoice.json?.data?.choices?.[0]?.publish === false, readChoice);
+    check('leer decisión → publish=true y decision_key actual', readChoice.http === 200 && readChoice.json?.data?.choices?.[0]?.publish === true && readChoice.json?.data?.choices?.[0]?.decision_key === `dec3-${companyA}`, readChoice);
 
     console.log(failures === 0 ? '\n[aceptación] TODO OK' : `\n[aceptación] ${failures} fallo(s)`);
 }

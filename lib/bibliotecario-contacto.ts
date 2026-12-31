@@ -1115,6 +1115,80 @@ export async function readDossiers(query: any) {
     return { dossiers: rows.map(serializeDossier) };
 }
 
+export async function readDossierHistory(query: any) {
+    await ensureContactTables();
+    const scope = assertScope(query);
+
+    const where = ['d.company_id = ?', 'd.product_id = ?'];
+    const params: any[] = [scope.company_id, scope.product_id];
+    const card_reference = normalizeString(query?.card_reference ?? query?.card_slug);
+    if (!card_reference) {
+        throw bibFail(400, 'missing_card_reference', 'El parámetro "card_reference" es requerido para consultar el historial.');
+    }
+    where.push('d.card_reference = ?');
+    params.push(card_reference);
+    const contact_id = normalizeString(query?.contact_id);
+    if (contact_id) {
+        if (!isUuid(contact_id)) throw bibFail(400, 'invalid_contact_id', '"contact_id" debe ser un UUID válido.');
+        where.push('d.contact_id = ?');
+        params.push(contact_id);
+    }
+
+    const page = Math.max(1, Math.floor(Number(query?.page) || 1));
+    const limit = Math.min(Math.max(Math.floor(Number(query?.limit) || 50), 1), 200);
+    const offset = (page - 1) * limit;
+    const whereSql = where.join(' AND ');
+
+    const [countRows]: any = await pool.execute(
+        `SELECT COUNT(*) AS total FROM registraya_cd_product_dossiers d WHERE ${whereSql}`,
+        params
+    );
+    const total = Number(countRows[0]?.total || 0);
+
+    const [rows]: any = await pool.execute(
+        `SELECT d.*,
+                w.id AS w_id, w.previous_version AS w_previous_version, w.new_version AS w_new_version,
+                w.changed_fields AS w_changed_fields, w.previous_values AS w_previous_values,
+                w.new_values AS w_new_values, w.reason AS w_reason, w.evidence_ref AS w_evidence_ref,
+                w.actor AS w_actor, w.witnessed_at AS w_witnessed_at,
+                w.created_at AS w_created_at, w.updated_at AS w_updated_at
+         FROM registraya_cd_product_dossiers d
+         LEFT JOIN registraya_cd_correction_witnesses w ON w.id = d.witness_id
+         WHERE ${whereSql}
+         ORDER BY d.version DESC, d.created_at DESC
+         LIMIT ${limit} OFFSET ${offset}`,
+        params
+    );
+
+    const versions = rows.map((row: any) => ({
+        ...serializeDossier(row),
+        is_current: Number(row.is_current) === 1,
+        correction_witness: row.w_id
+            ? serializeWitness({
+                  id: row.w_id,
+                  dossier_id: row.id,
+                  company_id: row.company_id,
+                  product_id: row.product_id,
+                  previous_version: row.w_previous_version,
+                  new_version: row.w_new_version,
+                  changed_fields: row.w_changed_fields,
+                  previous_values: row.w_previous_values,
+                  new_values: row.w_new_values,
+                  reason: row.w_reason,
+                  evidence_ref: row.w_evidence_ref,
+                  actor: row.w_actor,
+                  witnessed_at: row.w_witnessed_at,
+              })
+            : null,
+    }));
+
+    return {
+        card_reference,
+        versions,
+        pagination: { page, limit, total, has_more: offset + rows.length < total },
+    };
+}
+
 /* ------------------------------------------------------------------ */
 /* Card email choice                                                   */
 /* ------------------------------------------------------------------ */
@@ -1135,8 +1209,18 @@ export async function saveCardEmailChoice(body: any) {
     if (!card_reference) throw bibFail(400, 'missing_card_reference', 'El campo "card_reference" es requerido.');
     checkLength(card_reference, 255, 'card_reference');
 
-    const publish = parseBoolean(body?.publish);
-    if (publish === null) throw bibFail(400, 'missing_publish', 'El campo "publish" (boolean) es requerido.');
+    // El correo del cliente siempre es público: publish queda fijo en true.
+    // Se acepta omitido (default true) o true; false se rechaza.
+    if (body?.publish !== undefined && body?.publish !== null) {
+        const parsedPublish = parseBoolean(body.publish);
+        if (parsedPublish === null) {
+            throw bibFail(400, 'invalid_publish', 'El campo "publish" debe ser booleano.');
+        }
+        if (parsedPublish === false) {
+            throw bibFail(400, 'publish_not_allowed', 'El correo del cliente siempre es público: "publish" debe ser true u omitirse.');
+        }
+    }
+    const publish = true;
 
     const chosen_at = parseOptionalDate(body?.chosen_at, 'chosen_at') || new Date();
     const email = normalizeString(body?.email) || null;

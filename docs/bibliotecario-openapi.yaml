@@ -1,0 +1,980 @@
+openapi: 3.0.3
+info:
+  title: ActivaQR · Bibliotecario Contacto Digital (ALL ↔ ActivaQR)
+  version: "1.0.0"
+  description: |
+    Contrato v1 de integración de ALL con ActivaQR para Contacto Digital.
+    Guía completa con ejemplos: docs/BIBLIOTECARIO-CONTRATO-V1.md.
+    - `/api/bibliotecario/v1/**` y `/api/bibliotecario/vcard-requests**`: header `x-api-key` (BIBLIOTECARIO_API_KEY).
+    - `/api/payments/**` y `/api/orders/bot-create`: header `x-admin-key` (ADMIN_API_KEY).
+    `company_id`/`product_id` son obligatorios SOLO en `/api/bibliotecario/v1/**`.
+servers:
+  - url: https://activaqr.com
+    description: Producción
+paths:
+  /api/bibliotecario/v1/conversations:
+    post:
+      summary: Abrir o recuperar conversación (y contacto)
+      tags: [Conversaciones]
+      security: [{ BibKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [company_id, product_id, connection_id, provider]
+              properties:
+                company_id: { type: string, format: uuid, example: "74a8c00d-76cd-4161-b4b2-d3fd0b257168" }
+                product_id: { type: string, format: uuid, example: "c00755dd-3c9b-4465-8d76-1fba6890dad6" }
+                connection_id: { type: string, maxLength: 120, example: "all-contacto-digital-prod" }
+                provider: { type: string, maxLength: 40, example: "whatsapp" }
+                external_conversation_id: { type: string, maxLength: 191 }
+                contact_id: { type: string, format: uuid }
+                contact:
+                  type: object
+                  properties:
+                    external_ref: { type: string, maxLength: 191 }
+                    display_name: { type: string, maxLength: 255 }
+                    metadata: {}
+                    identity:
+                      type: object
+                      properties:
+                        channel: { type: string, maxLength: 40 }
+                        value: { type: string, maxLength: 191 }
+                status: { type: string, maxLength: 30, default: open }
+                opened_at: { type: string, format: date-time }
+                metadata: {}
+            examples:
+              crear:
+                summary: Crear conversación con contacto e identidad
+                value:
+                  company_id: 74a8c00d-76cd-4161-b4b2-d3fd0b257168
+                  product_id: c00755dd-3c9b-4465-8d76-1fba6890dad6
+                  connection_id: all-contacto-digital-prod
+                  provider: whatsapp
+                  external_conversation_id: "573001112233@s.whatsapp.net"
+                  contact:
+                    external_ref: "TEST-ALL-RUN1-CT-0001"
+                    display_name: "Juan Pérez"
+                    identity: { channel: whatsapp, value: "593999000111" }
+      responses:
+        "201":
+          description: Creada (action created)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+              examples:
+                created:
+                  $ref: "#/components/examples/ConversationCreated"
+        "200":
+          description: Repetida (action repeated; contact null)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+              examples:
+                repeated:
+                  $ref: "#/components/examples/ConversationRepeated"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Denied" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/bibliotecario/v1/conversations/{id}:
+    get:
+      summary: Leer conversación, contacto y turnos
+      tags: [Conversaciones]
+      security: [{ BibKey: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+        - { $ref: "#/components/parameters/CompanyIdQuery" }
+        - { $ref: "#/components/parameters/ProductIdQuery" }
+        - { name: include_turns, in: query, schema: { type: string, enum: ["true", "false"], default: "true" } }
+      responses:
+        "200":
+          description: OK (con datos) o EMPTY (conversation_not_found)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+              examples:
+                ok:
+                  $ref: "#/components/examples/ConversationRead"
+                empty:
+                  value: { ok: true, status: EMPTY, code: conversation_not_found, version: v1, trace_id: "f5a6b7c8-9d0e-4a1b-8c2d-3e4f5a6b7c8d", data: null, message: "Conversación no encontrada en este ámbito." }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Denied" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/bibliotecario/v1/conversations/{id}/turns:
+    post:
+      summary: Guardar turno (idempotente por turn_key)
+      tags: [Turnos]
+      security: [{ BibKey: [] }]
+      parameters: [{ $ref: "#/components/parameters/ConversationId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [company_id, product_id]
+              properties:
+                company_id: { type: string, format: uuid }
+                product_id: { type: string, format: uuid }
+                turn_key: { type: string, maxLength: 191 }
+                input_event_id: { type: string, maxLength: 36 }
+                trace_id: { type: string, maxLength: 36 }
+                state: { type: string, maxLength: 40, default: received }
+                turn_at: { type: string, format: date-time }
+                metadata: {}
+            example:
+              company_id: 74a8c00d-76cd-4161-b4b2-d3fd0b257168
+              product_id: c00755dd-3c9b-4465-8d76-1fba6890dad6
+              turn_key: turn-0001
+              input_event_id: 2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e
+              trace_id: 3c4d5e6f-7a8b-4c9d-8e0f-2a3b4c5d6e7f
+              state: received
+      responses:
+        "201":
+          description: created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+              examples: { created: { $ref: "#/components/examples/TurnCreated" } }
+        "200":
+          description: repeated o conversation_not_found (EMPTY)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Denied" }
+        "409":
+          description: conflict
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+              example: { ok: false, status: FAIL, code: conflict, version: v1, trace_id: "b7c8d9e0-1f2a-4b3c-8d4e-5f6a7b8c9d0e", data: null, message: "Ya existe un turno con ese turn_key pero con contenido incompatible." }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/bibliotecario/v1/conversations/{id}/turns/{turnId}:
+    patch:
+      summary: Actualizar state del turno
+      tags: [Turnos]
+      security: [{ BibKey: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+        - { name: turnId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [company_id, product_id, state]
+              properties:
+                company_id: { type: string, format: uuid }
+                product_id: { type: string, format: uuid }
+                state: { type: string, maxLength: 40 }
+            example: { company_id: 74a8c00d-76cd-4161-b4b2-d3fd0b257168, product_id: c00755dd-3c9b-4465-8d76-1fba6890dad6, state: answered }
+      responses:
+        "200":
+          description: updated / repeated / EMPTY (not found)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Denied" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/bibliotecario/v1/conversations/{id}/messages:
+    post:
+      summary: Guardar mensaje (y marcar como mostrado con shown=true)
+      tags: [Mensajes]
+      security: [{ BibKey: [] }]
+      parameters: [{ $ref: "#/components/parameters/ConversationId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [company_id, product_id, role, raw_text]
+              properties:
+                company_id: { type: string, format: uuid }
+                product_id: { type: string, format: uuid }
+                role: { type: string, enum: [user, assistant] }
+                raw_text: { type: string, maxLength: 500000 }
+                turn_id: { type: string, format: uuid }
+                message_key: { type: string, maxLength: 191 }
+                shown: { type: boolean, default: false }
+                shown_at: { type: string, format: date-time }
+                display_key: { type: string, maxLength: 191 }
+                metadata: {}
+            example:
+              company_id: 74a8c00d-76cd-4161-b4b2-d3fd0b257168
+              product_id: c00755dd-3c9b-4465-8d76-1fba6890dad6
+              turn_id: 1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d
+              role: user
+              raw_text: "Hola, quiero mi Contacto Digital"
+              message_key: wa-msg-001
+              shown: true
+      responses:
+        "201":
+          description: created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+              examples: { created: { $ref: "#/components/examples/MessageCreated" } }
+        "200":
+          description: repeated o conversation_not_found (EMPTY)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Denied" }
+        "409":
+          description: conflict
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+              example: { ok: false, status: FAIL, code: conflict, version: v1, trace_id: "e0f1a2b3-4c5d-4e6f-8a7b-9c0d1e2f3a4b", data: null, message: "Ya existe un mensaje con ese message_key pero con contenido incompatible." }
+        "500": { $ref: "#/components/responses/InternalError" }
+    get:
+      summary: Leer mensajes
+      tags: [Mensajes]
+      security: [{ BibKey: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+        - { $ref: "#/components/parameters/CompanyIdQuery" }
+        - { $ref: "#/components/parameters/ProductIdQuery" }
+        - { name: only_displayed, in: query, schema: { type: string, enum: ["true", "false"] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        "200":
+          description: OK o EMPTY (no_messages / conversation_not_found)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+              examples: { ok: { $ref: "#/components/examples/MessagesList" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Denied" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/bibliotecario/v1/dossiers:
+    put:
+      summary: Guardar nueva versión de ficha (exige correction_witness)
+      tags: [Fichas]
+      security: [{ BibKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [company_id, product_id, card_reference, evidence_chain, correction_witness]
+              properties:
+                company_id: { type: string, format: uuid }
+                product_id: { type: string, format: uuid }
+                card_reference: { type: string, maxLength: 255 }
+                contact_id: { type: string, format: uuid }
+                finalidad: { type: string }
+                titular: { type: string, maxLength: 255 }
+                origen_resolucion: { type: string, maxLength: 120 }
+                doubt_id: { type: string, maxLength: 120 }
+                evidence_chain: { description: "Evidencia H5 (objeto/array JSON o string)" }
+                correction_witness:
+                  type: object
+                  required: [reason, actor]
+                  properties:
+                    reason: { type: string, maxLength: 500 }
+                    actor: { type: string, maxLength: 191 }
+                    evidence_ref: { type: string, maxLength: 255 }
+                    changed_fields: { type: array, items: { type: string } }
+                    witnessed_at: { type: string, format: date-time }
+            example:
+              company_id: 74a8c00d-76cd-4161-b4b2-d3fd0b257168
+              product_id: c00755dd-3c9b-4465-8d76-1fba6890dad6
+              card_reference: juan-perez-ab12
+              finalidad: Contacto Digital
+              titular: Juan Pérez
+              origen_resolucion: conversacion
+              evidence_chain: [{ stage: H5, ref: ev-001 }]
+              correction_witness: { reason: Alta inicial, actor: bot-all }
+      responses:
+        "200":
+          description: saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+              examples: { saved: { $ref: "#/components/examples/DossierSaved" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Denied" }
+        "500": { $ref: "#/components/responses/InternalError" }
+    get:
+      summary: Leer ficha vigente (registraya_cd_v_crm_product_dossier)
+      tags: [Fichas]
+      security: [{ BibKey: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/CompanyIdQuery" }
+        - { $ref: "#/components/parameters/ProductIdQuery" }
+        - { name: card_reference, in: query, schema: { type: string } }
+        - { name: contact_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK o EMPTY (no_dossier)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+              examples: { ok: { $ref: "#/components/examples/DossierRead" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Denied" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/bibliotecario/v1/dossiers/history:
+    get:
+      summary: Historial de versiones de la ficha con sus testigos
+      tags: [Fichas]
+      security: [{ BibKey: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/CompanyIdQuery" }
+        - { $ref: "#/components/parameters/ProductIdQuery" }
+        - { name: card_reference, in: query, required: true, schema: { type: string } }
+        - { name: contact_id, in: query, schema: { type: string, format: uuid } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        "200":
+          description: OK o EMPTY (no_history)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+              examples: { ok: { $ref: "#/components/examples/DossierHistory" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Denied" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/bibliotecario/v1/card-email-choices:
+    post:
+      summary: Registrar correo público del cliente (publish siempre true)
+      tags: [CorreoPúblico]
+      security: [{ BibKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [company_id, product_id, card_reference]
+              properties:
+                company_id: { type: string, format: uuid }
+                product_id: { type: string, format: uuid }
+                card_reference: { type: string, maxLength: 255 }
+                publish: { type: boolean, default: true, description: "Solo true u omitido; false -> 400 publish_not_allowed" }
+                chosen_at: { type: string, format: date-time }
+                email: { type: string, maxLength: 255 }
+                contact_id: { type: string, format: uuid }
+                decision_key: { type: string, maxLength: 191 }
+            example:
+              company_id: 74a8c00d-76cd-4161-b4b2-d3fd0b257168
+              product_id: c00755dd-3c9b-4465-8d76-1fba6890dad6
+              contact_id: 7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d
+              card_reference: juan-perez-ab12
+              email: juan@correo.com
+              publish: true
+              decision_key: email-public-001
+      responses:
+        "200":
+          description: saved o repeated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+              examples: { saved: { $ref: "#/components/examples/EmailChoiceSaved" } }
+        "400":
+          description: error de validación (incluye publish_not_allowed)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+              example: { ok: false, status: FAIL, code: publish_not_allowed, version: v1, trace_id: "f7a8b9c0-1d2e-4f3a-8b4c-5d6e7f8a9b0c", data: null, message: "El correo del cliente siempre es público: \"publish\" debe ser true u omitirse." }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Denied" }
+        "409":
+          description: conflict
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+        "500": { $ref: "#/components/responses/InternalError" }
+    get:
+      summary: Leer decisión de correo público
+      tags: [CorreoPúblico]
+      security: [{ BibKey: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/CompanyIdQuery" }
+        - { $ref: "#/components/parameters/ProductIdQuery" }
+        - { name: card_reference, in: query, schema: { type: string } }
+        - { name: contact_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK o EMPTY (no_choice)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Denied" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /api/bibliotecario/vcard-requests:
+    post:
+      summary: Registrar solicitud de vCard (idempotente por connection_id+provider+message_id+card_reference)
+      tags: [vCardRequests]
+      security: [{ BibKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [connection_id, provider, message_id, card_reference, sender_ref]
+              properties:
+                connection_id: { type: string, maxLength: 120 }
+                provider: { type: string, maxLength: 40 }
+                message_id: { type: string, maxLength: 191 }
+                card_reference: { type: string, maxLength: 255 }
+                sender_ref: { type: string, maxLength: 191 }
+                requested_at: { type: string, format: date-time }
+                metadata: {}
+            example:
+              connection_id: all-contacto-digital-prod
+              provider: whatsapp
+              message_id: "wamid.HBgMNTkz..."
+              card_reference: juan-perez-ab12
+              sender_ref: "573001112233@s.whatsapp.net"
+      responses:
+        "201":
+          description: created
+          content:
+            application/json:
+              example: { success: true, action: created, request: { id: "b1c2d3e4-5f6a-4b7c-8d9e-0f1a2b3c4d5e", connection_id: all-contacto-digital-prod, provider: whatsapp, message_id: "wamid.HBgMNTkz...", card_reference: juan-perez-ab12, vcard_registro_id: null, sender_ref: "573001112233@s.whatsapp.net", requested_at: "2026-12-31T18:20:00.000Z", status: received, last_attempt_id: null, created_at: "2026-12-31T18:20:01.000Z", updated_at: "2026-12-31T18:20:01.000Z" } }
+        "200":
+          description: repeated
+          content:
+            application/json:
+              example: { success: true, action: repeated, request: { id: "b1c2d3e4-5f6a-4b7c-8d9e-0f1a2b3c4d5e", connection_id: all-contacto-digital-prod, provider: whatsapp, message_id: "wamid.HBgMNTkz...", card_reference: juan-perez-ab12, vcard_registro_id: null, sender_ref: "573001112233@s.whatsapp.net", requested_at: "2026-12-31T18:20:00.000Z", status: received, last_attempt_id: null, created_at: "2026-12-31T18:20:01.000Z", updated_at: "2026-12-31T18:20:01.000Z" } }
+        "400": { description: validación, content: { application/json: { example: { success: false, code: missing_sender_ref, error: "El campo \"sender_ref\" es requerido." } } } }
+        "401": { description: No autorizado, content: { application/json: { example: { success: false, error: No autorizado } } } }
+        "409": { description: conflicto, content: { application/json: { example: { success: false, code: conflict, error: "Ya existe una solicitud con la misma conexión/proveedor/mensaje/tarjeta pero con contenido incompatible." } } } }
+        "500": { description: error interno, content: { application/json: { example: { success: false, code: internal_error, error: "..." } } } }
+    get:
+      summary: Consultar historial de solicitudes
+      tags: [vCardRequests]
+      security: [{ BibKey: [] }]
+      parameters:
+        - { name: connection_id, in: query, schema: { type: string } }
+        - { name: provider, in: query, schema: { type: string } }
+        - { name: message_id, in: query, schema: { type: string } }
+        - { name: card_reference, in: query, schema: { type: string } }
+        - { name: sender_ref, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 50, maximum: 200 } }
+        - { name: include_attempts, in: query, schema: { type: string, enum: ["true", "false"], default: "true" } }
+      responses:
+        "200":
+          description: historial
+          content:
+            application/json:
+              example: { success: true, requests: [], pagination: { page: 1, limit: 50, total: 0, has_more: false }, filters: { connection_id: null, provider: null, message_id: null, card_reference: null, sender_ref: null, status: null, from: null, to: null } }
+        "401": { description: No autorizado, content: { application/json: { example: { success: false, error: No autorizado } } } }
+  /api/bibliotecario/vcard-requests/{id}/attempts:
+    post:
+      summary: Registrar resultado/intento de una solicitud
+      tags: [vCardRequests]
+      security: [{ BibKey: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [attempt_id, status]
+              properties:
+                attempt_id: { type: string, maxLength: 120 }
+                status: { type: string, enum: [accepted, sent, delivered, failed, rejected, pending] }
+                occurred_at: { type: string, format: date-time }
+                evidence: {}
+            example: { attempt_id: att-001, status: delivered, occurred_at: "2026-12-31T18:21:00.000Z", evidence: { wamid: "wamid.HBgMNTkz..." } }
+      responses:
+        "201":
+          description: created
+          content:
+            application/json:
+              example: { success: true, action: created, attempt: { id: "c2d3e4f5-6a7b-4c8d-9e0f-1a2b3c4d5e6f", request_id: "b1c2d3e4-5f6a-4b7c-8d9e-0f1a2b3c4d5e", attempt_id: att-001, status: delivered, occurred_at: "2026-12-31T18:21:00.000Z", evidence: "{\"wamid\":\"wamid.HBgMNTkz...\"}", created_at: "2026-12-31T18:21:01.000Z", updated_at: "2026-12-31T18:21:01.000Z" }, request_status: delivered }
+        "200":
+          description: repeated
+          content:
+            application/json:
+              example: { success: true, action: repeated, attempt: {}, request_status: delivered }
+        "400": { description: validación, content: { application/json: { example: { success: false, code: invalid_status, error: "El campo \"status\" debe ser: accepted, sent, delivered, failed, rejected o pending." } } } }
+        "401": { description: No autorizado, content: { application/json: { example: { success: false, error: No autorizado } } } }
+        "404": { description: solicitud no encontrada, content: { application/json: { example: { success: false, code: request_not_found, error: "Solicitud de vCard no encontrada." } } } }
+        "409": { description: conflicto, content: { application/json: { example: { success: false, code: conflict, error: "..." } } } }
+  /api/payments/chat/create:
+    post:
+      summary: Crear link de pago unificado (PayPal, PayPhone o transferencia)
+      tags: [Pagos]
+      security: [{ AdminKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order_id, method]
+              properties:
+                order_id: { type: string, maxLength: 120 }
+                method: { type: string, enum: [paypal, payphone, transfer, transferencia] }
+                name: { type: string }
+                email: { type: string }
+                whatsapp: { type: string }
+                receipt_url: { type: string }
+            example: { order_id: "TEST-ALL-RUN1-0001", method: transfer, name: "Juan Pérez", email: "juan@correo.com", whatsapp: "0987654321" }
+      responses:
+        "200":
+          description: link creado o reutilizado
+          content:
+            application/json:
+              example: { success: true, order_id: "TEST-ALL-RUN1-0001", method: transfer, provider: transfer, status: pending, paid: false, amount_cents: 4025, amount_usd: "40.25", currency: USD, payment_url: "https://activaqr.com/pagar/transferencia/<token>", message: "...", bank_details: { banco: Banco de Loja, tipo_cuenta: Ahorros, cuenta: "2901861882", titular: "Cristhopher Abel Reyes Pardo", identificacion: "1105106866", correo: "cristhopheryeah113@gmail.com" }, next_step: "..." }
+        "400": { description: validación, content: { application/json: { example: { success: false, code: missing_order_id, error: "Falta \"order_id\". ..." } } } }
+        "401": { description: No autorizado, content: { application/json: { example: { error: "No autorizado. Se requiere clave de administrador." } } } }
+        "500": { description: error interno, content: { application/json: { example: { success: false, code: internal_error, error: "..." } } } }
+  /api/payments/status:
+    get:
+      summary: Estado de pago por order_id (los 3 métodos)
+      tags: [Pagos]
+      security: [{ AdminKey: [] }]
+      parameters:
+        - { name: order_id, in: query, required: true, schema: { type: string } }
+        - { name: provider, in: query, schema: { type: string, enum: [paypal, payphone, transfer] } }
+      responses:
+        "200":
+          description: estado
+          content:
+            application/json:
+              example: { success: true, order_id: "WA-2026-000123", verified: true, payments: [{ order_id: "WA-2026-000123", provider: transfer, status: verified, amount_cents: 4025, amount_usd: "40.25", currency: USD, base_amount_cents: 3500, tax_amount_cents: 525, service_fee_cents: 0, provider_order_id: null, provider_transaction_id: null, approve_url: null, payment_url: "https://activaqr.com/pagar/transferencia/<token>", receipt_url: null, vcard_registro_id: "9c80fbb8-249b-4f8d-9e46-cf02fafb3753", verified_at: "2026-12-31T18:50:00.000Z", created_at: "2026-12-31T18:30:00.000Z", updated_at: "2026-12-31T18:50:00.000Z" }] }
+        "400": { description: falta order_id, content: { application/json: { example: { error: "El parámetro \"order_id\" es requerido." } } } }
+        "401": { description: No autorizado, content: { application/json: { example: { error: "No autorizado. Se requiere clave de administrador." } } } }
+  /api/payments/paypal/capture:
+    post:
+      summary: Capturar/verificar pago PayPal por order_id o paypal_order_id
+      tags: [Pagos]
+      security: [{ AdminKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                order_id: { type: string }
+                paypal_order_id: { type: string }
+            example: { order_id: "WA-2026-000123" }
+      responses:
+        "200":
+          description: verificado
+          content:
+            application/json:
+              example: { success: true, order_id: "WA-2026-000123", provider: paypal, status: verified, amount_cents: 4025, currency: USD, provider_transaction_id: "3C679366HH908993F" }
+        "402":
+          description: pendiente o fallido
+          content:
+            application/json:
+              example: { success: false, order_id: "WA-2026-000123", provider: paypal, status: pending, code: payment_pending, error: "El pago aún no está aprobado." }
+        "404": { description: no encontrado, content: { application/json: { example: { success: false, error: "No se encontró la intención de pago PayPal para ese order_id." } } } }
+        "401": { description: No autorizado, content: { application/json: { example: { error: "No autorizado. Se requiere clave de administrador." } } } }
+  /api/orders/bot-create:
+    post:
+      summary: Crear (o recuperar) la vCard/.vcf tras pago verificado
+      tags: [vCard]
+      security: [{ AdminKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order_id, confirmado, tipo_perfil, email, whatsapp]
+              properties:
+                order_id: { type: string, maxLength: 120 }
+                confirmado: { type: boolean, enum: [true] }
+                payment_verified: { type: boolean }
+                payment_method: { type: string, enum: [paypal, payphone, transfer] }
+                expected_amount_cents: { type: integer, example: 4025 }
+                plan: { type: string, default: digital }
+                tipo_perfil: { type: string, enum: [persona, negocio] }
+                nombres: { type: string }
+                apellidos: { type: string }
+                nombre_negocio: { type: string }
+                email: { type: string }
+                whatsapp: { type: string }
+                profesion: { type: string }
+                send_email: { type: boolean }
+                slug: { type: string }
+                dry_run: { type: boolean }
+            example:
+              order_id: "WA-2026-000123"
+              confirmado: true
+              payment_verified: true
+              payment_method: transfer
+              expected_amount_cents: 4025
+              plan: digital
+              tipo_perfil: persona
+              nombres: Juan Carlos
+              apellidos: Pérez Morales
+              email: juan@correo.com
+              whatsapp: "0987654321"
+              profesion: Electricista
+              send_email: false
+      responses:
+        "201":
+          description: created
+          content:
+            application/json:
+              examples:
+                created: { $ref: "#/components/examples/BotCreateCreated" }
+        "200":
+          description: existing (idempotente; incluye edit_code) o dry_run
+          content:
+            application/json:
+              examples:
+                existing: { $ref: "#/components/examples/BotCreateExisting" }
+        "400": { description: validación, content: { application/json: { example: { error: "El campo \"email\" es requerido." } } } }
+        "401": { description: No autorizado, content: { application/json: { example: { error: "No autorizado. Se requiere clave de administrador." } } } }
+        "402": { description: pago no verificado, content: { application/json: { example: { error: "El pago no está verificado en ActivaQR para este order_id, método o importe.", code: payment_not_verified, detail: "No existe pago verificado en ActivaQR para order_id=WA-1, proveedor=transfer, monto=4025 centavos" } } } }
+        "409": { description: monto no coincide, content: { application/json: { example: { error: "Discrepancia entre el importe esperado por el bot y el catálogo oficial.", code: amount_mismatch, expected_server_cents: 4025, received_cents: 4000, order_breakdown: {} } } } }
+        "500": { description: error interno, content: { application/json: { example: { error: "..." } } } }
+components:
+  securitySchemes:
+    BibKey:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: BIBLIOTECARIO_API_KEY (se entrega por canal seguro)
+    AdminKey:
+      type: apiKey
+      in: header
+      name: x-admin-key
+      description: ADMIN_API_KEY (se entrega por canal seguro)
+  parameters:
+    ConversationId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    CompanyIdQuery:
+      name: company_id
+      in: query
+      required: true
+      schema: { type: string, format: uuid }
+    ProductIdQuery:
+      name: product_id
+      in: query
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    BadRequest:
+      description: Validación fallida (status FAIL)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Envelope" }
+          example: { ok: false, status: FAIL, code: invalid_body, version: v1, trace_id: "11111111-2222-4333-8444-555555555555", data: null, message: "Body JSON inválido." }
+    Unauthorized:
+      description: Credencial faltante o incorrecta (status DENIED)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Envelope" }
+          example: { ok: false, status: DENIED, code: unauthorized, version: v1, trace_id: "11111111-2222-4333-8444-555555555555", data: null, message: "No autorizado" }
+    Denied:
+      description: Ámbito ausente o no autorizado (status DENIED)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Envelope" }
+          example: { ok: false, status: DENIED, code: missing_scope, version: v1, trace_id: "11111111-2222-4333-8444-555555555555", data: null, message: "Los campos \"company_id\" y \"product_id\" son obligatorios." }
+    InternalError:
+      description: Error interno (status FAIL)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Envelope" }
+          example: { ok: false, status: FAIL, code: internal_error, version: v1, trace_id: "11111111-2222-4333-8444-555555555555", data: null, message: "Error interno del Bibliotecario." }
+  schemas:
+    Envelope:
+      type: object
+      required: [ok, status, code, version, trace_id, data, message]
+      properties:
+        ok: { type: boolean }
+        status: { type: string, enum: [OK, EMPTY, DENIED, FAIL] }
+        code: { type: string, nullable: true }
+        version: { type: string, example: v1 }
+        trace_id: { type: string, format: uuid }
+        data: { nullable: true }
+        message: { type: string, nullable: true }
+    Contact:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        product_id: { type: string, format: uuid }
+        external_ref: { type: string, nullable: true }
+        display_name: { type: string, nullable: true }
+        metadata: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Conversation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        product_id: { type: string, format: uuid }
+        contact_id: { type: string, format: uuid, nullable: true }
+        connection_id: { type: string }
+        provider: { type: string }
+        external_conversation_id: { type: string, nullable: true }
+        status: { type: string }
+        opened_at: { type: string, format: date-time, nullable: true }
+        closed_at: { type: string, format: date-time, nullable: true }
+        metadata: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Turn:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        conversation_id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        product_id: { type: string, format: uuid }
+        turn_key: { type: string, nullable: true }
+        input_event_id: { type: string, nullable: true }
+        trace_id: { type: string, nullable: true }
+        state: { type: string }
+        turn_at: { type: string, format: date-time, nullable: true }
+        metadata: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Message:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        conversation_id: { type: string, format: uuid }
+        turn_id: { type: string, format: uuid, nullable: true }
+        company_id: { type: string, format: uuid }
+        product_id: { type: string, format: uuid }
+        role: { type: string, enum: [user, assistant] }
+        raw_text: { type: string }
+        message_key: { type: string, nullable: true }
+        shown: { type: boolean }
+        shown_at: { type: string, format: date-time, nullable: true }
+        metadata: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Dossier:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        product_id: { type: string, format: uuid }
+        contact_id: { type: string, format: uuid, nullable: true }
+        card_reference: { type: string }
+        finalidad: { type: string, nullable: true }
+        titular: { type: string, nullable: true }
+        origen_resolucion: { type: string, nullable: true }
+        doubt_id: { type: string, nullable: true }
+        evidence_chain: { type: string, nullable: true }
+        version: { type: integer }
+        witness_id: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    CorrectionWitness:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        dossier_id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        product_id: { type: string, format: uuid }
+        previous_version: { type: integer, nullable: true }
+        new_version: { type: integer }
+        changed_fields: { type: string, nullable: true }
+        previous_values: { type: string, nullable: true }
+        new_values: { type: string, nullable: true }
+        reason: { type: string, nullable: true }
+        evidence_ref: { type: string, nullable: true }
+        actor: { type: string, nullable: true }
+        witnessed_at: { type: string, format: date-time }
+    EmailChoice:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        product_id: { type: string, format: uuid }
+        contact_id: { type: string, format: uuid, nullable: true }
+        card_reference: { type: string }
+        email: { type: string, nullable: true }
+        publish: { type: boolean, description: "Siempre true" }
+        chosen_at: { type: string, format: date-time, nullable: true }
+        decision_key: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+  examples:
+    ConversationCreated:
+      summary: 201 created
+      value:
+        ok: true
+        status: OK
+        code: created
+        version: v1
+        trace_id: "b1f0c2d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        data:
+          action: created
+          conversation: { id: "0d1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b", company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "c00755dd-3c9b-4465-8d76-1fba6890dad6", contact_id: "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d", connection_id: all-contacto-digital-prod, provider: whatsapp, external_conversation_id: "573001112233@s.whatsapp.net", status: open, opened_at: "2026-12-31T18:30:00.000Z", closed_at: null, metadata: null, created_at: "2026-12-31T18:30:00.000Z", updated_at: "2026-12-31T18:30:00.000Z" }
+          contact: { id: "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d", company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "c00755dd-3c9b-4465-8d76-1fba6890dad6", external_ref: "TEST-ALL-RUN1-CT-0001", display_name: "Juan Pérez", metadata: null, created_at: "2026-12-31T18:30:00.000Z", updated_at: "2026-12-31T18:30:00.000Z" }
+        message: null
+    ConversationRepeated:
+      summary: 200 repeated
+      value:
+        ok: true
+        status: OK
+        code: repeated
+        version: v1
+        trace_id: "c2e1d3f4-6a7b-4c8d-9e0f-1a2b3c4d5e6f"
+        data:
+          action: repeated
+          conversation: { id: "0d1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b", company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "c00755dd-3c9b-4465-8d76-1fba6890dad6", contact_id: "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d", connection_id: all-contacto-digital-prod, provider: whatsapp, external_conversation_id: "573001112233@s.whatsapp.net", status: open, opened_at: "2026-12-31T18:30:00.000Z", closed_at: null, metadata: null, created_at: "2026-12-31T18:30:00.000Z", updated_at: "2026-12-31T18:30:00.000Z" }
+          contact: null
+        message: null
+    ConversationRead:
+      summary: 200 OK
+      value:
+        ok: true
+        status: OK
+        code: ok
+        version: v1
+        trace_id: "e4a5b6c7-8d9e-4f0a-9b1c-2d3e4f5a6b7c"
+        data:
+          conversation: { id: "0d1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b", company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "c00755dd-3c9b-4465-8d76-1fba6890dad6", contact_id: "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d", connection_id: all-contacto-digital-prod, provider: whatsapp, external_conversation_id: "573001112233@s.whatsapp.net", status: open, opened_at: "2026-12-31T18:30:00.000Z", closed_at: null, metadata: null, created_at: "2026-12-31T18:30:00.000Z", updated_at: "2026-12-31T18:30:00.000Z" }
+          contact: null
+          turns: []
+        message: null
+    TurnCreated:
+      summary: 201 created
+      value:
+        ok: true
+        status: OK
+        code: created
+        version: v1
+        trace_id: "a6b7c8d9-0e1f-4a2b-9c3d-4e5f6a7b8c9d"
+        data: { action: created, turn: { id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", conversation_id: "0d1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b", company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "c00755dd-3c9b-4465-8d76-1fba6890dad6", turn_key: turn-0001, input_event_id: "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e", trace_id: "3c4d5e6f-7a8b-4c9d-8e0f-2a3b4c5d6e7f", state: received, turn_at: "2026-12-31T18:30:05.000Z", metadata: null, created_at: "2026-12-31T18:30:05.000Z", updated_at: "2026-12-31T18:30:05.000Z" } }
+        message: null
+    MessageCreated:
+      summary: 201 created
+      value:
+        ok: true
+        status: OK
+        code: created
+        version: v1
+        trace_id: "d9e0f1a2-3b4c-4d5e-8f6a-7b8c9d0e1f2a"
+        data: { action: created, message: { id: "4d5e6f7a-8b9c-4d0e-9f1a-2b3c4d5e6f7a", conversation_id: "0d1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b", turn_id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "c00755dd-3c9b-4465-8d76-1fba6890dad6", role: user, raw_text: "Hola, quiero mi Contacto Digital", message_key: wa-msg-001, shown: true, shown_at: "2026-12-31T18:30:06.000Z", metadata: null, created_at: "2026-12-31T18:30:06.000Z", updated_at: "2026-12-31T18:30:06.000Z" } }
+        message: null
+    MessagesList:
+      summary: 200 OK
+      value:
+        ok: true
+        status: OK
+        code: ok
+        version: v1
+        trace_id: "f1a2b3c4-5d6e-4f7a-9b8c-0d1e2f3a4b5c"
+        data:
+          messages:
+            - { id: "4d5e6f7a-8b9c-4d0e-9f1a-2b3c4d5e6f7a", conversation_id: "0d1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b", turn_id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "c00755dd-3c9b-4465-8d76-1fba6890dad6", role: user, raw_text: "Hola, quiero mi Contacto Digital", message_key: wa-msg-001, shown: true, shown_at: "2026-12-31T18:30:06.000Z", metadata: null, created_at: "2026-12-31T18:30:06.000Z", updated_at: "2026-12-31T18:30:06.000Z" }
+          pagination: { page: 1, limit: 50, total: 1, has_more: false }
+        message: null
+    DossierSaved:
+      summary: 200 saved
+      value:
+        ok: true
+        status: OK
+        code: saved
+        version: v1
+        trace_id: "a2b3c4d5-6e7f-4a8b-9c0d-1e2f3a4b5c6d"
+        data:
+          dossier: { id: "6f7a8b9c-0d1e-4f2a-8b3c-4d5e6f7a8b9c", company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "c00755dd-3c9b-4465-8d76-1fba6890dad6", contact_id: "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d", card_reference: juan-perez-ab12, finalidad: Contacto Digital, titular: Juan Pérez, origen_resolucion: conversacion, doubt_id: null, evidence_chain: "[{\"stage\":\"H5\",\"ref\":\"ev-001\"}]", version: 1, witness_id: "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d", created_at: "2026-12-31T18:35:00.000Z", updated_at: "2026-12-31T18:35:00.000Z" }
+          correction_witness: { id: "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d", dossier_id: "6f7a8b9c-0d1e-4f2a-8b3c-4d5e6f7a8b9c", company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "c00755dd-3c9b-4465-8d76-1fba6890dad6", previous_version: null, new_version: 1, changed_fields: "[\"finalidad\",\"titular\",\"origen_resolucion\",\"doubt_id\",\"evidence_chain\"]", previous_values: null, new_values: "{}", reason: Alta inicial, evidence_ref: null, actor: bot-all, witnessed_at: "2026-12-31T18:35:00.000Z" }
+          changed_fields: [finalidad, titular, origen_resolucion, doubt_id, evidence_chain]
+        message: null
+    DossierRead:
+      summary: 200 OK
+      value:
+        ok: true
+        status: OK
+        code: ok
+        version: v1
+        trace_id: "c4d5e6f7-8a9b-4c0d-9e1f-2a3b4c5d6e7f"
+        data: { dossiers: [{ id: "8b9c0d1e-2f3a-4b4c-8d5e-6f7a8b9c0d1e", company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "c00755dd-3c9b-4465-8d76-1fba6890dad6", contact_id: "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d", card_reference: juan-perez-ab12, finalidad: Contacto Digital, titular: Juan Pérez, origen_resolucion: conversacion, doubt_id: null, evidence_chain: "[{\"stage\":\"H5\",\"ref\":\"ev-001\"}]", version: 2, witness_id: "9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f", created_at: "2026-12-31T18:40:00.000Z", updated_at: "2026-12-31T18:40:00.000Z" }] }
+        message: null
+    DossierHistory:
+      summary: 200 OK (versiones)
+      value:
+        ok: true
+        status: OK
+        code: ok
+        version: v1
+        trace_id: "d5e6f7a8-9b0c-4d1e-8f2a-3b4c5d6e7f8a"
+        data: { card_reference: juan-perez-ab12, versions: [{ id: "8b9c0d1e-2f3a-4b4c-8d5e-6f7a8b9c0d1e", version: 2, is_current: true, correction_witness: { id: "9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f", reason: "Corrección de titular" } }, { id: "6f7a8b9c-0d1e-4f2a-8b3c-4d5e6f7a8b9c", version: 1, is_current: false, correction_witness: { id: "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d", reason: "Alta inicial" } }], pagination: { page: 1, limit: 50, total: 2, has_more: false } }
+        message: null
+    EmailChoiceSaved:
+      summary: 200 saved
+      value:
+        ok: true
+        status: OK
+        code: saved
+        version: v1
+        trace_id: "e6f7a8b9-0c1d-4e2f-9a3b-4c5d6e7f8a9b"
+        data: { action: saved, choice: { id: "a8b9c0d1-2e3f-4a4b-9c5d-6e7f8a9b0c1d", company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "c00755dd-3c9b-4465-8d76-1fba6890dad6", contact_id: "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d", card_reference: juan-perez-ab12, email: "juan@correo.com", publish: true, chosen_at: "2026-12-31T18:45:00.000Z", decision_key: email-public-001, created_at: "2026-12-31T18:45:00.000Z", updated_at: "2026-12-31T18:45:00.000Z" } }
+        message: null
+    BotCreateCreated:
+      summary: 201 created
+      value:
+        success: true
+        action: created
+        id: "9c80fbb8-249b-4f8d-9e46-cf02fafb3753"
+        order_id: "WA-2026-000123"
+        slug: juan-carlos-perez-morales
+        edit_code: "RYA-2026-BOT-ABC123"
+        status: pagado
+        plan: digital
+        seller_id: null
+        order_breakdown: { planId: digital, planName: Contacto Digital, planVersion: v1, baseAmount: 35, taxRate: 0.15, taxAmount: 5.25, subtotalWithTax: 40.25, gatewayFeeRate: 0, gatewayFeeAmount: 0, totalAmount: 40.25, amountInCents: 4025, currency: USD }
+        vcf_url: "https://activaqr.com/api/vcard/juan-carlos-perez-morales"
+        card_url: "https://activaqr.com/card/juan-carlos-perez-morales"
+        qr_url: "https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=https%3A%2F%2Factivaqr.com%2Fapi%2Fvcard%2Fjuan-carlos-perez-morales"
+        qr_whatsapp_url: "https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=https%3A%2F%2Fwa.me%2F593963425323%3Ftext%3DContacto%253Ajuan-carlos-perez-morales"
+        edit_url: "https://www.activaqr.com/#editar"
+        email_delivery: { attempted: false, success: false }
+    BotCreateExisting:
+      summary: 200 existing (incluye edit_code)
+      value:
+        success: true
+        action: existing
+        id: "9c80fbb8-249b-4f8d-9e46-cf02fafb3753"
+        order_id: "WA-2026-000123"
+        slug: juan-carlos-perez-morales
+        edit_code: "RYA-2026-BOT-ABC123"
+        status: pagado
+        plan: digital
+        vcf_url: "https://activaqr.com/api/vcard/juan-carlos-perez-morales"
+        card_url: "https://activaqr.com/card/juan-carlos-perez-morales"
+        qr_url: "https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=https%3A%2F%2Factivaqr.com%2Fapi%2Fvcard%2Fjuan-carlos-perez-morales"
+        qr_whatsapp_url: "https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=https%3A%2F%2Fwa.me%2F593963425323%3Ftext%3DContacto%253Ajuan-carlos-perez-morales"
+        edit_url: "https://www.activaqr.com/#editar"

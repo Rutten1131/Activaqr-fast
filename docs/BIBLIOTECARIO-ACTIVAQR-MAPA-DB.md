@@ -114,7 +114,11 @@ Endpoints (`x-api-key` = `BIBLIOTECARIO_API_KEY` o `EXTERNAL_API_KEY`; `company_
 | Guardar mensaje (`shown:true` crea `message_display`) y leer mensajes (filtro `only_displayed`) | `POST/GET /api/bibliotecario/v1/conversations/[id]/messages` |
 | Guardar ficha con evidencia H5 + `correction_witness` obligatorio (nueva versión + testigo en transacción) | `PUT /api/bibliotecario/v1/dossiers` |
 | Leer ficha vigente (`registraya_cd_v_crm_product_dossier`) | `GET /api/bibliotecario/v1/dossiers?company_id=&product_id=&card_reference=` |
-| Decisión de correo público (`publish`, `chosen_at`) | `POST/GET /api/bibliotecario/v1/card-email-choices` |
+| Decisión de correo público (`publish` siempre `true`, `chosen_at`) | `POST/GET /api/bibliotecario/v1/card-email-choices` |
+| Historial de versiones de la ficha con testigos | `GET /api/bibliotecario/v1/dossiers/history?company_id=&product_id=&card_reference=` |
+
+Contrato completo y ejemplos: `docs/BIBLIOTECARIO-CONTRATO-V1.md` y `docs/bibliotecario-openapi.yaml`.
+Ámbitos fijos: `company_id` `74a8c00d-76cd-4161-b4b2-d3fd0b257168`; `product_id` producción `c00755dd-3c9b-4465-8d76-1fba6890dad6`, pruebas `36071772-c042-49cd-ba2a-da79fedbd4cb`; `connection_id` `all-contacto-digital-prod`/`all-contacto-digital-test`; `provider` `whatsapp`. Allowlist en VPS vía `BIBLIOTECARIO_ALLOWED_SCOPES`.
 
 Archivos: `lib/bibliotecario-contacto.ts`, `lib/bibliotecario-http.ts`, `scripts/bibliotecario/001_contacto_digital_schema.sql`, `scripts/bibliotecario/002_grants.sql`, `scripts/bibliotecario-migrate.mjs`, `scripts/bibliotecario-acceptance-v1.mjs`.
 Probado local: 27/27 comprobaciones OK (crear/repetir/conflicto, mensajes mostrados, ficha v1→v2 con testigo, aislamiento entre ámbitos, auth y validación de scope); filas de prueba eliminadas. En VPS aplicar `node scripts/bibliotecario-migrate.mjs` tras desplegar (o se auto-crean al primer uso).

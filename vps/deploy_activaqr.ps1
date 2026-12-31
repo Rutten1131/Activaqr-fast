@@ -78,7 +78,8 @@ print('Env merge OK. MYSQL_* del VPS conservados:', ', '.join(sorted(k for k in 
 PY
 '@
     $mergeCmd = $mergeTemplate.Replace('__VPS_DIR__', $vpsDir) -replace "`r`n", "`n"
-    & ssh -i $keyDst -o StrictHostKeyChecking=no $vpsHost $mergeCmd
+    $mergeB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($mergeCmd))
+    & ssh -i $keyDst -o StrictHostKeyChecking=no $vpsHost "echo $mergeB64 | base64 -d | bash"
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
@@ -120,6 +121,8 @@ echo "Deploy completado correctamente."
 '@
 
 $remoteCmd = $remoteTemplate.Replace('__VPS_DIR__', $vpsDir).Replace('__SKIP_MIG__', $skipMigFlag) -replace "`r`n", "`n"
+# Enviar por base64 para evitar que PowerShell rompa las comillas del script remoto
+$remoteB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($remoteCmd))
 
-& ssh -i $keyDst -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -o ServerAliveCountMax=20 $vpsHost $remoteCmd
+& ssh -i $keyDst -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -o ServerAliveCountMax=20 $vpsHost "echo $remoteB64 | base64 -d | bash"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
