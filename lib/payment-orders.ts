@@ -140,6 +140,21 @@ export async function getPayphonePaymentByClientTransactionId(clientTransactionI
     return (rows as PaymentOrderRow[])[0] || null;
 }
 
+/**
+ * Devuelve una intención activa (created/pending) de OTRO proveedor para el mismo order_id.
+ * Se usa para impedir dos enlaces activos capaces de cobrar el mismo pedido.
+ */
+export async function findActiveOtherProviderPayment(orderId: string, provider: PaymentProvider): Promise<PaymentOrderRow | null> {
+    await ensurePaymentOrdersTable();
+    const [rows]: any = await pool.execute(
+        `SELECT * FROM registraya_payment_orders
+         WHERE order_id = ? AND status IN ('created', 'pending') AND provider <> ?
+         ORDER BY id DESC LIMIT 1`,
+        [orderId, provider]
+    );
+    return (rows as PaymentOrderRow[])[0] || null;
+}
+
 export async function listPaymentOrders(filters: {
     provider?: PaymentProvider;
     status?: string;

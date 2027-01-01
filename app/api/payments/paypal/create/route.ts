@@ -7,6 +7,7 @@ import {
     generatePublicToken,
     getPaymentBaseUrl,
     getDigitalPaymentBreakdown,
+    findActiveOtherProviderPayment,
 } from '@/lib/payment-orders';
 import { createPayPalOrder } from '@/lib/paypal';
 
@@ -33,6 +34,18 @@ export async function POST(req: NextRequest) {
         }
         if (orderId.length > 120) {
             return NextResponse.json({ error: 'El campo "order_id" no puede exceder 120 caracteres.' }, { status: 400 });
+        }
+
+        const activeOther = await findActiveOtherProviderPayment(orderId, 'paypal');
+        if (activeOther) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    code: 'active_payment_other_method',
+                    error: `El pedido ya tiene una intención de pago activa con "${activeOther.provider}". Usa change-method para cambiarla.`,
+                },
+                { status: 409 }
+            );
         }
 
         const breakdown = getDigitalPaymentBreakdown('paypal');

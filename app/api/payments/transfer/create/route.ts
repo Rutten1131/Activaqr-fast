@@ -8,6 +8,7 @@ import {
     getPaymentBaseUrl,
     getDigitalPaymentBreakdown,
     getTransferBankDetails,
+    findActiveOtherProviderPayment,
 } from '@/lib/payment-orders';
 
 export const dynamic = 'force-dynamic';
@@ -34,6 +35,18 @@ export async function POST(req: NextRequest) {
         }
         if (orderId.length > 120) {
             return NextResponse.json({ error: 'El campo "order_id" no puede exceder 120 caracteres.' }, { status: 400 });
+        }
+
+        const activeOther = await findActiveOtherProviderPayment(orderId, 'transfer');
+        if (activeOther) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    code: 'active_payment_other_method',
+                    error: `El pedido ya tiene una intención de pago activa con "${activeOther.provider}". Usa change-method para cambiarla.`,
+                },
+                { status: 409 }
+            );
         }
 
         const breakdown = getDigitalPaymentBreakdown('transfer');

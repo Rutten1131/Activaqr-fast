@@ -38,6 +38,7 @@ No se debe crear una tabla paralela de clientes, vCards, descargas ni pagos. Sol
 | Tabla | Filas aprox. | Uso real |
 |---|---:|---|
 | `registraya_payment_orders` | 16 | Intenciones y pagos de ALL/chatbot: `order_id`, `provider` (`paypal`/`payphone`/`transfer`), `status` (`created`/`pending`/`verified`/`failed`/`cancelled`), `amount_cents`, `currency`, `buyer_*`, `provider_order_id`, `provider_transaction_id`, `approve_url`, `public_token`, `receipt_url`, `raw_payload`, `vcard_registro_id`, `verified_at`, `created_at`. La transferencia guarda comprobante y resultado OCR en `raw_payload`. |
+| `registraya_payment_method_changes` | — | Nueva (auto-creada): idempotencia e historial de `POST /api/payments/chat/change-method` (`idempotency_key` único, `order_id`, `previous_method`, `new_method`, `previous_row_id`, `new_row_id`, `previous_payment_invalidated`, `status`, `response_json`). |
 
 ### 2.3 Bot / WhatsApp actual de ActivaQR
 

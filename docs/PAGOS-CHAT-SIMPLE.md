@@ -248,6 +248,9 @@ Envía al cliente: `card_url`, `vcf_url`, `qr_url`, `qr_whatsapp_url`, `edit_url
 
 ---
 
+### Cambiar de método con el pedido pendiente (opcional)
+Si el cliente quiere cambiar de método antes de pagar: `POST /api/payments/chat/change-method` con `x-admin-key` y body `{ order_id, current_method, new_method, idempotency_key }`. Contrato completo, errores y limitaciones por pasarela en [`docs/PAGOS-CAMBIAR-METODO.md`](./PAGOS-CAMBIAR-METODO.md).
+
 ## 3. Código listo para copiar (Node 18+)
 
 ```js

@@ -35,6 +35,16 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'No existe una intención de pago por transferencia para ese order_id.' }, { status: 404 });
         }
 
+        if (row.status === 'cancelled') {
+            return NextResponse.json(
+                {
+                    error: 'El pago por transferencia está cancelado/invalidado y no puede confirmarse.',
+                    code: 'payment_cancelled',
+                },
+                { status: 409 }
+            );
+        }
+
         if (row.status === 'verified' && action === 'confirm') {
             return NextResponse.json({
                 success: true,
