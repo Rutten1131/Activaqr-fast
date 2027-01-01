@@ -168,6 +168,97 @@ Ejemplo:
 { "ok": false, "status": "FAIL", "code": "card_reference_taken", "version": "v1", "trace_id": "b2c3d4e5-6f7a-4b8c-9d0e-1f2a3b4c5d6e", "data": null, "message": "La card_reference ya está reservada por otro contacto." }
 ```
 
+### 2.0.2 `GET/POST /api/bibliotecario/v1/whatsapp-continuity` — continuidad contacto + producto → conversación
+
+Tabla `whatsapp_continuity` (`company_id`, `product_id`, `contact_id`, `conversation_id`, `created_at`, `updated_at`). Guarda una sola conversación canónica por `(company_id, product_id, contact_id)` y una conversación solo puede pertenecer a un contacto/producto. No devuelve datos personales (ni teléfonos, correos, perfiles ni mensajes).
+
+**Resolver — `GET /api/bibliotecario/v1/whatsapp-continuity?company_id=&product_id=&contact_external_ref=ALL-...`** (header `x-api-key`; solo lectura)
+
+**200 `found: true`**:
+```json
+{
+  "ok": true,
+  "status": "OK",
+  "code": "found",
+  "version": "v1",
+  "trace_id": "c0ffee00-1111-4222-8333-444444444444",
+  "data": {
+    "found": true,
+    "company_id": "74a8c00d-76cd-4161-b4b2-d3fd0b257168",
+    "product_id": "36071772-c042-49cd-ba2a-da79fedbd4cb",
+    "contact_id": "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d",
+    "conversation_id": "0d1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b",
+    "contact_external_ref": "ALL-11111111-2222-4333-8444-555555555555",
+    "external_conversation_id": "ALL-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "created_at": "2027-01-01T00:00:00.000Z",
+    "updated_at": "2027-01-01T00:00:00.000Z"
+  }
+}
+```
+**200 `found: false`** (contacto inexistente: `contact_id: null`; si el contacto existe pero no hay correspondencia, `contact_id` es su UUID interno):
+```json
+{
+  "ok": true,
+  "status": "OK",
+  "code": "not_found",
+  "version": "v1",
+  "trace_id": "c0ffee00-1111-4222-8333-444444444444",
+  "data": {
+    "found": false,
+    "company_id": "74a8c00d-76cd-4161-b4b2-d3fd0b257168",
+    "product_id": "36071772-c042-49cd-ba2a-da79fedbd4cb",
+    "contact_id": null,
+    "conversation_id": null,
+    "contact_external_ref": "ALL-11111111-2222-4333-8444-555555555555",
+    "external_conversation_id": null,
+    "created_at": null,
+    "updated_at": null
+  }
+}
+```
+
+**Registrar — `POST /api/bibliotecario/v1/whatsapp-continuity`** (header `x-api-key`). Body:
+```json
+{
+  "company_id": "74a8c00d-76cd-4161-b4b2-d3fd0b257168",
+  "product_id": "36071772-c042-49cd-ba2a-da79fedbd4cb",
+  "contact_external_ref": "ALL-11111111-2222-4333-8444-555555555555",
+  "external_conversation_id": "ALL-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+}
+```
+- **201 `created`**: `{ "ok": true, "status": "OK", "code": "created", "version": "v1", "trace_id": "...", "data": { ...mismo objeto que GET found:true... } }`.
+- **200 `repeated`**: misma correspondencia exacta → mismo `data`, no modifica `created_at`.
+- **409 `continuity_conflict`**: el contacto/producto ya tiene otra conversación; no sobrescribe:
+```json
+{
+  "ok": false,
+  "status": "FAIL",
+  "code": "continuity_conflict",
+  "version": "v1",
+  "trace_id": "...",
+  "data": {
+    "existing": {
+      "found": true,
+      "company_id": "74a8c00d-76cd-4161-b4b2-d3fd0b257168",
+      "product_id": "36071772-c042-49cd-ba2a-da79fedbd4cb",
+      "contact_id": "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d",
+      "conversation_id": "0d1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b",
+      "contact_external_ref": "ALL-11111111-2222-4333-8444-555555555555",
+      "external_conversation_id": "ALL-bbbbbbbb-cccc-4ddd-8eee-ffffffffffff",
+      "created_at": "2027-01-01T00:00:00.000Z",
+      "updated_at": "2027-01-01T00:00:00.000Z"
+    }
+  },
+  "error": "El contacto ya tiene otra conversación registrada para este producto.",
+  "message": "El contacto ya tiene otra conversación registrada para este producto."
+}
+```
+- **409 `conversation_already_bound`**: la conversación ya está asignada a otro contacto en `whatsapp_continuity`; sin cambios.
+- **409 `conversation_contact_mismatch`**: la conversación no pertenece a ese contacto/producto.
+- **404 `contact_not_found`** / **404 `conversation_not_found`**.
+- **400** `invalid_body`, `missing_contact_external_ref`, `missing_external_conversation_id`, `invalid_length`, `invalid_scope`; **401** `unauthorized`; **403** `missing_scope` / `scope_not_allowed` (mismo patrón que el resto de v1; los errores incluyen `error` y `message`).
+- Resolución de contacto: `registraya_cd_contacts` por `(company_id, product_id, external_ref = contact_external_ref)`. Conversación: `registraya_cd_conversations` por `(company_id, product_id, external_conversation_id)`. Concurrencia resuelta por las claves únicas de `whatsapp_continuity` (transacción + `ER_DUP_ENTRY` → `repeated` / `continuity_conflict` / `conversation_already_bound`).
+
 ### 2.1 `POST /api/bibliotecario/v1/conversations` — abrir o recuperar conversación
 Header: `x-api-key`. Crea o recupera la conversación y, si se envía, el contacto/identidad.
 

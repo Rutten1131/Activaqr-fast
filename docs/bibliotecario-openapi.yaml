@@ -104,6 +104,77 @@ paths:
                 identity_conflict:
                   value: { ok: false, status: FAIL, code: identity_conflict, version: v1, trace_id: "c3d4e5f6-7a8b-4c9d-8e0f-1a2b3c4d5e6f", data: null, message: "La identidad ya está asociada a otro contacto." }
         "500": { $ref: "#/components/responses/InternalError" }
+  /api/bibliotecario/v1/whatsapp-continuity:
+    get:
+      summary: Resolver conversación canónica de continuidad (solo lectura)
+      tags: [Continuidad]
+      security: [{ BibKey: [] }]
+      parameters:
+        - $ref: "#/components/parameters/CompanyIdQuery"
+        - $ref: "#/components/parameters/ProductIdQuery"
+        - { name: contact_external_ref, in: query, required: true, schema: { type: string, maxLength: 191, example: "ALL-11111111-2222-4333-8444-555555555555" } }
+      responses:
+        "200":
+          description: found true/false
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+              examples:
+                found:
+                  value: { ok: true, status: OK, code: found, version: v1, trace_id: "c0ffee00-1111-4222-8333-444444444444", data: { found: true, company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "36071772-c042-49cd-ba2a-da79fedbd4cb", contact_id: "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d", conversation_id: "0d1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b", contact_external_ref: "ALL-11111111-2222-4333-8444-555555555555", external_conversation_id: "ALL-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", created_at: "2027-01-01T00:00:00.000Z", updated_at: "2027-01-01T00:00:00.000Z" } }
+                not_found:
+                  value: { ok: true, status: OK, code: not_found, version: v1, trace_id: "c0ffee00-1111-4222-8333-444444444444", data: { found: false, company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "36071772-c042-49cd-ba2a-da79fedbd4cb", contact_id: null, conversation_id: null, contact_external_ref: "ALL-11111111-2222-4333-8444-555555555555", external_conversation_id: null, created_at: null, updated_at: null } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Denied" }
+        "500": { $ref: "#/components/responses/InternalError" }
+    post:
+      summary: Registrar correspondencia de continuidad (idempotente)
+      tags: [Continuidad]
+      security: [{ BibKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [company_id, product_id, contact_external_ref, external_conversation_id]
+              properties:
+                company_id: { type: string, format: uuid }
+                product_id: { type: string, format: uuid }
+                contact_external_ref: { type: string, maxLength: 191, example: "ALL-11111111-2222-4333-8444-555555555555" }
+                external_conversation_id: { type: string, maxLength: 191, example: "ALL-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" }
+      responses:
+        "201":
+          description: created
+          content:
+            application/json:
+              example: { ok: true, status: OK, code: created, version: v1, trace_id: "c0ffee00-1111-4222-8333-444444444444", data: { found: true, company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "36071772-c042-49cd-ba2a-da79fedbd4cb", contact_id: "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d", conversation_id: "0d1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b", contact_external_ref: "ALL-11111111-2222-4333-8444-555555555555", external_conversation_id: "ALL-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", created_at: "2027-01-01T00:00:00.000Z", updated_at: "2027-01-01T00:00:00.000Z" } }
+        "200":
+          description: repeated
+          content:
+            application/json:
+              example: { ok: true, status: OK, code: repeated, version: v1, trace_id: "c0ffee00-1111-4222-8333-444444444444", data: { found: true, company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "36071772-c042-49cd-ba2a-da79fedbd4cb", contact_id: "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d", conversation_id: "0d1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b", contact_external_ref: "ALL-11111111-2222-4333-8444-555555555555", external_conversation_id: "ALL-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", created_at: "2027-01-01T00:00:00.000Z", updated_at: "2027-01-01T00:00:00.000Z" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Denied" }
+        "404":
+          description: contact_not_found o conversation_not_found
+          content:
+            application/json:
+              example: { ok: false, status: FAIL, code: contact_not_found, version: v1, trace_id: "c0ffee00-1111-4222-8333-444444444444", data: null, error: "Contacto no encontrado para \"contact_external_ref\".", message: "Contacto no encontrado para \"contact_external_ref\"." }
+        "409":
+          description: continuity_conflict | conversation_already_bound | conversation_contact_mismatch
+          content:
+            application/json:
+              examples:
+                continuity_conflict:
+                  value: { ok: false, status: FAIL, code: continuity_conflict, version: v1, trace_id: "c0ffee00-1111-4222-8333-444444444444", data: { existing: { found: true, company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "36071772-c042-49cd-ba2a-da79fedbd4cb", contact_id: "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d", conversation_id: "0d1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b", contact_external_ref: "ALL-11111111-2222-4333-8444-555555555555", external_conversation_id: "ALL-bbbbbbbb-cccc-4ddd-8eee-ffffffffffff", created_at: "2027-01-01T00:00:00.000Z", updated_at: "2027-01-01T00:00:00.000Z" } }, error: "El contacto ya tiene otra conversación registrada para este producto.", message: "El contacto ya tiene otra conversación registrada para este producto." }
+                conversation_already_bound:
+                  value: { ok: false, status: FAIL, code: conversation_already_bound, version: v1, trace_id: "c0ffee00-1111-4222-8333-444444444444", data: null, error: "La conversación ya está asignada a otro contacto en whatsapp_continuity.", message: "La conversación ya está asignada a otro contacto en whatsapp_continuity." }
+                conversation_contact_mismatch:
+                  value: { ok: false, status: FAIL, code: conversation_contact_mismatch, version: v1, trace_id: "c0ffee00-1111-4222-8333-444444444444", data: null, error: "La conversación no pertenece a ese contacto dentro de este ámbito.", message: "La conversación no pertenece a ese contacto dentro de este ámbito." }
+        "500": { $ref: "#/components/responses/InternalError" }
   /api/bibliotecario/v1/conversations:
     post:
       summary: Abrir o recuperar conversación (y contacto)
