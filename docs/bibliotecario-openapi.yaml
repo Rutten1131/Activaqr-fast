@@ -61,6 +61,19 @@ paths:
                 menu_digital: { type: string, maxLength: 500000, nullable: true }
                 foto_url: { type: string, nullable: true }
                 card_reference: { type: string, maxLength: 255, nullable: true, description: "Se normaliza a slug; si está reservada por otro contacto -> 409 card_reference_taken" }
+                identity:
+                  type: object
+                  description: "Asocia una identidad al contacto sin crear duplicado; si pertenece a otro contacto -> 409 identity_conflict"
+                  properties:
+                    channel: { type: string, maxLength: 40, example: whatsapp }
+                    value: { type: string, maxLength: 191, example: "593999000111" }
+                identities:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      channel: { type: string, maxLength: 40 }
+                      value: { type: string, maxLength: 191 }
             example:
               company_id: 74a8c00d-76cd-4161-b4b2-d3fd0b257168
               product_id: 36071772-c042-49cd-ba2a-da79fedbd4cb
@@ -81,11 +94,15 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Denied" }
         "409":
-          description: card_reference_taken
+          description: card_reference_taken o identity_conflict
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Envelope" }
-              example: { ok: false, status: FAIL, code: card_reference_taken, version: v1, trace_id: "b2c3d4e5-6f7a-4b8c-9d0e-1f2a3b4c5d6e", data: null, message: "La card_reference ya está reservada por otro contacto." }
+              examples:
+                card_reference_taken:
+                  value: { ok: false, status: FAIL, code: card_reference_taken, version: v1, trace_id: "b2c3d4e5-6f7a-4b8c-9d0e-1f2a3b4c5d6e", data: null, message: "La card_reference ya está reservada por otro contacto." }
+                identity_conflict:
+                  value: { ok: false, status: FAIL, code: identity_conflict, version: v1, trace_id: "c3d4e5f6-7a8b-4c9d-8e0f-1a2b3c4d5e6f", data: null, message: "La identidad ya está asociada a otro contacto." }
         "500": { $ref: "#/components/responses/InternalError" }
   /api/bibliotecario/v1/conversations:
     post:

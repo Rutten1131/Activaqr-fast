@@ -545,14 +545,56 @@ async function getContactInScope(scope: Scope, contactId: string): Promise<any |
     return rows[0] || null;
 }
 
+async function attachContactIdentity(
+    scope: Scope,
+    contactId: string,
+    identityInput: any
+): Promise<boolean> {
+    if (!identityInput || typeof identityInput !== 'object') return false;
+    const channel = normalizeString(identityInput.channel ?? identityInput.type).toLowerCase();
+    const value = normalizeString(identityInput.value ?? identityInput.identity_value);
+    if (!channel && !value) return false;
+    if (!channel || !value) {
+        throw bibFail(400, 'invalid_identity', 'La identidad requiere "channel" y "value".');
+    }
+    checkLength(channel, 40, 'identity.channel');
+    checkLength(value, 191, 'identity.value');
+
+    const [rows]: any = await pool.execute(
+        `SELECT * FROM registraya_cd_contact_identities
+         WHERE company_id = ? AND product_id = ? AND channel = ? AND identity_value = ?
+         LIMIT 1`,
+        [scope.company_id, scope.product_id, channel, value]
+    );
+    if (rows[0]) {
+        if (rows[0].contact_id === contactId) return false;
+        throw bibFail(409, 'identity_conflict', 'La identidad ya está asociada a otro contacto.');
+    }
+    try {
+        await pool.execute(
+            `INSERT INTO registraya_cd_contact_identities (id, contact_id, company_id, product_id, channel, identity_value)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [crypto.randomUUID(), contactId, scope.company_id, scope.product_id, channel, value]
+        );
+        return true;
+    } catch (err: any) {
+        if (err?.code === 'ER_DUP_ENTRY') {
+            const [raced]: any = await pool.execute(
+                `SELECT * FROM registraya_cd_contact_identities
+                 WHERE company_id = ? AND product_id = ? AND channel = ? AND identity_value = ?
+                 LIMIT 1`,
+                [scope.company_id, scope.product_id, channel, value]
+            );
+            if (raced[0]?.contact_id === contactId) return false;
+            throw bibFail(409, 'identity_conflict', 'La identidad ya está asociada a otro contacto.');
+        }
+        throw err;
+    }
+}
+
 async function resolveOrCreateContact(scope: Scope, input: any): Promise<any | null> {
     const contactInput = input && typeof input === 'object' ? input : null;
     if (!contactInput) return null;
-
-    if (contactInput.contact_id) {
-        const existing = await getContactInScope(scope, normalizeString(contactInput.contact_id));
-        if (existing) return existing;
-    }
 
     const external_ref = normalizeString(contactInput.external_ref ?? contactInput.contact?.external_ref);
     const display_name = normalizeString(contactInput.display_name ?? contactInput.contact?.display_name);
@@ -560,6 +602,16 @@ async function resolveOrCreateContact(scope: Scope, input: any): Promise<any | n
     const identity = contactInput.identity || contactInput.contact?.identity || null;
     const channel = normalizeString(identity?.channel ?? contactInput.channel).toLowerCase();
     const identity_value = normalizeString(identity?.value ?? identity?.identity_value ?? contactInput.identity_value);
+
+    if (contactInput.contact_id) {
+        const existing = await getContactInScope(scope, normalizeString(contactInput.contact_id));
+        if (existing) {
+            if (channel && identity_value) {
+                await attachContactIdentity(scope, existing.id, { channel, value: identity_value });
+            }
+            return existing;
+        }
+    }
 
     if (external_ref) {
         const [rows]: any = await pool.execute(
@@ -717,35 +769,44 @@ export async function patchContact(contactId: string, body: any) {
         params.push(value);
     }
 
-    if (sets.length === 0) {
-        return { changed: false, contact: serializeContact(existing) };
-    }
+    if (sets.length > 0) {
+        if (Object.prototype.hasOwnProperty.call(body, 'card_reference') && body.card_reference !== null) {
+            const candidate = normalizeCardReference(body.card_reference);
+            const [conflict]: any = await pool.execute(
+                'SELECT id FROM registraya_cd_contacts WHERE card_reference = ? AND id <> ? LIMIT 1',
+                [candidate, id]
+            );
+            if (conflict[0]) {
+                throw bibFail(409, 'card_reference_taken', 'La card_reference ya está reservada por otro contacto.');
+            }
+        }
 
-    if (Object.prototype.hasOwnProperty.call(body, 'card_reference') && body.card_reference !== null) {
-        const candidate = normalizeCardReference(body.card_reference);
-        const [conflict]: any = await pool.execute(
-            'SELECT id FROM registraya_cd_contacts WHERE card_reference = ? AND id <> ? LIMIT 1',
-            [candidate, id]
-        );
-        if (conflict[0]) {
-            throw bibFail(409, 'card_reference_taken', 'La card_reference ya está reservada por otro contacto.');
+        try {
+            await pool.execute(
+                `UPDATE registraya_cd_contacts SET ${sets.join(', ')} WHERE id = ? AND company_id = ? AND product_id = ?`,
+                [...params, id, scope.company_id, scope.product_id]
+            );
+        } catch (err: any) {
+            if (err?.code === 'ER_DUP_ENTRY') {
+                throw bibFail(409, 'card_reference_taken', 'La card_reference ya está reservada por otro contacto.');
+            }
+            throw err;
         }
     }
 
-    try {
-        await pool.execute(
-            `UPDATE registraya_cd_contacts SET ${sets.join(', ')} WHERE id = ? AND company_id = ? AND product_id = ?`,
-            [...params, id, scope.company_id, scope.product_id]
-        );
-    } catch (err: any) {
-        if (err?.code === 'ER_DUP_ENTRY') {
-            throw bibFail(409, 'card_reference_taken', 'La card_reference ya está reservada por otro contacto.');
+    let identityChanged = false;
+    if (body?.identity) {
+        if (await attachContactIdentity(scope, id, body.identity)) identityChanged = true;
+    }
+    if (Array.isArray(body?.identities)) {
+        for (const ident of body.identities) {
+            if (await attachContactIdentity(scope, id, ident)) identityChanged = true;
         }
-        throw err;
     }
 
+    const changed = sets.length > 0 || identityChanged;
     const [rows]: any = await pool.execute('SELECT * FROM registraya_cd_contacts WHERE id = ? LIMIT 1', [id]);
-    return { changed: true, contact: serializeContact(rows[0]) };
+    return { changed, contact: serializeContact(rows[0]) };
 }
 
 export async function getContactForEmission(contactId: string): Promise<any | null> {

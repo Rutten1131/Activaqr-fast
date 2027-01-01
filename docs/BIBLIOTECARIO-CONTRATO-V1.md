@@ -98,6 +98,7 @@ Header `x-api-key`. Body: `company_id`, `product_id` (obligatorios), `source_mes
 - No exige ficha, `correction_witness` ni `evidence_chain`.
 - `vcard_registro_id` no es editable por PATCH (lo asigna `bot-create`).
 - `card_reference` se normaliza a slug (`a-z0-9-`) y si ya está reservada por otro contacto → `409 card_reference_taken`.
+- **Identidades (H2/H3):** opcionalmente `identity: { channel, value }` (o `identities: [{channel,value}, ...]`) asocia una identidad nueva al contacto sin crear otro cliente. `channel` acepta cualquier texto ≤40 (p. ej. `"web"`, `"whatsapp"`, `"email"`); `value` ≤191 (p. ej. UUID técnico o teléfono normalizado). Si esa identidad ya pertenece a otro contacto del mismo ámbito → `409 identity_conflict` (no hay fusión automática). Si ya pertenece a este mismo contacto, no duplica.
 - Devuelve el contacto completo actualizado.
 
 Ejemplo:
@@ -162,7 +163,7 @@ Ejemplo:
   "message": null
 }
 ```
-**Errores:** `200 EMPTY contact_not_found` (no existe o es de otro ámbito); `400 FAIL invalid_body|invalid_scope|invalid_length|invalid_card_reference|missing_scope` no (missing_scope/denied son 403); `401 DENIED unauthorized`; `403 DENIED missing_scope|scope_not_allowed`; `409 FAIL card_reference_taken`; `500 FAIL internal_error`.
+**Errores:** `200 EMPTY contact_not_found` (no existe o es de otro ámbito); `400 FAIL invalid_body|invalid_scope|invalid_length|invalid_card_reference|invalid_identity|missing_scope` no (missing_scope/denied son 403); `401 DENIED unauthorized`; `403 DENIED missing_scope|scope_not_allowed`; `409 FAIL card_reference_taken|identity_conflict`; `500 FAIL internal_error`.
 ```json
 { "ok": false, "status": "FAIL", "code": "card_reference_taken", "version": "v1", "trace_id": "b2c3d4e5-6f7a-4b8c-9d0e-1f2a3b4c5d6e", "data": null, "message": "La card_reference ya está reservada por otro contacto." }
 ```
@@ -181,7 +182,7 @@ Header: `x-api-key`. Crea o recupera la conversación y, si se envía, el contac
 | `contact.external_ref` | string ≤191 | no | referencia externa del contacto (idempotente por ámbito) |
 | `contact.display_name` | string ≤255 | no | nombre visible |
 | `contact.metadata` | JSON | no | metadata del contacto |
-| `contact.identity.channel` + `contact.identity.value` | string ≤40 / ≤191 | no | identidad del remitente (p. ej. `whatsapp` + teléfono); si ya existe se reutiliza el contacto |
+| `contact.identity.channel` + `contact.identity.value` | string ≤40 / ≤191 | no | identidad del remitente (p. ej. `whatsapp` + teléfono, o `web` + UUID). Si ya existe se reutiliza el contacto; si se envía `contact_id` de un contacto existente, la identidad se asocia a ese contacto (sin duplicarlo); si pertenece a otro contacto → `409 identity_conflict` |
 | `status` | string ≤30 | no | default `"open"` |
 | `opened_at` | ISO date | no | default ahora |
 | `metadata` | JSON | no | metadata de la conversación |
