@@ -175,6 +175,47 @@ paths:
                 conversation_contact_mismatch:
                   value: { ok: false, status: FAIL, code: conversation_contact_mismatch, version: v1, trace_id: "c0ffee00-1111-4222-8333-444444444444", data: null, error: "La conversación no pertenece a ese contacto dentro de este ámbito.", message: "La conversación no pertenece a ese contacto dentro de este ámbito." }
         "500": { $ref: "#/components/responses/InternalError" }
+  /api/bibliotecario/v1/test/reset:
+    post:
+      summary: Reset EXCLUSIVO de pruebas SOLO de conversaciones/historial del contacto autorizado
+      description: Requiere TEST_RESET_ENABLED=1 + TEST_RESET_ALLOWED_CONTACTS (company:product:external_ref) + TEST_RESET_ALLOWED_WHATSAPP. No toca perfil, identidades, pagos, tarjetas ni solicitudes.
+      tags: [Pruebas]
+      security: [{ BibKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [company_id, product_id, contact_external_ref]
+              properties:
+                company_id: { type: string, format: uuid }
+                product_id: { type: string, format: uuid }
+                contact_external_ref: { type: string, maxLength: 191, example: "ALL-11111111-2222-4333-8444-555555555555" }
+                dry_run: { type: boolean, default: false }
+      responses:
+        "200":
+          description: reset / already_clean / dry_run
+          content:
+            application/json:
+              examples:
+                reset:
+                  value: { ok: true, status: OK, code: reset, version: v1, trace_id: "c0ffee00-1111-4222-8333-444444444444", data: { reset: true, dry_run: false, company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "c00755dd-3c9b-4465-8d76-1fba6890dad6", contact_external_ref: "ALL-11111111-2222-4333-8444-555555555555", reset_at: "2027-01-01T00:00:00.000Z", already_clean: false, removed: { continuity: 1, conversations: 1, turns: 2, messages: 4, message_display: 2 } } }
+                already_clean:
+                  value: { ok: true, status: OK, code: already_clean, version: v1, trace_id: "c0ffee00-1111-4222-8333-444444444444", data: { reset: true, dry_run: false, company_id: "74a8c00d-76cd-4161-b4b2-d3fd0b257168", product_id: "c00755dd-3c9b-4465-8d76-1fba6890dad6", contact_external_ref: "ALL-11111111-2222-4333-8444-555555555555", reset_at: "2027-01-01T00:00:01.000Z", already_clean: true, removed: { continuity: 0, conversations: 0, turns: 0, messages: 0, message_display: 0 } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: test_reset_not_allowed / missing_scope / scope_not_allowed
+          content:
+            application/json:
+              example: { ok: false, status: DENIED, code: test_reset_not_allowed, version: v1, trace_id: "c0ffee00-1111-4222-8333-444444444444", data: null, error: "El reset de pruebas no está permitido para este contacto.", message: "El reset de pruebas no está permitido para este contacto." }
+        "404":
+          description: contact_not_found
+          content:
+            application/json:
+              example: { ok: false, status: FAIL, code: contact_not_found, version: v1, trace_id: "c0ffee00-1111-4222-8333-444444444444", data: null, error: "Contacto no encontrado.", message: "Contacto no encontrado." }
+        "500": { $ref: "#/components/responses/InternalError" }
   /api/bibliotecario/v1/conversations:
     post:
       summary: Abrir o recuperar conversación (y contacto)

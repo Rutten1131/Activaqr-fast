@@ -259,6 +259,59 @@ Tabla `whatsapp_continuity` (`company_id`, `product_id`, `contact_id`, `conversa
 - **400** `invalid_body`, `missing_contact_external_ref`, `missing_external_conversation_id`, `invalid_length`, `invalid_scope`; **401** `unauthorized`; **403** `missing_scope` / `scope_not_allowed` (mismo patrón que el resto de v1; los errores incluyen `error` y `message`).
 - Resolución de contacto: `registraya_cd_contacts` por `(company_id, product_id, external_ref = contact_external_ref)`. Conversación: `registraya_cd_conversations` por `(company_id, product_id, external_conversation_id)`. Concurrencia resuelta por las claves únicas de `whatsapp_continuity` (transacción + `ER_DUP_ENTRY` → `repeated` / `continuity_conflict` / `conversation_already_bound`).
 
+### 2.0.3 `POST /api/bibliotecario/v1/test/reset` — reset de pruebas SOLO de conversaciones (contacto autorizado)
+
+Operación **exclusiva de pruebas**, apagada por defecto y restringida a un contacto autorizado. **Solo borra conversaciones/historial**; NO toca el perfil del contacto, sus identidades, pagos, tarjetas, solicitudes de vCard ni fichas legacy.
+
+Requiere en el servidor:
+- `TEST_RESET_ENABLED=1` (si no, `403 test_reset_not_allowed`).
+- `TEST_RESET_ALLOWED_CONTACTS` = entradas exactas `company_id:product_id:contact_external_ref` separadas por comas (una sola entrada para el contacto autorizado).
+- `TEST_RESET_ALLOWED_WHATSAPP` = número del contacto autorizado (se comparan los últimos 9 dígitos contra `registraya_cd_contacts.whatsapp`; si no coincide → `403 test_reset_not_allowed`).
+
+Body:
+```json
+{
+  "company_id": "74a8c00d-76cd-4161-b4b2-d3fd0b257168",
+  "product_id": "c00755dd-3c9b-4465-8d76-1fba6890dad6",
+  "contact_external_ref": "ALL-11111111-2222-4333-8444-555555555555",
+  "dry_run": false
+}
+```
+`dry_run` es opcional (`true` calcula y devuelve los contadores sin confirmar cambios).
+
+**200 OK**:
+```json
+{
+  "ok": true,
+  "status": "OK",
+  "code": "reset",
+  "version": "v1",
+  "trace_id": "…",
+  "data": {
+    "reset": true,
+    "dry_run": false,
+    "company_id": "74a8c00d-76cd-4161-b4b2-d3fd0b257168",
+    "product_id": "c00755dd-3c9b-4465-8d76-1fba6890dad6",
+    "contact_external_ref": "ALL-11111111-2222-4333-8444-555555555555",
+    "reset_at": "2027-01-01T00:00:00.000Z",
+    "already_clean": false,
+    "removed": {
+      "continuity": 1,
+      "conversations": 1,
+      "turns": 2,
+      "messages": 4,
+      "message_display": 2
+    }
+  }
+}
+```
+- Segunda llamada sobre contacto ya limpio → `200` con `code: "already_clean"`, `already_clean: true` y contadores en `0`.
+- `dry_run: true` → `200` con `code: "dry_run"`, `reset: false`, `dry_run: true` y los contadores que se eliminarían (no confirma la transacción).
+- **403 `test_reset_not_allowed`**: flag apagado, contacto fuera de la lista permitida o WhatsApp no coincide (mismo error, sin revelar si el contacto existe).
+- **404 `contact_not_found`**: contacto autorizado inexistente en el ámbito.
+- **400** `invalid_body`, `missing_contact_external_ref`, `invalid_length`, `invalid_scope`; **401** `unauthorized`; **403** `missing_scope`/`scope_not_allowed`; **500** `internal_error`.
+- La operación usa transacción + `LOCK TABLES WRITE` sobre las tablas de conversaciones/continuidad mientras limpia; no crea conversación, turno, mensaje ni continuidad; no guarda `/reset` en historial.
+
 ### 2.1 `POST /api/bibliotecario/v1/conversations` — abrir o recuperar conversación
 Header: `x-api-key`. Crea o recupera la conversación y, si se envía, el contacto/identidad.
 
