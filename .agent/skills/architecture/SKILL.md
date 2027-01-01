@@ -19,28 +19,33 @@ Este documento es la **fuente de verdad técnica** para el proyecto ActivaQR. Do
 
 ---
 
-## 🗄️ Base de Datos (MySQL)
+## 🗄️ Base de Datos (MySQL · `activaqr_prod`, 37 tablas verificadas)
 
-El sistema utiliza el prefijo `registraya_vcard_` para sus tablas.
+> Inventario verificado contra MySQL el 01-ene-2027. Para el detalle de columnas y endpoints del Bibliotecario ver `docs/BIBLIOTECARIO-ACTIVAQR-MAPA-DB.md`.
+> **Separación de sistemas:** `constructor_bots_db` (PostgreSQL, incluida `whatsapp_continuity`) pertenece al repositorio del **Constructor de bots**, no a `activaqr_prod`.
 
-### 1. `registraya_vcard_sellers` (Vendedores)
-Gestiona la red de mercadeo y jerarquías.
-- `id`: Identificador único.
-- `parent_id`: ID del líder (soporta multinivel).
-- `codigo`: Código de referido (ej: "001").
-- `comision_porcentaje`: Porcentaje asignado (Sub-vendedor 30%, Líder variable).
-- `role`: admin, leader, seller.
+### Core de ActivaQR (`registraya_vcard_*` y auxiliares)
+1. `registraya_vcard_sellers` — Red de vendedores, jerarquías (`parent_id`, `codigo`, `comision_porcentaje`, `role`).
+2. `registraya_vcard_registros` — Clientes / Contacto Digital (`status`: `'pendiente'` / `'pagado'` / `'entregado'`, `auto_email_sent`, `paid_at`, `edit_code`, etc.). Ya no se permite "Fiado"; toda vCard pública y `.vcf` incluye *"Creado por www.activaqr.com"*.
+3. `registraya_vcard_field_visits` — Mapa de rutas y visitas de campo (`foto_url` opcional).
+4. `registraya_vcard_follow_ups` — Seguimientos comerciales.
+5. `registraya_vcard_strategic_cards` — Tarjetas estratégicas.
+6. `vcard_downloads_log` — Log de descargas `.vcf`.
+7. `vcard_feedbacks` — Feedback de tarjetas.
 
-### 2. `registraya_vcard_registros` (Clientes/vCards)
-Datos de las tarjetas generadas y estado de pago.
-- `status`: 'pendiente', 'pagado'.
-- `auto_email_sent`: Booleano (1/0) para control de la cola de correos.
-- `paid_at`: Timestamp de pago.
-- **Política de Pago**: Ya no se permite el registro "Fiado". Todo registro nuevo debe ser marcado como `pagado`.
-- **Marca de Agua**: Toda vCard pública y archivo .vcf debe incluir el texto *"Creado por www.activaqr.com"*.
+### Pagos, Contratos, Menús y Comercial
+- **Pagos y comisiones:** `registraya_payment_orders`, `registraya_comisiones`, `registraya_seller_terms_acceptances`.
+- **Contratos y consentimientos:** `contratos`, `consentimientos`.
+- **Menús digitales:** `registraya_menu_categorias`, `registraya_menu_productos`, `registraya_menu_onboarding`, `registraya_pipeline_restaurantes`.
+- **Comercial y campañas:** `ventas_leads`, `registraya_aliados`, `registraya_casos_exito`, `feria_negocios`, `feria_votos`.
 
-### 3. `registraya_vcard_field_visits` (Mapa de Rutas)
-- `foto_url`: (OPCIONAL) URL de la imagen de la fachada o visita guardada en Supabase Storage.
+### Bot WhatsApp propio de ActivaQR
+- `registraya_whatsapp_sessions`, `registraya_whatsapp_messages`, `registraya_whatsapp_leads`, `registraya_whatsapp_message_queue`.
+
+### Bibliotecario · Contacto Digital (`registraya_cd_*` y auditoría)
+- **Solicitudes vCard:** `registraya_vcard_requests`, `registraya_vcard_request_attempts`.
+- **Conversaciones y fichas (v1):** `registraya_cd_contacts`, `registraya_cd_contact_identities`, `registraya_cd_conversations`, `registraya_cd_conversation_turns`, `registraya_cd_conversation_messages`, `registraya_cd_message_display`, `registraya_cd_product_dossiers`, `registraya_cd_correction_witnesses`, `registraya_cd_card_email_choices`.
+- **Auditoría:** `bibliotecario_access_log`.
 
 ---
 

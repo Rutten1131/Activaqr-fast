@@ -139,8 +139,9 @@ export async function PATCH(req: NextRequest) {
 
         const invalidKeys = ['vcf_base64', 'vcf_version'];
         // Si el admin marca un registro como pagado (verificación manual), fijar paid_at
-        // para que entre a la cola del cron de envío automático al cliente.
-        if (updateFields.status === 'pagado' && !updateFields.paid_at) {
+        // solo si aún es NULL, para que entre a la cola sin pisar pagos previos.
+        const autoSetPaidAt = updateFields.status === 'pagado' && !updateFields.paid_at;
+        if (autoSetPaidAt) {
             updateFields.paid_at = new Date();
         }
         const keys = Object.keys(updateFields).filter(k => !invalidKeys.includes(k));
@@ -148,19 +149,41 @@ export async function PATCH(req: NextRequest) {
             return NextResponse.json({ error: 'Nada que actualizar' }, { status: 400 });
         }
 
-        // Stringify any arrays or objects for MySQL compatibility
-        // And handle empty strings for unique fields like email
+        const datetimeColumns = new Set([
+            'paid_at',
+            'leader_paid_at',
+            'activated_at',
+            'expires_at',
+            'last_edited_at',
+            'delivery_deadline',
+            'refunded_at',
+        ]);
+
+        // Normalizar fechas para mysql2, serializar objetos/arrays JSON y limpiar email vacío
         for (const key of keys) {
-            if (updateFields[key] !== null && typeof updateFields[key] === 'object') {
-                updateFields[key] = JSON.stringify(updateFields[key]);
+            const val = updateFields[key];
+            if (val instanceof Date) {
+                continue;
             }
-            if (key === 'email' && updateFields[key] === '') {
+            if (datetimeColumns.has(key) && typeof val === 'string' && val.trim() !== '') {
+                const parsed = new Date(val);
+                if (!Number.isNaN(parsed.getTime())) {
+                    updateFields[key] = parsed;
+                    continue;
+                }
+            }
+            if (val !== null && typeof val === 'object') {
+                updateFields[key] = JSON.stringify(val);
+            }
+            if (key === 'email' && val === '') {
                 updateFields[key] = null;
             }
         }
 
         // Construct dynamic UPDATE query
-        const setClause = keys.map(key => `${key} = ?`).join(', ');
+        const setClause = keys
+            .map(key => (key === 'paid_at' && autoSetPaidAt ? 'paid_at = COALESCE(paid_at, ?)' : `${key} = ?`))
+            .join(', ');
         const values = keys.map(key => updateFields[key]);
         const query = `UPDATE registraya_vcard_registros SET ${setClause} WHERE id = ?`;
 
