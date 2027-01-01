@@ -118,7 +118,6 @@ Endpoints (`x-api-key` = `BIBLIOTECARIO_API_KEY` o `EXTERNAL_API_KEY`; `company_
 | Historial de versiones de la ficha con testigos | `GET /api/bibliotecario/v1/dossiers/history?company_id=&product_id=&card_reference=` |
 | H1 · Actualización parcial del contacto (solo campos enviados; `null` limpia) | `PATCH /api/bibliotecario/v1/contacts/{id}` |
 | Continuidad WhatsApp · resolver (solo lectura) / registrar (idempotente) | `GET/POST /api/bibliotecario/v1/whatsapp-continuity` (tabla `whatsapp_continuity`) |
-| Reset EXCLUSIVO de pruebas para contacto permitido (`TEST_RESET_ENABLED=1` + `TEST_RESET_ALLOWED_CONTACTS`) | `POST /api/bibliotecario/v1/test/reset` |
 
 H1 (cliente único): `registraya_cd_contacts` recibió columnas aditivas nullable de perfil (`tipo_perfil`, `nombre`, `nombres`, `apellidos`, `nombre_negocio`, `empresa`, `ocupacion`, `cargo`, `ciudad`), contacto (`whatsapp`, `email`, `direccion`, `web`), contenido (`bio`, `productos_servicios`, `etiquetas`, redes, `menu_digital`, `foto_url`) y emisión (`card_reference` única, `vcard_registro_id`). `POST /api/orders/bot-create` acepta `contact_id` y `card_reference`, mapea `ocupacion`→`profesion`, reserva la referencia y la usa como `slug` (si está ocupada → `409 card_reference_taken`). Las tablas de ficha (`registraya_cd_product_dossiers` etc.) se conservan pero ya no son parte del flujo de ALL.
 
