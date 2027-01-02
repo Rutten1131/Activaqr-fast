@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { ensurePaymentOrdersTable, getPaymentByToken, getPayphoneResponseUrl } from '@/lib/payment-orders';
+import { getAllChatUrl } from '@/lib/all-chat';
 import PayPhonePayClient from './PayPhonePayClient';
 
 export const dynamic = 'force-dynamic';
@@ -30,6 +31,7 @@ export default async function PagarPayPhonePage({
     const storeId = process.env.NEXT_PUBLIC_PAYPHONE_STORE_ID || process.env.PAYPHONE_STORE_ID || '';
     // PayPhone solo acepta la URL de respuesta configurada en el panel: PAYPHONE_RESPONSE_URL=/registro.
     const payphoneResponseUrl = getPayphoneResponseUrl();
+    const chatUrl = getAllChatUrl();
     // PayPhone rechaza (400) un clientTransactionId repetido; generamos uno único por carga
     // de página (incluye 12 chars del token para poder mapear el retorno en /registro).
     const isOpenPayment = payment.status !== 'verified' && payment.status !== 'cancelled' && payment.status !== 'failed';
@@ -56,6 +58,7 @@ export default async function PagarPayPhonePage({
                     storeId={storeId}
                     responseUrl={payphoneResponseUrl}
                     clientTransactionId={clientTransactionId}
+                    chatUrl={chatUrl}
                 />
             </div>
         </main>

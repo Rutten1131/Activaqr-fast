@@ -55,8 +55,7 @@
 | 401 | `unauthorized` (formato requireAdmin) | — | `x-admin-key` faltante/incorrecta |
 | 404 | `order_not_found` | `ORDER_NOT_FOUND` | no existe ningún pago/orden con ese `order_id` |
 | 409 | `payment_already_verified` | `PAYMENT_ALREADY_VERIFIED` | alguna fila del pedido está `verified` |
-| 409 | `payment_in_progress` | `PAYMENT_IN_PROGRESS` | PayPal `APPROVED`/`COMPLETED`/`PAYER_ACTION_REQUIRED`, estado no permitido o transferencia en estado no válido |
-| 409 | `receipt_under_review` | `RECEIPT_UNDER_REVIEW` | transferencia activa con `receipt_url` (comprobante subido) |
+| 409 | `payment_in_progress` | `PAYMENT_IN_PROGRESS` | PayPal `APPROVED`/`COMPLETED`/`PAYER_ACTION_REQUIRED` o estado no permitido |
 | 409 | `previous_payment_active` | `PREVIOUS_PAYMENT_ACTIVE` | no se pudo verificar el estado de la orden PayPal anterior o no tiene `provider_order_id` |
 | 409 | `method_already_selected` | `METHOD_ALREADY_SELECTED` | el método activo ya es `new_method` |
 | 409 | `current_method_mismatch` | — | `current_method` enviado no coincide con el método activo real |
@@ -81,7 +80,7 @@ Además, desde esta versión los endpoints de creación (`POST /api/payments/cha
 
 ## 3. Seguridad implementada
 
-1. Verifica estado real antes de modificar: rechaza `verified`, comprobante subido y (PayPal) orden `APPROVED`/`COMPLETED`/`PAYER_ACTION_REQUIRED` o estado no consultable.
+1. Verifica estado real antes de modificar: rechaza `verified` y (PayPal) orden `APPROVED`/`COMPLETED`/`PAYER_ACTION_REQUIRED` o estado no consultable. Un comprobante de transferencia subido y pendiente de revisión **no** bloquea el cambio; el OCR se sigue procesando al subir la imagen (aprueba o deja pendiente), y si ya verificó el pago se rechaza por `payment_already_verified`.
 2. Serializa por `order_id` con `GET_LOCK('pmc:<hash>')` para evitar carreras entre clics/reintentos.
 3. Idempotencia persistente por `idempotency_key` (tabla `registraya_payment_method_changes`).
 4. Marca las intenciones activas anteriores como `cancelled` **antes** de crear el nuevo link; si la creación falla, restaura el estado anterior (compensación).
@@ -108,7 +107,8 @@ Por eso `previous_payment_invalidated: true` significa "invalidado en ActivaQR p
 ## 5. Pruebas de aceptación (locales, ejecutadas)
 
 - 6/6 combinaciones: transferencia→PayPhone, transferencia→PayPal, PayPhone→transferencia, PayPhone→PayPal, PayPal→transferencia, PayPal→PayPhone: `200 success`, importe recalculado (`4250` PayPhone / `4025` otros), fila anterior `cancelled`, nueva activa, repetición con misma `idempotency_key` devuelve la misma respuesta sin duplicar filas.
-- Rechazos: mismo método (`method_already_selected`), pedido inexistente (`order_not_found`), pago verificado (`payment_already_verified`), comprobante pendiente (`receipt_under_review`), segundo `chat/create` de otro método (`active_payment_other_method`), clave idempotente reutilizada con otra operación (`idempotency_conflict`), clave admin inválida (`401`).
+- Rechazos: mismo método (`method_already_selected`), pedido inexistente (`order_not_found`), pago verificado (`payment_already_verified`), segundo `chat/create` de otro método (`active_payment_other_method`), clave idempotente reutilizada con otra operación (`idempotency_conflict`), clave admin inválida (`401`).
+- Transferencia con comprobante subido y OCR pendiente: el cambio de método se permite; la fila anterior queda `cancelled` y conserva su historial/comprobante.
 - Datos sintéticos eliminados.
 
 ## 6. Esquema

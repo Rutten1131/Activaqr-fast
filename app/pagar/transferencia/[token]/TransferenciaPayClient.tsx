@@ -28,9 +28,11 @@ const WHATSAPP_NUMBER = '593963425323';
 export default function TransferenciaPayClient({
     payment,
     bank,
+    chatUrl,
 }: {
     payment: TransferPaymentInfo;
     bank: BankDetails;
+    chatUrl?: string;
 }) {
     const [copied, setCopied] = useState<string>('');
     const [reported, setReported] = useState(false);
@@ -151,11 +153,12 @@ export default function TransferenciaPayClient({
                 </div>
             </div>
 
-            {verified && <PaymentSuccessModal />}
+            {verified && <PaymentSuccessModal chatUrl={chatUrl} />}
             {!verified && !failed && reported && (
                 <PaymentPendingModal
-                    title={receiptUrl ? '¡Comprobante enviado!' : '¡Transferencia reportada!'}
-                    message="Continúa en el chat de WhatsApp. Te avisaremos cuando nos haya llegado el pago."
+                    title={receiptUrl ? 'Comprobante recibido, pendiente de revisión' : '¡Transferencia reportada!'}
+                    message="Continúa en el chat de ActivaQR. Te avisaremos cuando nos haya llegado el pago."
+                    chatUrl={chatUrl}
                 />
             )}
 

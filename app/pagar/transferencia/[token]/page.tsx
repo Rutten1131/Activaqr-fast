@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { ensurePaymentOrdersTable, getPaymentByToken, getTransferBankDetails } from '@/lib/payment-orders';
+import { getAllChatUrl } from '@/lib/all-chat';
 import TransferenciaPayClient from './TransferenciaPayClient';
 
 export const dynamic = 'force-dynamic';
@@ -25,6 +26,7 @@ export default async function PagarTransferenciaPage({
     }
 
     const bank = getTransferBankDetails();
+    const chatUrl = getAllChatUrl();
 
     return (
         <main className="min-h-screen bg-[#050b1c] text-white flex items-center justify-center px-4 py-12">
@@ -40,6 +42,7 @@ export default async function PagarTransferenciaPage({
                         receipt_url: payment.receipt_url || null,
                     }}
                     bank={bank}
+                    chatUrl={chatUrl}
                 />
             </div>
         </main>

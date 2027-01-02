@@ -15,7 +15,8 @@ export const dynamic = 'force-dynamic';
  * }
  *
  * Cambia el método de pago de un pedido aún no pagado:
- * - bloquea si ya está verificado, en proceso o con comprobante pendiente;
+ * - bloquea si ya está verificado o en proceso (un comprobante de transferencia
+ *   pendiente de OCR/revisión no bloquea el cambio);
  * - invalida las intenciones activas anteriores (status cancelled) y conserva el historial;
  * - crea un nuevo enlace con la pasarela elegida y recalcula el importe;
  * - es idempotente por idempotency_key;

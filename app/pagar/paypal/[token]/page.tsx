@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { ensurePaymentOrdersTable, getPaymentByToken } from '@/lib/payment-orders';
+import { getAllChatUrl } from '@/lib/all-chat';
 import PayPalPayClient from './PayPalPayClient';
 
 export const dynamic = 'force-dynamic';
@@ -26,6 +27,7 @@ export default async function PagarPayPalPage({
 
     const paypalClientId =
         process.env.PAYPAL_CLIENT_ID || process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || '';
+    const chatUrl = getAllChatUrl();
 
     return (
         <main className="min-h-screen bg-[#050b1c] text-white flex items-center justify-center px-4 py-12">
@@ -41,6 +43,7 @@ export default async function PagarPayPalPage({
                         paypal_order_id: payment.provider_order_id || null,
                     }}
                     paypalClientId={paypalClientId}
+                    chatUrl={chatUrl}
                 />
             </div>
         </main>

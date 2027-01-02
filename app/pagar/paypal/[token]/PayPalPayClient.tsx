@@ -19,9 +19,11 @@ type UiState = 'loading' | 'ready' | 'verifying' | 'verified' | 'pending' | 'can
 export default function PayPalPayClient({
     payment,
     paypalClientId,
+    chatUrl,
 }: {
     payment: PayPalPaymentInfo;
     paypalClientId?: string;
+    chatUrl?: string;
 }) {
     const [uiState, setUiState] = useState<UiState>(
         payment.status === 'verified'
@@ -217,7 +219,7 @@ export default function PayPalPayClient({
                 </div>
             )}
 
-            {uiState === 'verified' && <PaymentSuccessModal />}
+            {uiState === 'verified' && <PaymentSuccessModal chatUrl={chatUrl} />}
 
             {uiState === 'cancelled' && (
                 <div className="rounded-2xl border border-yellow-500/30 bg-yellow-500/10 p-5 text-center space-y-2">

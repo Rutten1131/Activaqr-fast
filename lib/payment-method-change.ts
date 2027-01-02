@@ -145,14 +145,11 @@ export async function changePaymentMethod(input: ChangeMethodInput): Promise<any
         const latestRow = activeRows[0] || rows[0];
 
         // Verificar estado real de las intenciones activas antes de tocar nada.
+        // Nota: un comprobante de transferencia subido y aún no verificado (OCR pendiente)
+        // NO bloquea el cambio de método; si el pago ya fue verificado se rechazó arriba.
         for (const row of activeRows) {
             if (row.provider === 'transfer') {
-                if (row.receipt_url) {
-                    throw new PaymentChangeError(409, 'receipt_under_review', 'Hay un comprobante de transferencia pendiente de revisión.');
-                }
-                if (row.status !== 'pending' && row.status !== 'created') {
-                    throw new PaymentChangeError(409, 'payment_in_progress', 'La transferencia está en un estado que requiere revisión.');
-                }
+                continue;
             } else if (row.provider === 'paypal') {
                 if (!row.provider_order_id) {
                     throw new PaymentChangeError(409, 'previous_payment_active', 'La orden PayPal anterior no tiene identificador para verificar su estado.');

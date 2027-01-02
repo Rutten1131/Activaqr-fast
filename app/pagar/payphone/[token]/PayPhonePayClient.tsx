@@ -24,12 +24,14 @@ export default function PayPhonePayClient({
     storeId,
     responseUrl,
     clientTransactionId,
+    chatUrl,
 }: {
     payment: PayPhonePaymentInfo;
     widgetToken?: string;
     storeId?: string;
     responseUrl?: string;
     clientTransactionId?: string;
+    chatUrl?: string;
 }) {
     const [scriptReady, setScriptReady] = useState(false);
     const [uiState, setUiState] = useState<UiState>(
@@ -210,7 +212,7 @@ export default function PayPhonePayClient({
                 </div>
             </div>
 
-            {uiState === 'verified' && <PaymentSuccessModal />}
+            {uiState === 'verified' && <PaymentSuccessModal chatUrl={chatUrl} />}
 
             {uiState === 'cancelled' && (
                 <div className="rounded-2xl border border-yellow-500/30 bg-yellow-500/10 p-5 text-center space-y-2">
