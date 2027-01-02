@@ -22,6 +22,14 @@ function buildWhatsappQrUrl(slug: string): string {
     return `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(`https://wa.me/593963425323?text=${encodeURIComponent(`Contacto:${slug}`)}`)}`;
 }
 
+function isGenericAllReference(value: any): boolean {
+    const s = String(value ?? '').trim().toLowerCase();
+    if (!s) return false;
+    // Referencias internas de ALL (p. ej. ALL-066824ba-948a-484b-a6de-de58921a93eb):
+    // sirven como identificador del contacto, pero no como slug público de la tarjeta.
+    return /^(test-)?all-[0-9a-f-]{8,}$/.test(s);
+}
+
 function buildSlug(baseName: string, providedSlug?: string | null): string {
     if (providedSlug && providedSlug.trim()) {
         return providedSlug
@@ -188,20 +196,31 @@ export async function POST(req: NextRequest) {
             if (bodySlugRaw && !bodySlugNorm) {
                 return NextResponse.json({ error: 'El "slug" no es válido.', code: 'invalid_card_reference' }, { status: 400 });
             }
-            if (bodyCard && bodySlugNorm && bodyCard !== bodySlugNorm) {
+            if (
+                bodyCard && bodySlugNorm && bodyCard !== bodySlugNorm &&
+                !isGenericAllReference(bodyCard) && !isGenericAllReference(bodySlugNorm)
+            ) {
                 return NextResponse.json(
                     { error: 'La "card_reference" y el "slug" no coinciden.', code: 'card_reference_conflict' },
                     { status: 409 }
                 );
             }
             const existingRef = contactRow.card_reference ? normalizeCardReference(contactRow.card_reference) : '';
-            if (bodyCard && existingRef && bodyCard !== existingRef) {
+            if (
+                bodyCard && existingRef && bodyCard !== existingRef &&
+                !isGenericAllReference(bodyCard) && !isGenericAllReference(existingRef)
+            ) {
                 return NextResponse.json(
                     { error: 'El contacto ya tiene otra "card_reference" reservada.', code: 'card_reference_conflict' },
                     { status: 409 }
                 );
             }
-            contactCardReference = bodyCard || bodySlugNorm || existingRef || null;
+            const refCandidates = [bodyCard, bodySlugNorm, existingRef].filter(Boolean);
+            // Si ALL envía una referencia genérica ALL-<uuid>, priorizamos una referencia humana si existe.
+            contactCardReference =
+                refCandidates.find((ref) => !isGenericAllReference(ref)) ||
+                refCandidates[0] ||
+                null;
             if (contactCardReference) {
                 try {
                     await checkCardReferenceAvailable(contactCardReference, contactRow.id);
@@ -244,11 +263,24 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'El campo "tipo_perfil" debe ser "persona" o "negocio".' }, { status: 400 });
         }
 
-        const finalNombre = nombre?.trim() || (
-            tipo_perfil === 'negocio'
-                ? (nombre_negocio || `${contacto_nombre || ''} ${contacto_apellido || ''}`.trim())
-                : `${nombres || ''} ${apellidos || ''}`.trim()
-        );
+        const personFullName = `${nombres || ''} ${apellidos || ''}`.trim();
+        const contactFullName = `${contacto_nombre || ''} ${contacto_apellido || ''}`.trim();
+        const displayName = contactRow?.display_name ? String(contactRow.display_name).trim() : '';
+        const nameCandidates = [
+            nombre,
+            tipo_perfil === 'negocio' ? nombre_negocio : personFullName,
+            tipo_perfil === 'negocio' ? contactFullName : '',
+            personFullName,
+            nombre_negocio,
+            contactFullName,
+            displayName,
+        ]
+            .map((value) => String(value ?? '').trim())
+            .filter(Boolean);
+        const finalNombre =
+            nameCandidates.find((candidate) => !isGenericAllReference(candidate)) ||
+            nameCandidates[0] ||
+            '';
 
         if (!finalNombre) {
             return NextResponse.json({ error: 'No se pudo determinar el nombre público del perfil.' }, { status: 400 });
@@ -343,7 +375,13 @@ export async function POST(req: NextRequest) {
         }
 
         // 4. Modo simulación (piloto aislado sin escritura en BD)
-        const finalSlug = contactCardReference || buildSlug(finalNombre, rawSlug);
+        // El slug público se genera con el nombre de la persona/empresa.
+        // Solo se usa una referencia/slug explícito si no es una referencia genérica de ALL.
+        const rawSlugText = rawSlug !== undefined && rawSlug !== null ? String(rawSlug).trim() : '';
+        const rawSlugNorm = rawSlugText ? normalizeCardReference(rawSlugText) : '';
+        const explicitSlug = rawSlugNorm && !isGenericAllReference(rawSlugNorm) ? rawSlugNorm : '';
+        const humanCardRef = contactCardReference && !isGenericAllReference(contactCardReference) ? contactCardReference : '';
+        const finalSlug = buildSlug(finalNombre, explicitSlug || humanCardRef || null);
         const finalStatus = payment_verified === true ? 'pagado' : 'pendiente';
         const resolvedSellerId = await resolveSellerId(seller_id, seller_code);
 
@@ -378,10 +416,11 @@ export async function POST(req: NextRequest) {
         const recordId = uuidv4();
         const editCode = 'RYA-2026-BOT-' + Math.random().toString(36).substring(2, 8).toUpperCase();
 
-        // 5a. H1: reservar card_reference y enlazar vcard_registro_id en el contacto (solo tras pago verificado)
+        // 5a. H1: reservar card_reference y enlazar vcard_registro_id en el contacto (solo tras pago verificado).
+        // Se conserva la card_reference del contacto (p. ej. ALL-<uuid>) aunque el slug público sea el nombre.
         if (contactRow) {
             try {
-                await saveContactEmission(contactRow.id, finalSlug, recordId);
+                await saveContactEmission(contactRow.id, contactCardReference || finalSlug, recordId);
             } catch (err: any) {
                 if (err instanceof BibError) {
                     return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });

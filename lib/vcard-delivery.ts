@@ -32,26 +32,9 @@ export async function sendVcardToClientNow(params: {
         const vcardUrl = `${origin}/api/vcard/${registro.slug || registro.id}`;
         const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(vcardUrl)}`;
 
-        // Determinar plan efectivo según los datos reales del registro
-        let effectivePlan = registro.plan;
-        try {
-            if (registro.catalogo_json) {
-                const cat = typeof registro.catalogo_json === 'string'
-                    ? JSON.parse(registro.catalogo_json)
-                    : registro.catalogo_json;
-                if (cat && cat.products && cat.products.length > 0) {
-                    effectivePlan = 'catalogo';
-                } else if (Array.isArray(cat) && cat.length > 0) {
-                    effectivePlan = 'catalogo';
-                }
-            }
-        } catch (e) {
-            console.error('[vcard-delivery] Error parsing catalogo_json:', e);
-        }
-
-        if (effectivePlan !== 'catalogo' && (registro.portada_movil || registro.portada_desktop)) {
-            effectivePlan = 'business';
-        }
+        // Usar el plan real con el que se cobró el registro. No inferir Business/Catálogo
+        // por tener portadas o catálogo: eso generaba correos con el producto de $100.
+        const effectivePlan = registro.plan || 'digital';
 
         const sendEmailUrl = getInternalApiUrl('/api/send-vcard');
         const emailRes = await fetch(sendEmailUrl, {

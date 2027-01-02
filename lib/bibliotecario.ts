@@ -179,8 +179,12 @@ export async function registerVcardRequest(body: any) {
     }
 
     const [vcardRows]: any = await pool.execute(
-        'SELECT id FROM registraya_vcard_registros WHERE slug = ? LIMIT 1',
-        [card_reference]
+        `SELECT v.id
+         FROM registraya_vcard_registros v
+         LEFT JOIN registraya_cd_contacts c ON c.vcard_registro_id = v.id
+         WHERE v.slug = ? OR c.card_reference = ?
+         LIMIT 1`,
+        [card_reference, card_reference]
     );
     const vcard_registro_id = vcardRows[0]?.id || null;
 

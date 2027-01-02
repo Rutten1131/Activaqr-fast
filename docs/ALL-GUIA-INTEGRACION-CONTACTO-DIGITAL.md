@@ -421,6 +421,8 @@ Acepta alias de método (`payment_method`, `metodo`, `provider`; `transferencia`
 
 **Obligatorios:** `order_id` (único, ≤120), `confirmado: true`, `email`, `whatsapp`, `tipo_perfil` (`persona|negocio`), y nombre (`nombres`+`apellidos` persona / `nombre_negocio` negocio). `plan` por defecto `"digital"`.
 
+> **Nombre/slug:** el `slug` de la vCard, el nombre del `.vcf` y el contenido del QR se generan con el nombre de la persona o empresa. Si ALL envía `card_reference` como `ALL-<uuid>` (o `TEST-ALL-...`), se conserva como referencia del contacto, pero **no** se usa como slug público; usar siempre el `slug` devuelto por `bot-create` en `vcf_url`, `card_url`, `qr_url` y `qr_whatsapp_url`. El plan cobrado es `digital` ($35 + IVA); el correo usa ese mismo plan y no lo convierte en Business ($100) por portadas o catálogo.
+
 **Control:** `payment_verified`, `payment_method` (`paypal|payphone|transfer|efectivo|otro`), `expected_amount_cents` (`4025` para PayPal/transfer; `4250` para payphone), `send_email`, `dry_run`, `plan: "digital"`, `seller_id`/`seller_code`, `slug`, `template_id`, `origen`, `atribucion_referente`.
 
 **Perfil (opcionales):** `profesion`, `empresa`, `bio`, `direccion`, `productos_servicios`, `etiquetas`, `web`, `google_business`, `instagram`, `facebook`, `linkedin`, `tiktok`, `youtube`, `x`, `foto_url`, `nombre` (override), `contacto_nombre`, `contacto_apellido`.

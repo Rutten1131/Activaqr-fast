@@ -48,24 +48,8 @@ export async function GET(req: NextRequest) {
                 // Usamos la URL absoluta basada en el request actual
                 const sendEmailUrl = getInternalApiUrl('/api/send-vcard');
 
-                // Determinar el plan efectivo basado en los datos reales del registro
-                let effectivePlan = registro.plan;
-                try {
-                    if (registro.catalogo_json) {
-                        const cat = typeof registro.catalogo_json === 'string' ? JSON.parse(registro.catalogo_json) : registro.catalogo_json;
-                        if (cat && cat.products && cat.products.length > 0) {
-                            effectivePlan = 'catalogo';
-                        } else if (Array.isArray(cat) && cat.length > 0) {
-                            effectivePlan = 'catalogo'; // Soporte legacy
-                        }
-                    }
-                } catch (e) {
-                    console.error("Error parsing catalogo_json for cron email:", e);
-                }
-
-                if (effectivePlan !== 'catalogo' && (registro.portada_movil || registro.portada_desktop)) {
-                    effectivePlan = 'business';
-                }
+                // Usar el plan real con el que se cobró; no inferir Business/Catálogo por portadas/catálogo.
+                const effectivePlan = registro.plan || 'digital';
 
                 const emailRes = await fetch(sendEmailUrl, {
                     method: 'POST',

@@ -1132,7 +1132,7 @@ Llamar **solo** cuando `GET /api/payments/status` devolvió `verified: true`.
 |---|---|---|---|
 | `order_id` | string ≤120 | sí | mismo `order_id` del pago |
 | `contact_id` | UUID | no | **H1:** lee los datos vigentes de `registraya_cd_contacts` (perfil, contacto y contenido); `ocupacion` → `profesion`. Si no existe → `404 contact_not_found`. No escribe en `registraya_vcard_registros` antes de pago verificado |
-| `card_reference` | string ≤255 | no | **H1:** referencia de la tarjeta para el contacto. Se normaliza a slug, se reserva en `registraya_cd_contacts` y se usa como `slug` de la vCard. Si ya está reservada por otro contacto → `409 card_reference_taken`; si difiere de la reservada del contacto o del `slug` enviado → `409 card_reference_conflict` |
+| `card_reference` | string ≤255 | no | **H1:** referencia de la tarjeta para el contacto. Se normaliza, se reserva en `registraya_cd_contacts` y se conserva como referencia del contacto. Si es una referencia genérica de ALL (`ALL-<uuid>` / `TEST-ALL-...`), **no** se usa como `slug` público: el `slug` se genera con el nombre de la persona/empresa (y las URLs `vcf_url`/`card_url` usan ese slug). Si ya está reservada por otro contacto → `409 card_reference_taken`; si difiere de la reservada del contacto o del `slug` enviado (ambas humanas) → `409 card_reference_conflict` |
 | `confirmado` | boolean | sí | debe ser `true` |
 | `payment_verified` | boolean | no* | enviar `true`; si existe pago registrado en ActivaQR se exige verificado con el mismo proveedor y monto |
 | `payment_method` | string | sí* | `"paypal"` `"payphone"` `"transfer"` (alias aceptados); requerido para validar pago |

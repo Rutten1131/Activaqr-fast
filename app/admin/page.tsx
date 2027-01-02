@@ -1618,25 +1618,8 @@ export default function AdminDashboard() {
             const vcardUrl = `${window.location.origin}/api/vcard/${registro.slug || registro.id}`;
             const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(vcardUrl)}`;
 
-            // Determinar el plan efectivo basado en los datos reales del registro
-            let effectivePlan = registro.plan;
-
-            try {
-                if (registro.catalogo_json) {
-                    const cat = typeof registro.catalogo_json === 'string' ? JSON.parse(registro.catalogo_json) : registro.catalogo_json;
-                    if (cat && cat.products && cat.products.length > 0) {
-                        effectivePlan = 'catalogo';
-                    } else if (Array.isArray(cat) && cat.length > 0) {
-                        effectivePlan = 'catalogo'; // Soporte legacy
-                    }
-                }
-            } catch (e) {
-                console.error("Error parsing catalogo_json for email:", e);
-            }
-
-            if (effectivePlan !== 'catalogo' && (registro.portada_movil || registro.portada_desktop)) {
-                effectivePlan = 'business';
-            }
+            // Usar el plan real con el que se cobró; no inferir Business/Catálogo por portadas/catálogo.
+            const effectivePlan = registro.plan || 'digital';
 
             const res = await fetch('/api/send-vcard', {
                 method: 'POST',
